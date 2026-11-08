@@ -1,0 +1,63 @@
+# Dependency management
+
+Where versions are set, what the modules depend on, and how to change or add a dependency.
+
+Related: [soliscode-parent's dependency-management.md](https://gitlab.com/soliscode/soliscode-parent/-/blob/main/docs/design/reference/dependency-management.md), which lists what the parent manages, and [build-and-test.md](build-and-test.md).
+
+## Where versions are set
+
+Built (#1). Three places, each for its own kind of version:
+- **soliscode-parent 0.1.3** sets every third-party version: its `dependencyManagement` names each library (JUnit's through its BOM, `org.junit:junit-bom`, imported, so that the Jupiter and Platform artifacts agree), and its `pluginManagement` names each plugin. It manages no SolisCode library.
+- **The root `pom.xml`** sets this project's own versions: `revision` (`0.1-SNAPSHOT`), the parent's `0.1.3`, and, in its `dependencyManagement`, `com.soliscode:common-core` at `${revision}` and `com.soliscode:soliscode-test` at `${soliscode-test.version}`, a property set to `0.1.1`.
+- **The module POMs** name their dependencies without versions, and set no plugin, plugin version or compiler level. Each sets only its `jacoco.minimum.coverage`.
+
+The parent's enforcer, at `validate`, refuses a dependency graph that does not converge (`dependencyConvergence`) and a class found in two artifacts on a module's class path (`banDuplicateClasses`). The rule sees a module's dependencies, not its own classes, so `scripts/verify.sh` also refuses a class that is in both modules' jars (build-and-test.md, "The record of a green build").
+
+## What the modules depend on
+
+Built (#1). Each declared at the version the parent or the root sets:
+
+| Library | Version | Used by | Scope | Why |
+|---------|---------|---------|-------|-----|
+| Apache Commons Lang (`org.apache.commons:commons-lang3`) | 3.21.0 | `common-core` (and `common-collection`, through it) | compile | `AtomicSafeInitializer`, behind `core.util.Initializer`, its one use in main code; `InitializerTest` uses its `ConcurrentException` |
+| JSpecify (`org.jspecify:jspecify`) | 1.0.1 | both | compile | `@NullMarked` and `@Nullable` (java-conventions.md, "Nullness"); at compile scope so that users' tools see them |
+| `com.soliscode:common-core` | `${revision}` | `common-collection` | compile | `Preconditions`, `Predicates`, `Builder`, `MutableBoolean`, `ObjectProxy` |
+| soliscode-test (`com.soliscode:soliscode-test`) | 0.1.1 | both | test | `AbstractTest`, the contracts (`IntegerContract`, `CollectionContract`), providers and `CollectionTestUtils`. It replaces soliscode-quant's `quant-test` (#1) |
+| JUnit Jupiter (`junit-jupiter`, `junit-jupiter-api`), from `org.junit:junit-bom` | 6.1.3 | both | test | The tests; `junit-jupiter` is declared for its engine, which the tests need only at run time |
+| JUnit Jupiter Params (`junit-jupiter-params`) | 6.1.3 | `common-collection` | test | `ListCursorTest` and `MappedListCursorTest` |
+| AssertJ (`org.assertj:assertj-core`) | 3.27.7 | both | test | The tests' assertions |
+
+Transitive, not declared: OpenTest4J 1.3.0, `apiguardian-api` 1.1.2, JUnit Platform Commons and Engine 6.1.3 (from JUnit and soliscode-test, which carries JUnit at compile scope as a test library), and Byte Buddy 1.18.3 (from AssertJ), all on the test class path only. A user of the libraries gets Commons Lang and JSpecify, and `common-core` with `common-collection`.
+
+No main source imports soliscode-test, JUnit or AssertJ (constitution, goal 1). `mvn -B dependency:analyze` lists what is used but not declared, or declared but not used; the parent's configuration of it ignores `junit-jupiter` (declared for its engine). Its result here is not recorded yet.
+
+Every dependency comes from Maven Central, except the SolisCode artifacts, which are in `~/.m2` only: the parent (with `soliscode-build-tools`, which its gates read) and soliscode-test (build-and-test.md, "Prerequisites").
+
+## Changing a version
+
+A third-party version changes in soliscode-parent, not here:
+1. The parent changes the version's property and releases a new `0.1.N`, by its own procedure.
+2. This project moves to that release by changing `<parent>`'s `<version>` in the root `pom.xml`.
+3. Read the library's release notes for changes in behaviour, and say what they are in the task.
+4. Run the full verify (the `gates` skill).
+5. Record it under `## Unreleased` in [RELEASES.md](../../../RELEASES.md) when it reaches users: a changed version of a compile-scope dependency (Commons Lang, JSpecify) does.
+
+A SolisCode library's version changes here: soliscode-test's in the `soliscode-test.version` property of the root `pom.xml`, to a release installed in `~/.m2`. A change this project needs in soliscode-test or soliscode-parent is made there, in a task of that project, and released; then this project moves to the release. `common-core`'s version is always `${revision}`, this project's own.
+
+## Adding a dependency
+
+A new compile-scope dependency is a decision for the user: it becomes a dependency of everyone who uses the libraries. Propose it with the reason, the licence and the alternatives, and prefer the JDK. A test-scope dependency needs only the task's agreement.
+
+Built (soliscode/soliscode-parent#3, here #1). Every dependency, at any scope and with its transitive ones, must name an OSI-approved licence in its POM: the parent's licence gate fails the build at `validate` otherwise (build-and-test.md, "Gates"), and its allowed list and exceptions are in soliscode-build-tools, where this project cannot change them. A dependency the gate refuses needs an exception in soliscode-parent, in a task there, with its reason. The enforcer refuses a `system`-scope dependency, which the licence gate cannot check.
+
+To add one, once agreed:
+1. If the parent does not manage it, it is added to the parent first (soliscode-parent's "Adding a managed dependency"), and released. A SolisCode library is managed in the root `dependencyManagement` instead, with its version a root property.
+2. Declare it in the module that uses it, without a version, at the narrowest scope that works (`<scope>test</scope>` for a library only the tests use). Never a dependency of `common-core` on `common-collection`.
+3. Run `mvn -B dependency:analyze` and the full verify. The enforcer's convergence rule and the licence gate must still pass.
+4. Record a compile-scope addition under `## Unreleased` in `RELEASES.md`.
+
+Designed: Commons Lang is removed from `common-core`, replaced with the JDK (the `common-core` part of soliscode/soliscode-quant#30, which moves here in soliscode/soliscode-quant#40). That leaves JSpecify as the libraries' only outside dependency.
+
+## Security
+
+Inherited: OWASP dependency-check, advisory, in the parent's `dependency-check` profile, reading the NVD key from the `NVD_API_KEY` environment variable: `NVD_API_KEY=<key> mvn -B -P dependency-check -DskipTests verify`. Not run here yet. A key is never written in a file in the repository.

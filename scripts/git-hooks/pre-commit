@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Copyright 2026 Evan Bergstrom
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Compiles (main and test sources) the modules with staged changes, with those they need and those
+# that need them, and so runs whatever is bound to validate and compile (the enforcer, Checkstyle,
+# ErrorProne and NullAway). On success it records the staged tree, which pre-push looks for (docs/design/reference/build-and-test.md,
+# "Git hooks").
+
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+# shellcheck source=../lib/records.sh
+source "$root/scripts/lib/records.sh"
+records="$(records_dir)/pre-commit"
+mkdir -p "$records"
+
+modules=(common-core common-collection)
+all=false
+selected=()
+
+# HEAD with no record (a --no-verify commit being amended, the first commit after the hooks are
+# installed, a commit from elsewhere): its changes were never built here, so build everything.
+if head_tree=$(git rev-parse -q --verify 'HEAD^{tree}'); then
+    [[ -e "$records/$head_tree" ]] || all=true
+else
+    all=true
+fi
+
+# Maven builds the working copy, but the record is for the staged tree: refuse a commit that leaves
+# a build file unstaged or untracked, since the build would vouch for something the commit lacks.
+status=$(git -c core.quotePath=off status --porcelain --untracked-files=all -- pom.xml .mvn common-*)
+dirty=$(printf '%s\n' "$status" | grep -vE '^([MADRCT] |$)' || true)
+if [[ -n "$dirty" ]]; then
+    echo "pre-commit: these build files are not staged as they are in the working copy:" >&2
+    echo "$dirty" >&2
+    echo "pre-commit: stage them, or set them aside, and commit again." >&2
+    exit 1
+fi
+
+while IFS= read -r -d '' file; do
+    [[ -n "$file" ]] || continue
+    case "$file" in
+        pom.xml|.mvn/*) all=true ;;
+        */*)
+            module=${file%%/*}
+            for m in "${modules[@]}"; do
+                if [[ "$m" == "$module" && ! " ${selected[*]-} " =~ " $m " ]]; then
+                    selected+=("$m")
+                fi
+            done
+            ;;
+    esac
+done < <(git diff --cached --name-only -z)
+
+if $all; then
+    echo "pre-commit: compiling every module"
+    mvn -B -q -DskipTests -Djacoco.skip=true test-compile
+elif [[ ${#selected[@]} -gt 0 ]]; then
+    list=$(IFS=,; echo "${selected[*]}")
+    echo "pre-commit: compiling $list, with the modules they need and those that need them"
+    mvn -B -q -pl "$list" -am -amd -DskipTests -Djacoco.skip=true test-compile
+fi
+
+touch "$records/$(git write-tree)"

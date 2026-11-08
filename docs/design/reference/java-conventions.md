@@ -1,0 +1,111 @@
+# Java conventions
+
+The conventions the code follows, and the rules the gates enforce. Each section says whether the rule is **Built** (a gate enforces it and the code passes), **Partly built** (a gate enforces it but the code does not pass yet, with the task that fixes it), **Designed** (decided, with the task that builds it), or a **habit** of the code with no gate.
+
+Related: [build-and-test.md](build-and-test.md) for how the gates run, [dependency-management.md](dependency-management.md) for versions. The Checkstyle rules are soliscode-parent's: [its build-and-test.md](https://gitlab.com/soliscode/soliscode-parent/-/blob/main/docs/design/reference/build-and-test.md), "Checkstyle", and `soliscode/checkstyle.xml` in soliscode-build-tools is the full list.
+
+## Language level
+
+- Built (#1): Java 25, from the parent (`maven.compiler.release` 25), with no `--enable-preview`: no preview feature is used.
+- Records, sealed types, pattern matching, switch expressions, text blocks and unnamed variables may be used. Main code has one record, the private `UnmodifiableIterableView.UnmodifiableIterator`, and three unnamed `catch` parameters (`catch (ClassCastException _)` in `FilteredIterableView` and `FilteredMapView`).
+- Built (#1): 4-space indentation, no tabs, lines at most 120 characters, files at most 2,000 lines, no trailing whitespace, a newline at the end of each file, one top-level type per file.
+- Built (#1): a type's members are in Checkstyle's `DeclarationOrder`: static fields, then instance fields, each by descending visibility; then constructors, together; then methods. Braces on every `if`, `else`, `for`, `while` and `do`.
+
+## Packages
+
+Built (#1). Every package is under `com.soliscode.common.core` or `com.soliscode.common.collection` (renamed from `com.soliscode.quant.core` and `com.soliscode.quant.collection` by #1; the table is in [architecture.md](../system/architecture.md) section 3). Package names are lowercase. Every main package has a `package-info.java` (21 today) that says what it holds and is `@NullMarked`; a new package gets one. Test packages have none.
+
+## Public API
+
+- There is no `module-info.java`, so every public type in `com.soliscode.common.*` is public API.
+- Until the first release, `0.1.1`, public API may be broken, without asking first, by a task whose acceptance criteria call for the break (the user's decision, soliscode/soliscode-quant#23). A task does not break API outside what it is for. Once `0.1.1` is released, a change that breaks callers is the user's decision.
+- A change that breaks callers (a type, method or signature removed, renamed or changed, a result that changes) is recorded under `## Unreleased` in [RELEASES.md](../../../RELEASES.md) by the task that makes it. #1's renames of the coordinates and packages are recorded there.
+- Designed: a `module-info.java` per module that exports only its API, when a task redesigns the module ([architecture.md](../system/architecture.md) section 2). None is filed.
+
+## Naming
+
+| Element | Convention |
+|---------|------------|
+| Types | PascalCase, no `I` prefix, no `Impl` suffix |
+| Methods, parameters, locals, fields | camelCase |
+| Constants | `UPPER_SNAKE_CASE` |
+| Accessors | The code uses JavaBean getters (24 public `getX()` methods in main code) beside record-style names where a JDK interface or a proxy sets them (`comparator()`, `ObjectProxy.original()`). New code follows the class and package it is in; a change of accessor style across public API is the user's decision |
+| Views | `<Kind><Interface>View`, in `collection.view.<kind>` (`FilteredListView`, `ReverseSortedListView`, `SynchronizedSortedListView`); the null-refusing ones are `PreventNulls<Interface>`. `Views` makes them |
+| Proxies | `<Interface>Proxy`, in `collection.proxy` (`ListProxy`, `SeriesProxy`) |
+| Static operations | `<Subject>Ops`, a `final` class (`ArrayOps`, `CollectionOps`, `IterableOps`, `IteratorOps`, `ListOps`, `SetOps`) |
+| Exceptions | `<Subject>Exception`, unchecked. The two there are (`IncompleteBuilderException`, `InvalidBuilderException`) have no `serialVersionUID`; give a new one one |
+| Test classes | `*Test`; an abstract base class of tests `Abstract*Test`; a helper that is not a test does not end in `Test` |
+
+Built (#1): Checkstyle `TypeName`, `MethodName`, `ParameterName`, `LocalVariableName`, `MemberName`, `ConstantName`, `HiddenField`. A constructor or setter parameter that would hide a field ends in `Arg` (`this.iterable = Objects.requireNonNull(iterableArg)`), and its `@param` uses that name; an ordinary method parameter or local that would hide one takes a different word. Record components are exempt.
+
+One misspelt public name stays until a task renames it: `view.adapter.CollectonAsSet`.
+
+### Test method names
+
+Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` whose name is not plain camelCase (`^[a-z][a-zA-Z0-9]*$`) as `[TestMethodName]`, in main and test sources; `MethodName` holds in test sources too. The parent's rule puts the readable sentence in `@DisplayName`. No test method has an underscore. 43 of the 55 test methods have the older `test` prefix, some with a lowercase word after it (`testcontainsKey`); 14 have a `@DisplayName`. No gate checks `@DisplayName`.
+
+## `final`
+
+- Built (#1): parameters of methods, constructors, `catch` clauses and for-each loops are `final` (Checkstyle `FinalParameters`). Abstract and interface method parameters, lambda parameters, unnamed variables and try-with-resources variables are not.
+- Built (#1): a class with only private constructors is `final` (`FinalClass`), and a utility class is `final` with `private Foo() { }` (`HideUtilityClassConstructor`). The ten classes with a private no-argument constructor are `final`: the six `*Ops` classes, `Compare`, `Views`, `Preconditions` and `Predicates`.
+- Habit, not kept by the imported code: a class is `final` unless it is designed for extension, and then its Javadoc says how. Of main code's 62 public concrete classes, 14 are `final` (the ten above, `MutableBoolean`, `MutableInteger`, `TypedHashMap`, `TypedTreeMap`); the views, proxies and collections are open.
+- Habit: fields are `private final` unless they must change; visibility is as narrow as it can be. `LockedIterableView.lock` is `protected final`, for subclasses.
+
+## Builders
+
+- `core.builder.Builder<B, C>` is the interface of a builder of `C` whose modifiers return `self()` (the builder as its most derived class, `B`), so that builders can form a hierarchy. `build()` may be called more than once and does not change the builder. `validate()` checks the fields before `build()`; by default it does nothing and returns `self()` (soliscode-quant T-0002, RELEASES.md). A builder that cannot build throws `IncompleteBuilderException` or `InvalidBuilderException` (`Builder.build`'s `@implSpec`).
+- `NestedBuilder` and `NestedAdder` build a part inside a builder and return to it. `Views`' builders are `Builder`s.
+
+## Nullness
+
+- Built (#1; from soliscode/soliscode-quant#5): JSpecify (`org.jspecify:jspecify` 1.0.1, at compile scope in both modules, so that users' tools see the annotations). Every main package is `@NullMarked`, so everything is non-null unless it is `@Nullable` (`org.jspecify.annotations.Nullable`). There is no `@NonNull`: non-null is the default.
+- JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Series.@Nullable Point<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode does not check `@Nullable` on a type argument.
+- Built (#1): NullAway checks main sources at ERROR, with `AnnotatedPackages=com.soliscode,org.soliscode` (the parent's); test sources are not checked ([build-and-test.md](build-and-test.md), "Gates").
+- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (43 calls in main code). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
+- A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.get`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
+- Type parameters stand for non-null types: no `E extends @Nullable Object`.
+
+## Suppressions
+
+The rule (the user's decision, soliscode/soliscode-quant#5): where the code does on purpose what an ErrorProne or NullAway check warns against, it gets a suppression instead of a workaround that hides the finding:
+- one `@SuppressWarnings` per finding, naming the one check;
+- on the smallest declaration that can carry it (the method, or the local variable);
+- with a one-line reason, as a trailing comment or directly above;
+- no disguised workaround (a cast, a helper or a narrowed type whose only purpose is to quiet the check).
+
+A finding that points at a fault is fixed, not suppressed. No new suppression was added by #1. In main code today (`grep -rn SuppressWarnings common-*/src/main`):
+
+| Check | Count | Where, and why |
+|-------|-------|----------------|
+| `ReferenceEquality` (ErrorProne) | 2 | `IteratorOps.containsByIdentity`, which compares by identity on purpose; `ReverseListView.toString`, which marks the list itself as an element, as `AbstractCollection` does. Each has its reason |
+| `unchecked`, once with `rawtypes` (javac) | 27 | Generic casts in the arrays, typed maps, sorted lists, series and views. Left from before the rule, without a reason |
+| `SlowListContainsAll` (an IntelliJ inspection name, read by no gate) | 2 | `UnmodifiableSortedListView.containsAll`, `SynchronizedSortedListView.containsAll`, without a reason |
+
+Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has one `@SuppressWarnings("unchecked")`, in `SeriesTest`. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
+
+## Javadoc and comments
+
+- Built (#1): every public and protected type, method, constructor and field has a doc comment, and so does each field of a `Serializable` class's serialized form; the Javadoc gate (`doclint` all, `failOnWarnings`) fails a missing one, a broken link, a missing `@param` or bad HTML. The custom block tags are `@apiNote`, `@implSpec`, `@implNote` and `@complexity` (methods only); any other fails. Main code uses all four (`@implSpec` 48 times, `@complexity` 20).
+- Markdown `///` comments (JEP 467). 101 of the 103 main files use them; 6 still have a classic `/** ... */` comment (`collection`'s `package-info.java`, `AbstractSeries`, `DateSeries`, `Series`, `SequencedCollectionProxy`, `TypedNavigableMap`). The user's decision (soliscode/soliscode-quant#4): a new file uses `///`; a comment added to an existing file follows that file's style.
+- Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
+- Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
+- Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
+- 80 of the 115 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 3 of the 12 test files. Put it on new files.
+
+## Imports
+
+Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, `net`, `org`, `com`, others, each separated by a blank line and sorted, then every static import in one sorted block. No wildcard imports, static ones included (`AvoidStarImport`), and no unused or redundant imports. Static imports are for tests (JUnit and AssertJ assertions) and for `Math` functions. A class named only in a `///` comment is written fully qualified there, not imported ("Javadoc and comments").
+
+## Tests
+
+- JUnit 6 (Jupiter), with AssertJ where it reads better (9 of the 12 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
+- Built (#1): Surefire runs only `**/*Test.java`, and JUnit runs no abstract class (the parent's configuration; build-and-test.md, "Tests").
+- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6).
+- Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. No test is tagged.
+- Every test passes in both modules (#1): build-and-test.md, "Tests".
+
+## Errors and validation
+
+- Habit: unchecked exceptions for programming errors. A refused argument throws `IllegalArgumentException` (or `NullPointerException` for a null) with a message that names the argument and the value. `Preconditions`' messages give the value but not the argument's name (`value: -1 cannot be negative`); a check that must name it uses an explicit message.
+- An exception caught and rethrown keeps its cause. No exception is swallowed: a `catch` that returns a result (`FilteredIterableView.applyFilter` returns `false` on a `ClassCastException`) says so in the method's comment. An empty `catch` is allowed only if its variable is named `expected`, `ignore` or `ignored` (Checkstyle, Built, #1).
+- No `System.out` or `System.err` in main or test code (Checkstyle, Built, #1).

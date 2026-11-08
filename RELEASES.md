@@ -1,0 +1,49 @@
+# SolisCode Common releases
+
+No release has been made yet.
+
+## The version scheme
+
+- `main` is `0.1-SNAPSHOT`.
+- A release is `0.1.N`: one past the highest `v0.1.*` tag, starting at `0.1.1`. It is tagged `v0.1.N`.
+- A release is installed into the local Maven repository (`~/.m2`) as `com.soliscode:<module>:0.1.N`, with the modules `common-core` and `common-collection`, and the root POM `com.soliscode:soliscode-common:0.1.N` they inherit from.
+- Releases are local. Nothing is deployed to a remote repository, and tags are pushed only when the user asks.
+- A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
+- Until 0.1.1, public API may be broken where a task calls for it, and each break is recorded under `## Unreleased`.
+
+Built (#1): the POM's version is `${revision}`, `0.1-SNAPSHOT` unless a release sets it, and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+
+## Entry format
+
+Each release gets an entry, newest first, written by `release.sh`:
+
+```markdown
+## 0.1.N — YYYY-MM-DD
+
+Commit `<hash>`. Full verify: Tests run: <n>, Failures: 0, Errors: 0.
+
+Install coordinates: `com.soliscode:<module>:0.1.N`, for `common-core` and `common-collection`.
+
+### Changes
+- **<What a user of the libraries sees, in one sentence> (T-####).** <Detail: the types and methods, the old and new behaviour.>
+```
+
+As a task merges, it adds what a user of the libraries will see differently under `## Unreleased`, below. That covers new or changed public API, a changed result, a removed or deprecated type, and a new dependency. At a release, the `release` skill writes the release's changes to a file, as bullets without a heading, starting from those under `## Unreleased`, and `release.sh --changes <file>` puts the release's entry, made from that file, in place of the contents of `## Unreleased`, and leaves an empty `## Unreleased` above it for the next tasks.
+
+The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) come from soliscode-quant's `## Unreleased`, as of its commit `4b76c3a`, where these libraries were `quant-core` and `quant-collection`. They are written with the new names.
+
+## Unreleased
+
+### Changes
+- **The libraries are renamed, and moved out of soliscode-quant (T-0001).** `com.soliscode:quant-core` is now `com.soliscode:common-core`, and `com.soliscode:quant-collection` is now `com.soliscode:common-collection`, under the root `com.soliscode:soliscode-common` (parent `com.soliscode:soliscode-parent`). The packages `com.soliscode.quant.core.*` are now `com.soliscode.common.core.*`, and `com.soliscode.quant.collection.*` are now `com.soliscode.common.collection.*`; the class names are unchanged. A caller changes its dependencies and imports, and nothing else. The code is that of soliscode-quant at commit `4b76c3a`; its history stays in soliscode-quant (soliscode/soliscode-quant#6).
+- **The tests use `com.soliscode:soliscode-test:0.1.1` (T-0001)**, in place of `quant-test`, at test scope only. Neither library depends on it.
+- **The libraries came from `org.soliscode` (soliscode-quant's import, commits `ef0ded7` and `7e499bf`).** The packages moved from `org.soliscode.*`. The builder, mutable, proxy and util packages moved from the collection module to `common-core`. `SegmentedList` was removed, because it was unfinished.
+- **`Builder.validate()` no longer throws by default (soliscode-quant T-0002).** The default `com.soliscode.common.core.builder.Builder.validate()` now performs no checks and returns `self()`, where it threw `UnsupportedOperationException`. A builder that can check its fields before building should override it.
+- **The libraries need Java 25 (soliscode-quant T-0003).** The class files are Java 25's (`maven.compiler.release` 25, was 23), built without `--enable-preview`.
+- **`ReverseListView.equals` follows the `List` contract (soliscode-quant T-0004).** A reversed view (`Views.reverseList`, and `ReverseSortedListView`) used to compare equal to the list it reverses, while its hash code was that of the reversed order. It now equals a list with its own elements in its own order, the reverse of the original.
+- **Utility and holder classes are `final` (soliscode-quant T-0004).** `SetOps`, `MutableBoolean` and `MutableInteger` are now `final`; they had only private constructors, so no caller could extend them.
+- **Constructor and setter parameters are renamed to `<name>Arg` (soliscode-quant T-0004)**, where they had a field's name. Java callers are unaffected; the names show in the Javadoc.
+- **JSpecify nullness replaces the JetBrains annotations (soliscode-quant T-0005).** `org.jetbrains:annotations` is no longer a dependency; `org.jspecify:jspecify` 1.0.1 is, at compile scope. Every package is `@NullMarked`, so Kotlin and nullness checkers read unannotated types as non-null. What may be null is `@Nullable`: the not-found results of `SortedList` (`lower`, `floor`, `ceiling`, `higher`), `Series`, `TypedMap` and its navigable and sequenced forms, `BidirectionalMap`'s key lookups, and `IterableOps`, `IteratorOps` and `CollectionOps` (`getFirst`, `getLast`, `findFirst`, `findLast`, `removeFirst`, `pollFirst`).
+- **Collection fixes (soliscode-quant T-0005).** The default `Series.get` (used by subseries views and `SeriesProxy`) returns null, as documented, when no point is at or before the key, where it threw `NullPointerException`. `PreventNullsList.listIterator` returned null; it now returns an iterator that refuses null, and `replaceAll` works. `PreventNullsList` equals any list with the same elements, as `List.equals` requires, and `PreventNullsCollection` equals only itself, as `Collections.unmodifiableCollection` does. `TypedNavigableMap.descendingMap` returned null; it returns the map in descending order. `CollectonAsSet.removeAll` removed the argument as one element; it removes each of its elements. Two `SortedArrayList` constructors use the default capacity their Javadoc gives.
+- **Removed (soliscode-quant T-0005).** The protected no-argument constructor of `AbstractSeries.Point`, which left the key and value null, and `SegmentedArray.arrayCopy`, which always threw. Neither had callers.
+- **A new version of Apache Commons Lang (soliscode-quant T-0003).** `common-core` depends on Commons Lang 3.21.0 (was 3.13.0).

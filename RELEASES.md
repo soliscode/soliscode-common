@@ -1,7 +1,5 @@
 # SolisCode Common releases
 
-No release has been made yet.
-
 ## The version scheme
 
 - `main` is `0.1-SNAPSHOT`.
@@ -33,6 +31,12 @@ As a task merges, it adds what a user of the libraries will see differently unde
 The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) come from soliscode-quant's `## Unreleased`, as of its commit `4b76c3a`, where these libraries were `quant-core` and `quant-collection`. They are written with the new names.
 
 ## Unreleased
+
+## 0.1.1 — 2026-11-08
+
+Commit `daaaed5`. Full verify: Tests run: 181, Failures: 0, Errors: 0.
+
+Install coordinates: `com.soliscode:<module>:0.1.1`, for `common-core` and `common-collection`.
 
 ### Changes
 - **The libraries are renamed, and moved out of soliscode-quant (T-0001).** `com.soliscode:quant-core` is now `com.soliscode:common-core`, and `com.soliscode:quant-collection` is now `com.soliscode:common-collection`, under the root `com.soliscode:soliscode-common` (parent `com.soliscode:soliscode-parent`). The packages `com.soliscode.quant.core.*` are now `com.soliscode.common.core.*`, and `com.soliscode.quant.collection.*` are now `com.soliscode.common.collection.*`; the class names are unchanged. A caller changes its dependencies and imports, and nothing else. The code is that of soliscode-quant at commit `4b76c3a`; its history stays in soliscode-quant (soliscode/soliscode-quant#6).

@@ -45,7 +45,6 @@ Built by #1: the `com.soliscode` coordinates and packages; the shared parent; JS
 ### 4.2 Designed
 - The first release, `0.1.1` (#1).
 - The faults and unfinished parts soliscode-quant filed against `quant-collection` and `quant-core`: they move here, as tasks of this project, in soliscode/soliscode-quant#40. They are, in soliscode/soliscode-quant: #10 (8 methods of `SeriesTest` lack `@Test`, so they do not run), #12 (`ListOps` and `AbstractSortedList` binary searches), #13 (`IteratorOps`), #14 (`CollectionOps`), #15 (the filtered and null-refusing views, `Views`' return types), #16 (`DateSeries.subSeries`, `SegmentedArray`, `ArrayOps.fill`), #17 (the maps), #22 (`ArraySeries.get`), the collection part of #25, and the `common-core` part of #30 (Commons Lang replaced with the JDK, and `Initializer` no longer wrapping `Error`s). Its #7 (`SegmentedList`) moves too, though the class was removed before the import (RELEASES.md).
-- Found in #1: `LockedIterableView`'s iterator unlocks a read lock it never took ([architecture.md](architecture.md) section 5), #2.
 - A `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), when a task redesigns the module. None is filed.
 
 ### 4.3 Not goals
@@ -93,7 +92,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 181, the 87 soliscode-quant ran among them (#1) |
+| Every test passes, as many as in soliscode-quant | Yes: 216, the 87 soliscode-quant ran among them (#1, #2) |
 | Goal 1: only Commons Lang 3, JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1) |
 | Goal 1: `0.1.1` installed into `~/.m2` from a tag | Not yet (#1) |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |

@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.SequencedCollection;
 import java.util.Set;
 import java.util.Spliterator;
+import java.util.concurrent.locks.ReadWriteLock;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
@@ -39,6 +40,7 @@ import com.soliscode.common.collection.view.filter.FilteredListView;
 import com.soliscode.common.collection.view.filter.FilteredMapView;
 import com.soliscode.common.collection.view.filter.FilteredSetView;
 import com.soliscode.common.collection.view.filter.FilteredSpliteratorView;
+import com.soliscode.common.collection.view.locked.LockedIterableView;
 import com.soliscode.common.collection.view.mapping.MappedCollectionView;
 import com.soliscode.common.collection.view.mapping.MappedIterableView;
 import com.soliscode.common.collection.view.mapping.MappedIteratorView;
@@ -195,6 +197,36 @@ public final class Views {
             return u;
         }
         return new UnmodifiableIterableView<>(i);
+    }
+
+    /// Returns a view of the specified iterable whose iterator, spliterator and `forEach` take the read lock of a
+    /// new [java.util.concurrent.locks.ReentrantReadWriteLock] while they read the iterable, and whose iterator's
+    /// `remove` takes its write lock. The lock is the view's own, so it excludes only the view's own `remove`; a
+    /// caller that writes to the iterable by other means shares a lock with the view through
+    /// [#lockedIterable(Iterable, ReadWriteLock)].
+    ///
+    /// @param <E> the element type contained in the iterable.
+    /// @param iterable the iterable to lock.
+    /// @return a locked view of the iterable.
+    /// @throws NullPointerException if the iterable is `null`.
+    /// @see LockedIterableView
+    /// @since 0.1.2
+    public static <E> Iterable<E> lockedIterable(final Iterable<E> iterable) {
+        return new LockedIterableView<>(iterable);
+    }
+
+    /// Returns a view of the specified iterable whose iterator, spliterator and `forEach` take the read lock of the
+    /// specified lock while they read the iterable, and whose iterator's `remove` takes its write lock.
+    ///
+    /// @param <E> the element type contained in the iterable.
+    /// @param iterable the iterable to lock.
+    /// @param lock the lock that controls access to the iterable.
+    /// @return a locked view of the iterable.
+    /// @throws NullPointerException if the iterable or the lock is `null`.
+    /// @see LockedIterableView
+    /// @since 0.1.2
+    public static <E> Iterable<E> lockedIterable(final Iterable<E> iterable, final ReadWriteLock lock) {
+        return new LockedIterableView<>(iterable, lock);
     }
 
     // Views on Collections

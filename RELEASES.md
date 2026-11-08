@@ -32,6 +32,9 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **`LockedIterableView`'s iterator works, and its spliterator stays locked when split (T-0002).** The iterator's `next()` and `forEachRemaining()` threw `IllegalMonitorStateException` on every call, from unlocking a read lock they had not taken; they now hold the read lock during the call. The spliterator's `trySplit()` returned the underlying spliterator's split-off part unlocked; it now holds the read lock and returns a locked spliterator (or `null`). A `null` iterable or lock is refused with a `NullPointerException` naming it.
+- **New: `Views.lockedIterable(Iterable)` and `Views.lockedIterable(Iterable, ReadWriteLock)` (T-0002).** They return a `LockedIterableView` of the iterable, with a new `ReentrantReadWriteLock` or the lock given.
+
 ## 0.1.1 — 2026-11-08
 
 Commit `daaaed5`. Full verify: Tests run: 181, Failures: 0, Errors: 0.

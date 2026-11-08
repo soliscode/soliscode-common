@@ -75,7 +75,7 @@ mvn -B -pl <module> -Dtest='Class#method' test        # one test (common-collect
 scripts/install-git-hooks.sh                          # once per clone: the pre-commit and pre-push hooks
 ```
 
-Every test passes: 181 (22 in `common-core`, 159 in `common-collection`). soliscode-quant at `4b76c3a` ran 87 (22 and 65); the other 94 are `CollectionOpsPreventNullsTest`, which did not run there (its name ended in `TestContract`). A failure is the branch's to fix or report. A full verify takes about 30 seconds.
+Every test passes: 216 (22 in `common-core`, 194 in `common-collection`). soliscode-quant at `4b76c3a` ran 87 (22 and 65); 94 more are `CollectionOpsPreventNullsTest`, which did not run there (its name ended in `TestContract`), and 35 are #2's `LockedIterableViewTest` and `LockedIterableViewContractTest`. A failure is the branch's to fix or report. A full verify takes about 30 seconds.
 
 The git hooks (`scripts/git-hooks/`) compile the modules a commit changes, with the modules they need and those that need them (all of them for a change to the root `pom.xml` or `.mvn/`), and refuse a push to `main` of a commit that skipped them (`--no-verify`). They start Maven, so don't commit while a background build runs.
 
@@ -140,7 +140,7 @@ Both test with `com.soliscode:soliscode-test:0.1.1`, at test scope only, with JU
 - **Checkstyle** (Built, #1; the rules are in `java-conventions.md`): `final` parameters; lines of at most 120 characters; no star imports; the parent's import order; declaration order; no hidden fields (a constructor parameter that would hide one ends in `Arg`); no `System.out`/`System.err`; test methods named in plain camelCase, the sentence in `@DisplayName` (soliscode/soliscode-parent#2). There is no formatter configuration: match the surrounding code.
 - **Nullness:** JSpecify (Built, #1). Every package is `@NullMarked`; mark what may be null `@Nullable` (`org.jspecify.annotations.Nullable`, a type annotation: `Map.@Nullable Entry`, `String @Nullable []`). There is no `@NonNull`; the rules are in `java-conventions.md`, "Nullness".
 - **Javadoc:** every public and protected type, method and field (the Javadoc gate). Markdown `///` comments.
-- **Licence:** Apache 2.0 (`LICENSE.txt`). 80 of the 115 Java source files carry its header; put it on new files.
+- **Licence:** Apache 2.0 (`LICENSE.txt`). 82 of the 117 Java source files carry its header; put it on new files.
 - **Mermaid:** no semicolons in diagrams (node text, edge labels, `Note over`); Mermaid reads `;` as a statement end.
 - **Commits:** stage explicitly (no `git add -A`, `git commit -a` or bare `git stash`), and end the message with the `Co-Authored-By:` trailer.
 - **Changes a user of the libraries would see** go under `## Unreleased` in `RELEASES.md`, in the task that makes them.

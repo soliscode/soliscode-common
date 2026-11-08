@@ -117,6 +117,7 @@ graph LR
   view --> reversed
   view --> sync
   view --> unmod
+  view --> locked
   view --> cbuilder
   view --> cutil
   adapter --> root
@@ -142,7 +143,6 @@ graph LR
 
 Packages that are odd today:
 - The graph has cycles: `collection` ↔ `set`, `list` ↔ `proxy`, `list` ↔ `view`, `view` ↔ `nulls` and `view` ↔ `sync`, and longer ones through `series`. No task is filed to break them.
-- `view.locked` imports no other package, and `Views` has no factory for it: `LockedIterableView`'s Javadoc shows `Views.lockedIterable(underlying)`, which does not exist.
 - `core`'s `package-info.java` calls it the "Root package for all SolisCode libraries", though no other library's packages are under `com.soliscode.common.core`.
 
 ## 4. The collections
@@ -161,7 +161,7 @@ Known faults, filed in soliscode-quant and moving here (constitution, section 4.
 
 Built. The libraries start no threads. The collections, holders and builders are not thread safe: they are mutable and do not synchronize. The types made for use from several threads are these:
 - `view.sync`: `SynchronizedIterableView` and `SynchronizedSortedListView` run each method in a `synchronized` block on a mutex (the view itself, or one the caller gives; a sub-list shares its parent's). As with the JDK's synchronized wrappers, `iterator`, `listIterator`, `spliterator` and `stream` are not synchronized: the caller holds the mutex while it iterates. `Views.synchronizedSortedList` makes one.
-- `view.locked`: `LockedIterableView` takes a `ReadWriteLock` (a `ReentrantReadWriteLock` unless the caller gives one): the read lock for `forEach` and its spliterator's `tryAdvance`, `forEachRemaining`, `estimateSize` and `getExactSizeIfKnown`, the write lock for its iterator's `remove`. Known fault, #2: its iterator's `next` and `forEachRemaining` call `lock.readLock()` without `lock()`, then `unlock()`, which throws `IllegalMonitorStateException` from a `ReentrantReadWriteLock`. No test covers the class.
+- `view.locked` (Built, #2): `LockedIterableView`, made by `Views.lockedIterable`, takes a `ReadWriteLock` (a `ReentrantReadWriteLock` unless the caller gives one). It holds the read lock during `forEach`, its iterator's `next` and `forEachRemaining`, and its spliterator's `tryAdvance`, `forEachRemaining`, `trySplit`, `estimateSize` and `getExactSizeIfKnown`; a spliterator `trySplit` returns is locked the same way. It holds the write lock during its iterator's `remove`. `hasNext`, `iterator()`, `spliterator()` and the spliterator's `characteristics`, `hasCharacteristics` and `getComparator` take none. The lock is taken per call, so a traversal is not atomic, and a read lock does not upgrade: an action that calls `remove` or takes the write lock inside `forEach` or `forEachRemaining` blocks for ever. `LockedIterableViewTest` checks each call's lock and that none is held after it; `LockedIterableViewContractTest` runs soliscode-test's iterator, `forEach` and spliterator contracts on it.
 - The builders' `synchronize()` apply `Collections.synchronizedCollection` and `synchronizedList`.
 - `core.util.Initializer` creates its value once, on first `get()`, through Commons Lang's `AtomicSafeInitializer`, so that threads that call `get()` at once see one value. It wraps anything the supplier throws, `Error`s included, in a `RuntimeException`; the `common-core` part of soliscode/soliscode-quant#30 changes that.
 

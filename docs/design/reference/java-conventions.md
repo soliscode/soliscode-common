@@ -42,7 +42,7 @@ One misspelt public name stays until a task renames it: `view.adapter.CollectonA
 
 ### Test method names
 
-Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` whose name is not plain camelCase (`^[a-z][a-zA-Z0-9]*$`) as `[TestMethodName]`, in main and test sources; `MethodName` holds in test sources too. The parent's rule puts the readable sentence in `@DisplayName`. No test method has an underscore. 43 of the 55 test methods have the older `test` prefix, some with a lowercase word after it (`testcontainsKey`); 14 have a `@DisplayName`. No gate checks `@DisplayName`.
+Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` whose name is not plain camelCase (`^[a-z][a-zA-Z0-9]*$`) as `[TestMethodName]`, in main and test sources; `MethodName` holds in test sources too. The parent's rule puts the readable sentence in `@DisplayName`. No test method has an underscore. 43 of the 68 test methods have the older `test` prefix, some with a lowercase word after it (`testcontainsKey`); 27 have a `@DisplayName`. No gate checks `@DisplayName`.
 
 ## `final`
 
@@ -90,7 +90,7 @@ Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 80 of the 115 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 3 of the 12 test files. Put it on new files.
+- 82 of the 117 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 5 of the 14 test files. Put it on new files.
 
 ## Imports
 
@@ -98,9 +98,9 @@ Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, 
 
 ## Tests
 
-- JUnit 6 (Jupiter), with AssertJ where it reads better (9 of the 12 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
+- JUnit 6 (Jupiter), with AssertJ where it reads better (10 of the 14 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
 - Built (#1): Surefire runs only `**/*Test.java`, and JUnit runs no abstract class (the parent's configuration; build-and-test.md, "Tests").
-- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6).
+- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
 - Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. No test is tagged.
 - Every test passes in both modules (#1): build-and-test.md, "Tests".
 

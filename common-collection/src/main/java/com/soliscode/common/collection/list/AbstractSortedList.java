@@ -135,27 +135,48 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     // Methods for List interface
 
     /// {@inheritDoc}
+    ///
+    /// #Implementation Spec
+    /// An element matches the object when this list's comparator ranks them equal, as for [#contains(Object)]
+    /// and [#remove(Object)]; for a comparator consistent with `equals`, that is the `List` contract. The first
+    /// match is found by binary search ([#ceilingIndex]), in *logarithmic time*.
+    ///
+    /// @param o element to search for
+    /// @return the index of the first element the comparator ranks equal to the object, or `-1` if there is none
+    /// @throws NullPointerException if the argument is `null` and this list is not empty
     @Override
     public int indexOf(final Object o) {
-        int i = anyIndexOf(o);
-        if (i >= 0) {
-            while (i - 1 <= 0 && get(i - 1).equals(o)) {
-                i = i - 1;
-            }
+        if (isEmpty()) {
+            return -1;
         }
-        return i;
+        final Optional<E> e = asElementType(o);
+        if (e.isEmpty()) {
+            return -1;
+        }
+        final int i = ceilingIndex(e.get());
+        return i < size() && comparator().compare(get(i), e.get()) == 0 ? i : -1;
     }
 
     /// {@inheritDoc}
+    ///
+    /// #Implementation Spec
+    /// An element matches the object when this list's comparator ranks them equal, as for [#indexOf(Object)].
+    /// The last match is found by binary search ([#higherIndex]), in *logarithmic time*.
+    ///
+    /// @param o element to search for
+    /// @return the index of the last element the comparator ranks equal to the object, or `-1` if there is none
+    /// @throws NullPointerException if the argument is `null` and this list is not empty
     @Override
     public int lastIndexOf(final Object o) {
-        int i = anyIndexOf(o);
-        if (i >= 0) {
-            while (i + 1 < size() && get(i + 1).equals(o)) {
-                i = i + 1;
-            }
+        if (isEmpty()) {
+            return -1;
         }
-        return i;
+        final Optional<E> e = asElementType(o);
+        if (e.isEmpty()) {
+            return -1;
+        }
+        final int i = higherIndex(e.get()) - 1;
+        return i >= 0 && comparator().compare(get(i), e.get()) == 0 ? i : -1;
     }
 
     /// {@inheritDoc}
@@ -214,22 +235,13 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
 
         @Override
-        public boolean remove(final Object o) {
-            int i = parent.indexOf(o);
-            if (i < 0 || i < fromIndex  || i >= toIndex) {
-                return false;
-            }
-            parent.remove(i);
-            return true;
-        }
-
-        @Override
         public void clear() {
             ListIterator<E> it = parent.listIterator(fromIndex);
             for (int i = 0, n = toIndex - fromIndex; i < n; i++) {
                 it.next();
                 it.remove();
             }
+            toIndex = fromIndex;
         }
 
         @Override
@@ -253,15 +265,8 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         @Override
         public E remove(final int index) {
             checkIndex(index);
-            final int parentIndex = index - fromIndex;
-            final E removed = parent.remove(parentIndex);
-            if (removed != null) {
-                if (index == 0) {
-                    fromIndex = fromIndex + 1;
-                } else {
-                    toIndex = toIndex - 1;
-                }
-            }
+            final E removed = parent.remove(fromIndex + index);
+            toIndex = toIndex - 1;
             return removed;
         }
 
@@ -369,15 +374,19 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     }
 
     /// {@inheritDoc}
+    ///
+    /// #Implementation Spec
+    /// The bounds are found by binary search: the start at [#ceilingIndex] of `from` if it is inclusive and
+    /// [#higherIndex] if not, the end at [#higherIndex] of `to` if it is inclusive and [#ceilingIndex] if not.
     @Override
     public SortedList<E> subList(final E from, final boolean fromInclusive, final E to, final boolean toInclusive) {
-        int fromIndex = Math.min(fromInclusive ? lowerIndex(from) : higherIndex(from), 0);
-        int toIndex = toInclusive ? higherIndex(to) : lowerIndex(to);
-        if (toIndex > fromIndex) {
-            throw new IllegalArgumentException();
-        } else {
-            return new SubList(this, fromIndex, toIndex);
+        if (comparator().compare(from, to) > 0) {
+            throw new IllegalArgumentException("from is greater than to");
         }
+        final int fromIndex = fromInclusive ? ceilingIndex(from) : higherIndex(from);
+        final int toIndex = toInclusive ? higherIndex(to) : ceilingIndex(to);
+        // Bounds the comparator ranks equal, both exclusive, give toIndex below fromIndex: the range is empty.
+        return new SubList(this, fromIndex, Math.max(fromIndex, toIndex));
     }
 
     /// {@inheritDoc}

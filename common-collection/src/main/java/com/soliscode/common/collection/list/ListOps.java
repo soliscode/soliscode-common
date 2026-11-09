@@ -19,6 +19,7 @@ package com.soliscode.common.collection.list;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 import com.soliscode.common.core.util.Preconditions;
@@ -131,6 +132,7 @@ public final class ListOps {
     /// @param list the sorted list to search
     /// @param e the value to search for
     /// @return the index of the greatest element strictly less than `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
     public static <E extends Comparable<? super E>>
         int binaryLowerIndexSearch(final List<E> list, final E e) {
             return binaryLowerIndexSearch(list, e, Comparator.naturalOrder());
@@ -143,6 +145,7 @@ public final class ListOps {
     /// @param e the value to search for
     /// @param c the comparator by which the list is sorted
     /// @return the index of the greatest element strictly less than `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
     public static <E> int binaryLowerIndexSearch(final List<E> list, final E e, final Comparator<? super E> c) {
         return binaryLowerIndexSearch(list, e, c, 0, list.size());
     }
@@ -157,6 +160,9 @@ public final class ListOps {
     /// @param fromIndex the index of the first element (inclusive) to search
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the greatest element strictly less than `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E extends Comparable<? super E>>
         int binaryLowerIndexSearch(final List<E> list, final E e, final int fromIndex, final int toIndex) {
             return binaryLowerIndexSearch(list, e, Comparator.naturalOrder(), fromIndex, toIndex);
@@ -173,18 +179,13 @@ public final class ListOps {
     /// @param fromIndex the index of the first element (inclusive) to search
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the greatest element strictly less than `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E> int binaryLowerIndexSearch(final List<E> list, final E e, final Comparator<? super E> c,
                                           final int fromIndex, final int toIndex) {
-        int i = binarySearch(list, e, c, fromIndex, toIndex);
-        if (i > 0) {
-            // insure we find the first instance of the value in the list.
-            while (i - 1 >= 0 && list.get(i - 1).equals(e)) {
-                i = i - 1;
-            }
-        } else {
-            i = -i;
-        }
-        return i - 1;
+        final int i = firstIndexNotBelow(list, e, c, fromIndex, toIndex);
+        return i > fromIndex ? i - 1 : -1;
     }
 
     /// Returns the index of the least element strictly greater than the value, found by binary search.
@@ -195,6 +196,7 @@ public final class ListOps {
     /// @param e the value to search for
     /// @return the index of the least element strictly greater than `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
     public static <E extends Comparable<? super E>>
     int binaryHigherIndexSearch(final List<E> list, final E e) {
         return binaryHigherIndexSearch(list, e, Comparator.naturalOrder());
@@ -208,6 +210,7 @@ public final class ListOps {
     /// @param c the comparator by which the list is sorted
     /// @return the index of the least element strictly greater than `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
     public static <E> int binaryHigherIndexSearch(final List<E> list, final E e, final Comparator<? super E> c) {
         return binaryHigherIndexSearch(list, e, c, 0, list.size());
     }
@@ -223,6 +226,9 @@ public final class ListOps {
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the least element strictly greater than `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E extends Comparable<? super E>>
     int binaryHigherIndexSearch(final List<E> list, final E e, final int fromIndex, final int toIndex) {
         return binaryHigherIndexSearch(list, e, Comparator.naturalOrder(), fromIndex, toIndex);
@@ -240,18 +246,13 @@ public final class ListOps {
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the least element strictly greater than `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E> int binaryHigherIndexSearch(final List<E> list, final E e, final Comparator<? super E> c,
                                                   final int fromIndex, final int toIndex) {
-        int i = binarySearch(list, e, c, fromIndex, toIndex);
-        if (i > 0) {
-            // insure we find the last instance of the value in the list.
-            while (i + 1 < list.size() && list.get(i + 1).equals(e)) {
-                i = i + 1;
-            }
-            return i + 1;
-        } else {
-            return -i;
-        }
+        final int i = firstIndexAbove(list, e, c, fromIndex, toIndex);
+        return i < toIndex ? i : list.size();
     }
 
     /// Returns the index of the greatest element less than or equal to the value, found by binary search.
@@ -261,6 +262,7 @@ public final class ListOps {
     /// @param list the sorted list to search
     /// @param e the value to search for
     /// @return the index of the greatest element less than or equal to `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
     public static <E extends Comparable<? super E>>
     int binaryFloorIndexSearch(final List<E> list, final E e) {
         return binaryFloorIndexSearch(list, e, Comparator.naturalOrder());
@@ -273,6 +275,7 @@ public final class ListOps {
     /// @param e the value to search for
     /// @param c the comparator by which the list is sorted
     /// @return the index of the greatest element less than or equal to `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
     public static <E> int binaryFloorIndexSearch(final List<E> list, final E e, final Comparator<? super E> c) {
         return binaryFloorIndexSearch(list, e, c, 0, list.size());
     }
@@ -287,6 +290,9 @@ public final class ListOps {
     /// @param fromIndex the index of the first element (inclusive) to search
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the greatest element less than or equal to `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E extends Comparable<? super E>>
     int binaryFloorIndexSearch(final List<E> list, final E e, final int fromIndex, final int toIndex) {
         return binaryFloorIndexSearch(list, e, Comparator.naturalOrder(), fromIndex, toIndex);
@@ -303,18 +309,13 @@ public final class ListOps {
     /// @param fromIndex the index of the first element (inclusive) to search
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the greatest element less than or equal to `e`, or `-1` if there is no such element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E> int binaryFloorIndexSearch(final List<E> list, final E e, final Comparator<? super E> c,
                                                  final int fromIndex, final int toIndex) {
-        int i = binarySearch(list, e, c, fromIndex, toIndex);
-        if (i > 0) {
-            // insure we find the first instance of the value in the list.
-            while (i - 1 >= 0 && list.get(i - 1).equals(e)) {
-                i = i - 1;
-            }
-        } else {
-            i = -i - 1;
-        }
-        return i;
+        final int i = firstIndexAbove(list, e, c, fromIndex, toIndex);
+        return i > fromIndex ? i - 1 : -1;
     }
 
     /// Returns the index of the least element greater than or equal to the value, found by binary search.
@@ -325,6 +326,7 @@ public final class ListOps {
     /// @param e the value to search for
     /// @return the index of the least element greater than or equal to `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
     public static <E extends Comparable<? super E>>
     int binaryCeilingIndexSearch(final List<E> list, final E e) {
         return binaryCeilingIndexSearch(list, e, Comparator.naturalOrder());
@@ -338,6 +340,7 @@ public final class ListOps {
     /// @param c the comparator by which the list is sorted
     /// @return the index of the least element greater than or equal to `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
     public static <E> int binaryCeilingIndexSearch(final List<E> list, final E e, final Comparator<? super E> c) {
         return binaryCeilingIndexSearch(list, e, c, 0, list.size());
     }
@@ -353,6 +356,9 @@ public final class ListOps {
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the least element greater than or equal to `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E extends Comparable<? super E>>
     int binaryCeilingIndexSearch(final List<E> list, final E e, final int fromIndex, final int toIndex) {
         return binaryCeilingIndexSearch(list, e, Comparator.naturalOrder(), fromIndex, toIndex);
@@ -370,18 +376,47 @@ public final class ListOps {
     /// @param toIndex the index of the last element (exclusive) to search
     /// @return the index of the least element greater than or equal to `e`, or the size of the list if there is no such
     ///         element
+    /// @throws NullPointerException if `e` is `null`
+    /// @throws IndexOutOfBoundsException if `fromIndex` is negative, `toIndex` is greater than the size of the
+    ///         list, or `fromIndex` is greater than `toIndex`
     public static <E> int binaryCeilingIndexSearch(final List<E> list, final E e, final Comparator<? super E> c,
                                                    final int fromIndex, final int toIndex) {
-        int i = binarySearch(list, e, c, fromIndex, toIndex);
-        if (i > 0) {
-            // insure we find the last instance of the value in the list.
-            while (i + 1 < list.size() && list.get(i + 1).equals(e)) {
-                i = i + 1;
+        final int i = firstIndexNotBelow(list, e, c, fromIndex, toIndex);
+        return i < toIndex ? i : list.size();
+    }
+
+    /// Returns the first index in the range whose element is not less than the value under the comparator, or
+    /// `toIndex` if there is none: the start of the run of elements equal to it.
+    private static <E> int firstIndexNotBelow(final List<E> list, final E e, final Comparator<? super E> c,
+                                              final int fromIndex, final int toIndex) {
+        return boundary(list, e, c, fromIndex, toIndex, false);
+    }
+
+    /// Returns the first index in the range whose element is greater than the value under the comparator, or
+    /// `toIndex` if there is none: the end of the run of elements equal to it.
+    private static <E> int firstIndexAbove(final List<E> list, final E e, final Comparator<? super E> c,
+                                           final int fromIndex, final int toIndex) {
+        return boundary(list, e, c, fromIndex, toIndex, true);
+    }
+
+    /// Finds, by binary search, the first index in the range whose element is greater than the value, or, if
+    /// `pastEqual` is `false`, greater than or equal to it.
+    private static <E> int boundary(final List<E> list, final E e, final Comparator<? super E> c,
+                                    final int fromIndex, final int toIndex, final boolean pastEqual) {
+        Objects.requireNonNull(e, "e");
+        Objects.checkFromToIndex(fromIndex, toIndex, list.size());
+        int low = fromIndex;
+        int high = toIndex;
+        while (low < high) {
+            final int mid = (low + high) >>> 1;
+            final int cmp = c.compare(list.get(mid), e);
+            if (cmp < 0 || (pastEqual && cmp == 0)) {
+                low = mid + 1;
+            } else {
+                high = mid;
             }
-        } else {
-            i = -i;
         }
-        return i;
+        return low;
     }
 
     /// Adjusts the index based upon if it is included in the range. Most operations that take a range as a pair of

@@ -69,7 +69,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     ///
     /// #Implementation Spec
     /// The default implementation uses [Collections#binarySearch(List, Object, Comparator)] to locate
-    /// the element. It returns `true` if the list is empty, so it will not throw [NullPointerException]
+    /// the element. It returns `false` if the list is empty, so it will not throw [NullPointerException]
     /// if the argument is `null` in that case.
     ///
     /// @param o element whose presence in this list is to be tested
@@ -83,7 +83,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         } else {
             @SuppressWarnings("unchecked")
             E e = (E) o;
-            return Collections.binarySearch(this, e, comparator()) > 0;
+            return Collections.binarySearch(this, e, comparator()) >= 0;
         }
     }
 
@@ -124,7 +124,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
 
         int index = search(e.get());
-        if (index > 0) {
+        if (index >= 0) {
             remove(index);
             return true;
         }
@@ -389,7 +389,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     /// {@inheritDoc}
     @Override
     public SortedList<E> headList(final E to, final boolean inclusive) {
-        int toIndex = inclusive ? higherIndex(to) : lowerIndex(to);
+        final int toIndex = inclusive ? higherIndex(to) : ceilingIndex(to);
         return new SubList(this, 0, toIndex);
     }
 
@@ -403,7 +403,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     /// {@inheritDoc}
     @Override
     public SortedList<E> tailList(final E from, final boolean inclusive) {
-        int fromIndex = Math.min(inclusive ? lowerIndex(from) : higherIndex(from), 0);
+        final int fromIndex = inclusive ? ceilingIndex(from) : higherIndex(from);
         return new SubList(this, fromIndex, size());
     }
 

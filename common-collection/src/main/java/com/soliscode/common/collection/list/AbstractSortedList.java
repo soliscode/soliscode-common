@@ -87,11 +87,12 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
     }
 
-    /// Adds the specified element to the list in a position that maintains thew sorted ordering.
+    /// Adds the specified element to the list in a position that maintains the sorted ordering.
     ///
     /// #Complexity
     /// If this method is being called on elements in an order consistent with the comparator for this collection,
-    /// then this method will run in *constant time*, otherwise it will run in *logarithmic time*.
+    /// no search is made; otherwise the position is found by binary search, in *logarithmic time*. What inserting at
+    /// that position costs depends on the subclass's storage (for [SortedArrayList], linear time except at the end).
     ///
     /// @param element The element to be added to this list
     /// @return `true` (as specified by [java.util.Collection#add])
@@ -104,7 +105,9 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
 
     /// Removes the first occurrence of the specified element from this list, if it is present. If this list does not
     /// contain the element, it is unchanged. Returns `true` if this list contained the specified element (or
-    /// equivalently, if this list changed as a result of the call). This method runs in *logarithmic time*.
+    /// equivalently, if this list changed as a result of the call). The element is found by binary search, in
+    /// *logarithmic time*; what removing it costs depends on the subclass's storage (for [SortedArrayList], linear
+    /// time, as the elements after it move).
     ///
     /// @param o element to be removed from this list, if present
     /// @return `true` if this list contained the specified element

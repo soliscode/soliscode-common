@@ -282,4 +282,17 @@ public class SeriesTest {
         assertThat(actual[1]).isEqualTo(series.newPoint(2, 3.0));
         assertThat(actual[2]).isEqualTo(series.newPoint(3, 4.0));
     }
+
+    @Test
+    @DisplayName("a series built with its keys out of order is in key order (#14)")
+    public void outOfOrderKeysAreSorted() {
+        final ArraySeries<Integer, String> series = new ArraySeries<>();
+        series.add(30, "c");
+        series.add(10, "a");
+        series.add(50, "e");
+        series.add(20, "b");
+        series.add(40, "d");
+        assertThat(series.keys()).containsExactly(10, 20, 30, 40, 50);
+        assertThat(series.values()).containsExactly("a", "b", "c", "d", "e");
+    }
 }

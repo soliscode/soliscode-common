@@ -42,7 +42,7 @@ One misspelt public name stays until a task renames it: `view.adapter.CollectonA
 
 ### Test method names
 
-Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` whose name is not plain camelCase (`^[a-z][a-zA-Z0-9]*$`) as `[TestMethodName]`, in main and test sources; `MethodName` holds in test sources too. The parent's rule puts the readable sentence in `@DisplayName`. No test method has an underscore. 43 of the 68 test methods have the older `test` prefix, some with a lowercase word after it (`testcontainsKey`); 27 have a `@DisplayName`. No gate checks `@DisplayName`.
+Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annotated `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory` or `@TestTemplate` whose name is not plain camelCase (`^[a-z][a-zA-Z0-9]*$`) as `[TestMethodName]`, in main and test sources; `MethodName` holds in test sources too. The parent's rule puts the readable sentence in `@DisplayName`. No test method has an underscore. On 2026-11-09 (#14), 41 of the 79 test methods (those annotated as tests) have the older `test` prefix, some with a lowercase word after it (`testcontainsKey`); 40 have a `@DisplayName`. No gate checks `@DisplayName`.
 
 ## `final`
 
@@ -90,7 +90,7 @@ Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 83 of the 117 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 6 of the 14 test files. Put it on new files.
+- 84 of the 118 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 7 of the 15 test files. Put it on new files.
 
 ## Imports
 

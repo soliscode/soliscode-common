@@ -34,7 +34,9 @@ import com.soliscode.common.core.util.Preconditions;
 /// #Implementation Note
 /// The `size`, `isEmpty`, `get`, `iterator`, `get`, `clear` and
 /// `listIterator` operations run in constant time.  The `contains`, `indexOf`, `lastIndexOf`
-/// run in logarithmic time. The `add` and `remove` operations run in _amortized logarithmic time_,
+/// run in logarithmic time. The `add` and `remove` operations find the element's position in logarithmic time,
+/// then move the elements after it, as [ArrayList] does, so they run in linear time; adding an element that belongs
+/// at the end runs in amortized constant time.
 /// The `addAll`, and `removeAll` operations run in O(n log(n)) time. This collection uses an ArrayList
 /// as the underlying storage implementation. The capacity and growth characteristics will be the same as for that
 /// class.
@@ -166,7 +168,9 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     /// Replaces the element at the specified position in this list with the specified element if the new value of
     /// the element would not violate the sorting order. If it violates the order then the existing element at
     /// the index is removed and the new element is added at the correct position.
-    /// @complexity _constant time_ if the element position does not change, _logarithmic time_ otherwise.
+    /// @complexity _constant time_ if the new element is greater than the one before the index and no greater than
+    ///     the one it replaces; otherwise _linear time_: the old element is removed, and the new one's position is
+    ///     found by binary search, with the elements after each moved.
     /// @param index index of the element to replace
     /// @param element element to be stored at the specified position
     /// @return the element previously at the specified position
@@ -182,20 +186,26 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
         }
     }
 
-    /// Adds the specified element to the list in a position that maintains thew sorted ordering.
+    /// Adds the specified element to the list in a position that maintains the sorted ordering. The index is a hint
+    /// ([SortedList], "API Spec"): the element is inserted at the index if the element before it is smaller and the
+    /// one at it is no smaller (or the index is an end the element belongs at), and otherwise at the position a binary
+    /// search finds for it. An element equal to one already in the list goes next to it.
     /// #Complexity
-    /// If the index argument is the correct location for the element that would maintain the ordering,
-    /// then this method will run in _constant time_, otherwise it will run in _logarithmic time_.
+    /// If the index is the correct location for the element, no search is made; otherwise the search takes
+    /// _logarithmic time_. Either way the elements after the position are moved, as [ArrayList#add(int, Object)]
+    /// does, so adding runs in _amortized constant time_ only at the end of the list, and in _linear time_ elsewhere.
     ///
-    /// @param element element to be appended to this list.
+    /// @param index the position suggested for the element
+    /// @param element element to be added to this list.
     /// @throws NullPointerException if the specified element is null.
     @Override
     public void add(final int index, final E element) {
         if (isCorrectLocation(index, element)) {
             elements.add(index, element);
         } else {
-            int correctIndex = Math.abs(Collections.binarySearch(elements, element, comparator()));
-            elements.add(correctIndex, element);
+            // binarySearch returns the index of an equal element, or -(insertion point) - 1 when there is none.
+            final int found = Collections.binarySearch(elements, element, comparator());
+            elements.add(found >= 0 ? found : -(found + 1), element);
         }
     }
 

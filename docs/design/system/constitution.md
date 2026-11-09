@@ -31,7 +31,7 @@ The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, in
 Each goal has a "strong means" criterion: a test or a measurement that shows it met. Section 9 gives each criterion's state.
 
 1. **Usable by any SolisCode library.**
-   Strong means: `common-core`'s only compile-scope dependencies are Apache Commons Lang 3 and JSpecify; `common-collection`'s are `common-core` and JSpecify, at the parent's versions; no main source depends on soliscode-test or on any other SolisCode library; and a release is installed into `~/.m2` as `com.soliscode:common-core:0.1.N` and `com.soliscode:common-collection:0.1.N`. The dependencies: Built (#1). The release: Designed (#1, `0.1.1`, made by `release.sh`).
+   Strong means: `common-core`'s only compile-scope dependency is JSpecify (Apache Commons Lang 3 until #13); `common-collection`'s are `common-core` and JSpecify, at the parent's versions; no main source depends on soliscode-test or on any other SolisCode library; and a release is installed into `~/.m2` as `com.soliscode:common-core:0.1.N` and `com.soliscode:common-collection:0.1.N`. The dependencies: Built (#1, #13). The release: Designed (#1, `0.1.1`, made by `release.sh`).
 2. **The same gates as every SolisCode library.**
    Strong means: every gate the parent gives (section 7) runs and passes in both modules, with no gate turned off or lowered, and no finding. Built (#1).
 
@@ -42,9 +42,11 @@ The two modules of section 2, as imported from soliscode-quant at `4b76c3a`, ren
 
 Built by #1: the `com.soliscode` coordinates and packages; the shared parent; JSpecify nullness in every package (21, every one `@NullMarked`); ErrorProne and NullAway in both modules; Checkstyle, Javadoc, the coverage checks, the enforcer and the licence gate passing with no finding; `scripts/verify.sh`, `scripts/release/release.sh` and the git hooks, for two modules.
 
+Built by #13: the `common-core` part of soliscode/soliscode-quant#30, Commons Lang replaced with the JDK, and `Initializer` no longer wrapping `Error`s.
+
 ### 4.2 Designed
 - The first release, `0.1.1` (#1).
-- The faults and unfinished parts soliscode-quant filed against `quant-collection` and `quant-core`: they move here, as tasks of this project, in soliscode/soliscode-quant#40. They are, in soliscode/soliscode-quant: #10 (8 methods of `SeriesTest` lack `@Test`, so they do not run), #12 (`ListOps` and `AbstractSortedList` binary searches), #13 (`IteratorOps`), #14 (`CollectionOps`), #15 (the filtered and null-refusing views, `Views`' return types), #16 (`DateSeries.subSeries`, `SegmentedArray`, `ArrayOps.fill`), #17 (the maps), #22 (`ArraySeries.get`), the collection part of #25, and the `common-core` part of #30 (Commons Lang replaced with the JDK, and `Initializer` no longer wrapping `Error`s). Its #7 (`SegmentedList`) moves too, though the class was removed before the import (RELEASES.md).
+- The faults and unfinished parts soliscode-quant filed against `quant-collection` and `quant-core`: they move here, as tasks of this project, in soliscode/soliscode-quant#40. They are, in soliscode/soliscode-quant: #10 (8 methods of `SeriesTest` lack `@Test`, so they do not run), #12 (`ListOps` and `AbstractSortedList` binary searches), #13 (`IteratorOps`), #14 (`CollectionOps`), #15 (the filtered and null-refusing views, `Views`' return types), #16 (`DateSeries.subSeries`, `SegmentedArray`, `ArrayOps.fill`), #17 (the maps), #22 (`ArraySeries.get`), and the collection part of #25. Its #7 (`SegmentedList`) moves too, though the class was removed before the import (RELEASES.md).
 - A `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), when a task redesigns the module. None is filed.
 
 ### 4.3 Not goals
@@ -92,8 +94,8 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 216, the 87 soliscode-quant ran among them (#1, #2) |
-| Goal 1: only Commons Lang 3, JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1) |
+| Every test passes, as many as in soliscode-quant | Yes: 222, the 87 soliscode-quant ran among them, `InitializerTest`'s 2 replaced by 8 (#1, #2, #13) |
+| Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: `0.1.1` installed into `~/.m2` from a tag | Not yet (#1) |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |
 | Section 6: every collection shown to keep its contract by soliscode-test's contract tests | Not yet: no collection of this project is run against a contract |

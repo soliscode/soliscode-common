@@ -32,6 +32,13 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **`common-core` no longer depends on Apache Commons Lang (T-0013).** Users no longer get `org.apache.commons:commons-lang3` through `common-core` or `common-collection`; a project that uses Commons Lang itself declares it. JSpecify is the libraries' only outside dependency.
+- **`Initializer` is built on the JDK, and its failures change (T-0013).** It still computes its value at most once and publishes it safely to every thread. Changed:
+  - what the supplier throws propagates unchanged: it is no longer wrapped in a `RuntimeException`, so an `Error` stays an `Error` and `getCause()` no longer gives the original. Nothing is kept, and the next `get()` calls the supplier again, as before;
+  - a `null` supplier is refused with `NullPointerException("supplier")`, and a `null` result with `NullPointerException` (it was kept and returned), after which the next `get()` tries again;
+  - a supplier that calls `get()` on its own initializer gets `IllegalStateException`;
+  - threads that call `get()` while the value is computed block on a lock, instead of polling every millisecond.
+
 ## 0.1.2 — 2026-11-08
 
 Commit `b951153`. Full verify: Tests run: 216, Failures: 0, Errors: 0.

@@ -19,7 +19,6 @@ Built (#1). Each declared at the version the parent or the root sets:
 
 | Library | Version | Used by | Scope | Why |
 |---------|---------|---------|-------|-----|
-| Apache Commons Lang (`org.apache.commons:commons-lang3`) | 3.21.0 | `common-core` (and `common-collection`, through it) | compile | `AtomicSafeInitializer`, behind `core.util.Initializer`, its one use in main code; `InitializerTest` uses its `ConcurrentException` |
 | JSpecify (`org.jspecify:jspecify`) | 1.0.1 | both | compile | `@NullMarked` and `@Nullable` (java-conventions.md, "Nullness"); at compile scope so that users' tools see them |
 | `com.soliscode:common-core` | `${revision}` | `common-collection` | compile | `Preconditions`, `Predicates`, `Builder`, `MutableBoolean`, `ObjectProxy` |
 | soliscode-test (`com.soliscode:soliscode-test`) | 0.1.1 | both | test | `AbstractTest`, the contracts (`IntegerContract`, `CollectionContract`), providers and `CollectionTestUtils`. It replaces soliscode-quant's `quant-test` (#1) |
@@ -27,7 +26,7 @@ Built (#1). Each declared at the version the parent or the root sets:
 | JUnit Jupiter Params (`junit-jupiter-params`) | 6.1.3 | `common-collection` | test | `ListCursorTest` and `MappedListCursorTest` |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | both | test | The tests' assertions |
 
-Transitive, not declared: OpenTest4J 1.3.0, `apiguardian-api` 1.1.2, JUnit Platform Commons and Engine 6.1.3 (from JUnit and soliscode-test, which carries JUnit at compile scope as a test library), and Byte Buddy 1.18.3 (from AssertJ), all on the test class path only. A user of the libraries gets Commons Lang and JSpecify, and `common-core` with `common-collection`.
+Transitive, not declared: OpenTest4J 1.3.0, `apiguardian-api` 1.1.2, JUnit Platform Commons and Engine 6.1.3 (from JUnit and soliscode-test, which carries JUnit at compile scope as a test library), and Byte Buddy 1.18.3 (from AssertJ), all on the test class path only. A user of the libraries gets JSpecify, and `common-core` with `common-collection`.
 
 No main source imports soliscode-test, JUnit or AssertJ (constitution, goal 1). `mvn -B dependency:analyze` lists what is used but not declared, or declared but not used; the parent's configuration of it ignores `junit-jupiter` (declared for its engine). Its result here is not recorded yet.
 
@@ -40,7 +39,7 @@ A third-party version changes in soliscode-parent, not here:
 2. This project moves to that release by changing `<parent>`'s `<version>` in the root `pom.xml`.
 3. Read the library's release notes for changes in behaviour, and say what they are in the task.
 4. Run the full verify (the `gates` skill).
-5. Record it under `## Unreleased` in [RELEASES.md](../../../RELEASES.md) when it reaches users: a changed version of a compile-scope dependency (Commons Lang, JSpecify) does.
+5. Record it under `## Unreleased` in [RELEASES.md](../../../RELEASES.md) when it reaches users: a changed version of a compile-scope dependency (JSpecify) does.
 
 A SolisCode library's version changes here: soliscode-test's in the `soliscode-test.version` property of the root `pom.xml`, to a release installed in `~/.m2`. A change this project needs in soliscode-test or soliscode-parent is made there, in a task of that project, and released; then this project moves to the release. `common-core`'s version is always `${revision}`, this project's own.
 
@@ -56,7 +55,7 @@ To add one, once agreed:
 3. Run `mvn -B dependency:analyze` and the full verify. The enforcer's convergence rule and the licence gate must still pass.
 4. Record a compile-scope addition under `## Unreleased` in `RELEASES.md`.
 
-Designed: Commons Lang is removed from `common-core`, replaced with the JDK (the `common-core` part of soliscode/soliscode-quant#30, which moves here in soliscode/soliscode-quant#40). That leaves JSpecify as the libraries' only outside dependency.
+Built (#13): Apache Commons Lang (`org.apache.commons:commons-lang3`, 3.21.0 until then) is removed from `common-core`, replaced with the JDK (the `common-core` part of soliscode/soliscode-quant#30, which moved here in soliscode/soliscode-quant#40). Its one use was `AtomicSafeInitializer`, behind `core.util.Initializer`. JSpecify is the libraries' only outside dependency. soliscode-parent still manages its version, for the projects that use it.
 
 ## Security
 

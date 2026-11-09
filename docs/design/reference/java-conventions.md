@@ -61,7 +61,7 @@ Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annota
 - Built (#1; from soliscode/soliscode-quant#5): JSpecify (`org.jspecify:jspecify` 1.0.1, at compile scope in both modules, so that users' tools see the annotations). Every main package is `@NullMarked`, so everything is non-null unless it is `@Nullable` (`org.jspecify.annotations.Nullable`). There is no `@NonNull`: non-null is the default.
 - JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Series.@Nullable Point<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode does not check `@Nullable` on a type argument.
 - Built (#1): NullAway checks main sources at ERROR, with `AnnotatedPackages=com.soliscode,org.soliscode` (the parent's); test sources are not checked ([build-and-test.md](build-and-test.md), "Gates").
-- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (43 calls in main code). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
+- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (45 calls in main code). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
 - A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.get`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
 - Type parameters stand for non-null types: no `E extends @Nullable Object`.
 
@@ -81,7 +81,7 @@ A finding that points at a fault is fixed, not suppressed. No new suppression wa
 | `unchecked`, once with `rawtypes` (javac) | 27 | Generic casts in the arrays, typed maps, sorted lists, series and views. Left from before the rule, without a reason |
 | `SlowListContainsAll` (an IntelliJ inspection name, read by no gate) | 2 | `UnmodifiableSortedListView.containsAll`, `SynchronizedSortedListView.containsAll`, without a reason |
 
-Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has one `@SuppressWarnings("unchecked")`, in `SeriesTest`. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
+Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has two `@SuppressWarnings("unchecked")`, in `SeriesTest` and in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
 
 ## Javadoc and comments
 
@@ -90,7 +90,7 @@ Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 82 of the 117 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 5 of the 14 test files. Put it on new files.
+- 83 of the 117 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 6 of the 14 test files. Put it on new files.
 
 ## Imports
 

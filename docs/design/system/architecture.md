@@ -24,8 +24,8 @@ graph LR
 
 | Module | Depends on (compile) | Test scope | Outside libraries (compile) |
 |--------|----------------------|------------|-----------------------------|
-| `common-core` | nothing in this project | soliscode-test, JUnit (`junit-jupiter`, `-api`), AssertJ | Apache Commons Lang 3, JSpecify |
-| `common-collection` | `common-core` | soliscode-test, JUnit (`junit-jupiter`, `-api`, `-params`), AssertJ | JSpecify (Commons Lang reaches it through `common-core`) |
+| `common-core` | nothing in this project | soliscode-test, JUnit (`junit-jupiter`, `-api`), AssertJ | JSpecify (Apache Commons Lang 3 until #13) |
+| `common-collection` | `common-core` | soliscode-test, JUnit (`junit-jupiter`, `-api`, `-params`), AssertJ | JSpecify |
 
 The rules:
 - `common-core` depends on no other module.
@@ -46,7 +46,7 @@ Built (#1). 21 main packages, each with a `package-info.java` marked `@NullMarke
 | | `core.builder` | `Builder` and `Buildable`, `NestedBuilder` and `NestedAdder` for builders inside builders, `IncompleteBuilderException` and `InvalidBuilderException` |
 | | `core.mutable` | `Mutable`, and the holders `MutableBoolean` and `MutableInteger` |
 | | `core.proxy` | `ObjectProxy`, a base class that holds the object a proxy stands for and passes `equals`, `hashCode` and `toString` to it |
-| | `core.util` | `Preconditions` (argument checks), `Predicates`, `Initializer` (a lazy initializer on Commons Lang's `AtomicSafeInitializer`) |
+| | `core.util` | `Preconditions` (argument checks), `Predicates`, `Initializer` (a thread-safe lazy initializer, on the JDK) |
 | `common-collection` | `collection` | `Sorted` (a marker for lists that search fast), `Compare` (comparators), `CollectionOps`, `IterableOps`, `IteratorOps` |
 | | `collection.array` | `ArrayOps`, and `SegmentedArray`, which is unfinished (its Javadoc says so) |
 | | `collection.list` | `SortedList`, `AbstractSortedList`, `SortedArrayList`; `ListCursor` and `MappedListCursor`, which walk an ordered list by value ranges; `ListOps` |
@@ -163,7 +163,7 @@ Built. The libraries start no threads. The collections, holders and builders are
 - `view.sync`: `SynchronizedIterableView` and `SynchronizedSortedListView` run each method in a `synchronized` block on a mutex (the view itself, or one the caller gives; a sub-list shares its parent's). As with the JDK's synchronized wrappers, `iterator`, `listIterator`, `spliterator` and `stream` are not synchronized: the caller holds the mutex while it iterates. `Views.synchronizedSortedList` makes one.
 - `view.locked` (Built, #2): `LockedIterableView`, made by `Views.lockedIterable`, takes a `ReadWriteLock` (a `ReentrantReadWriteLock` unless the caller gives one). It holds the read lock during `forEach`, its iterator's `next` and `forEachRemaining`, and its spliterator's `tryAdvance`, `forEachRemaining`, `trySplit`, `estimateSize` and `getExactSizeIfKnown`; a spliterator `trySplit` returns is locked the same way. It holds the write lock during its iterator's `remove`. `hasNext`, `iterator()`, `spliterator()` and the spliterator's `characteristics`, `hasCharacteristics` and `getComparator` take none. The lock is taken per call, so a traversal is not atomic, and a read lock does not upgrade: an action that calls `remove` or takes the write lock inside `forEach` or `forEachRemaining` blocks for ever. `LockedIterableViewTest` checks each call's lock and that none is held after it; `LockedIterableViewContractTest` runs soliscode-test's iterator, `forEach` and spliterator contracts on it.
 - The builders' `synchronize()` apply `Collections.synchronizedCollection` and `synchronizedList`.
-- `core.util.Initializer` creates its value once, on first `get()`, through Commons Lang's `AtomicSafeInitializer`, so that threads that call `get()` at once see one value. It wraps anything the supplier throws, `Error`s included, in a `RuntimeException`; the `common-core` part of soliscode/soliscode-quant#30 changes that.
+- `core.util.Initializer` (Built, #13) computes its value at most once, on the first `get()` that succeeds, by double-checked locking: a `volatile` field read without the lock, and the supplier called inside a `synchronized` block on a private lock object, so that the value is safely published and threads that call `get()` at once wait for one call of the supplier and see one value. What the supplier throws propagates unwrapped and nothing is kept, so the next `get()` tries again; a `null` result is refused with `NullPointerException`, and a supplier that calls `get()` on its own initializer with `IllegalStateException`. Until #13 it was built on Commons Lang's `AtomicSafeInitializer` and wrapped what the supplier threw, `Error`s included, in a `RuntimeException`.
 
 No other main code synchronizes, locks, uses a concurrent collection or uses `volatile`.
 

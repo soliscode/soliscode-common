@@ -211,7 +211,7 @@ public abstract class AbstractSeries<K, V>
 
     private static final class SubSeriesView<K, V> extends AbstractListSeries<K, V> {
         SubSeriesView(final Series<K, V> base, final int fromIndex, final int toIndex) {
-            super(base.subList(fromIndex, toIndex));
+            super(base.subList(fromIndex, toIndex), base.keyComparator());
         }
     }
 }

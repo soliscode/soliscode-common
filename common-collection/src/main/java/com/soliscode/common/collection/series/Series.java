@@ -24,7 +24,6 @@ import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
-import com.soliscode.common.collection.list.ListOps;
 import com.soliscode.common.collection.list.SortedList;
 
 /// A collection of ordered keys with associated values. The list will be maintained in sorted order based on the
@@ -341,13 +340,13 @@ public interface Series<K, V>
     /// inclusive, and `toKey`, exclusive.  (If `fromKey` and `toKey` are equal, the returned series is empty).
     /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
     /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. If the fromKey is not contained in this series, the view will contain a point with the fromKey
-    /// as it's first point. This first point in the subSeries view will not be added to this series and if it is
-    /// removed it will not impact this series.
+    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
+    /// starts with the first point after it.
     ///
     /// The subSeries will return the value of the point with the greatest key _in the subSeries_ when the [Series#get]
-    /// method is called. It will not honor any of points with greater keys in this series. Because of this, the
-    /// subSeries should only be used to find values for points between fromKey (inclusive) and toKey (exclusive).
+    /// method is called. It will not honor any of points with greater or lesser keys in this series: for a key before
+    /// the view's first point it returns `null`. Because of this, the subSeries should only be used to find values
+    /// for keys from its first point up to toKey (exclusive).
     ///
     /// @param fromKey least key (inclusive) to be included in the subSeries
     /// @param toKey greatest key (exclusive) to be included in the subSeries.
@@ -360,16 +359,17 @@ public interface Series<K, V>
 
     /// Returns a view of the portion of this series consisting of points with keys between the specified `fromKey`and
     /// `toKey`. If the fromKey and toKey are included in the series is specified by the `fromInclusive` and
-    /// `toInclusive` parameters. (If `fromKey` and `toKey` are equal, the returned series is empty).
+    /// `toInclusive` parameters. (If `fromKey` and `toKey` are equal, the returned series holds the point for that key
+    /// if both are inclusive and this series has one, and is empty otherwise, as [java.util.NavigableMap#subMap] is).
     /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
     /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. If the fromKey is not contained in this series, the view will contain a point with the fromKey
-    /// as it's first point. This first point in the subSeries view will not be added to this series and if it is
-    /// removed it will not impact this series.
+    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
+    /// starts with the first point after it.
     ///
     /// The subSeries will return the value of the point with the greatest key _in the subSeries_ when the [Series#get]
-    /// method is called. It will not honor any of points with greater keys in this series. Because of this, the
-    /// subSeries should only be used to find values for points between fromKey (inclusive) and toKey (exclusive).
+    /// method is called. It will not honor any of points with greater or lesser keys in this series: for a key before
+    /// the view's first point it returns `null`. Because of this, the subSeries should only be used to find values
+    /// for keys from its first point up to toKey (inclusive or exclusive, as `toInclusive` says).
     ///
     /// @param fromKey least key to be included in the subSeries
     /// @param fromInclusive `true` is the subSeries includes the point for `fromKey`, false if it does not.
@@ -380,17 +380,22 @@ public interface Series<K, V>
     /// @throws IllegalArgumentException if the toKey is less than the fromKey.
     default Series<K, V> subSeries(final K fromKey, final boolean fromInclusive,
                                             final K toKey, final boolean toInclusive) {
-        int fromIndex = ListOps.adjustIndexInclusion(indexOfKey(fromKey), fromInclusive);
-        int toIndex = ListOps.adjustIndexInclusion(indexOf(toKey), toInclusive);
-        return subSeries(fromIndex, toIndex);
+        Objects.requireNonNull(fromKey, "fromKey");
+        Objects.requireNonNull(toKey, "toKey");
+        if (keyComparator().compare(fromKey, toKey) > 0) {
+            throw new IllegalArgumentException("toKey " + toKey + " is less than fromKey " + fromKey);
+        }
+        final int fromIndex = startIndex(fromKey, fromInclusive);
+        final int toIndex = endIndex(toKey, toInclusive);
+        // Equal keys, both exclusive and present, give an end one before the start: an empty view.
+        return subSeries(fromIndex, Math.max(fromIndex, toIndex));
     }
 
     /// Returns a view of the portion of this series consisting of points with keys greater than `fromKey` inclusively.
     /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
     /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. If the fromKey is not contained in this series, the view will contain a point with the fromKey
-    /// as it's first point. This first point in the subSeries view will not be added to this series and if it is
-    /// removed it will not impact this series.
+    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
+    /// starts with the first point after it, and its [Series#get] returns `null` for a key before that point.
     ///
     /// @param fromKey least key (inclusive) to be included in the subSeries
     /// @return a view of the specified range within this series
@@ -403,17 +408,16 @@ public interface Series<K, V>
     /// fromKey is included in the series is specified by the `inclusive` parameter.
     /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
     /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. If the fromKey is not contained in this series, the view will contain a point with the fromKey
-    /// as it's first point. This first point in the subSeries view will not be added to this series and if it is
-    /// removed it will not impact this series.
+    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
+    /// starts with the first point after it, and its [Series#get] returns `null` for a key before that point.
     ///
-    /// @param fromKey least key (inclusive) to be included in the subSeries
+    /// @param fromKey least key to be included in the subSeries
     /// @param inclusive `true` is the subSeries includes the point for `fromKey`, false if it does not.
     /// @return a view of the specified range within this series
     /// @throws NullPointerException if the fromKey is `null`.
     default Series<K, V> headSeries(final K fromKey, final boolean inclusive) {
-        int fromIndex = ListOps.adjustIndexInclusion(indexOfKey(fromKey), inclusive);
-        return subSeries(fromIndex, size());
+        Objects.requireNonNull(fromKey, "fromKey");
+        return subSeries(startIndex(fromKey, inclusive), size());
     }
 
     /// Returns a view of the portion of this series consisting of points with keys less than than `toKey` exclusively.
@@ -448,8 +452,37 @@ public interface Series<K, V>
     /// @return a view of the specified range within this series
     /// @throws NullPointerException if the toKey is `null`.
     default Series<K, V> tailSeries(final K toKey, final boolean inclusive) {
-        int toIndex = ListOps.adjustIndexInclusion(indexOf(toKey), inclusive);
-        return subSeries(0, toIndex);
+        Objects.requireNonNull(toKey, "toKey");
+        return subSeries(0, endIndex(toKey, inclusive));
+    }
+
+    /// Returns the index of the first point a key-range view starting at `fromKey` holds, or `size()` if it holds
+    /// none: the ceiling of `fromKey` if it is inclusive, its higher key if not.
+    ///
+    /// @param fromKey the view's lower bound
+    /// @param inclusive `true` if the view includes a point for `fromKey`
+    /// @return the index of the view's first point in this series
+    private int startIndex(final K fromKey, final boolean inclusive) {
+        return orSize(inclusive ? ceilingKeyIndex(fromKey) : higherKeyIndex(fromKey));
+    }
+
+    /// Returns the index after the last point a key-range view ending at `toKey` holds: the higher key of `toKey` if
+    /// it is inclusive, its ceiling if not, or `size()` if there is no such key.
+    ///
+    /// @param toKey the view's upper bound
+    /// @param inclusive `true` if the view includes a point for `toKey`
+    /// @return the index after the view's last point in this series
+    private int endIndex(final K toKey, final boolean inclusive) {
+        return orSize(inclusive ? higherKeyIndex(toKey) : ceilingKeyIndex(toKey));
+    }
+
+    /// Returns the index, or `size()` for a search that found no key: the searches give -1 by their Javadoc, and
+    /// `size()` as built today (#26).
+    ///
+    /// @param index the result of a key-index search
+    /// @return the index, or `size()` if the search found none
+    private int orSize(final int index) {
+        return index < 0 ? size() : index;
     }
 
     /// Returns a [List] view of the keys contained in this series. The list is backed by the series, so changes to the

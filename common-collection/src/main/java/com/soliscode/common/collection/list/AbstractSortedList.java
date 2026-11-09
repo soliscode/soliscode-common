@@ -272,12 +272,8 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
 
         @Override
         public SortedList<E> subList(final int fIndex, final int tIndex) {
-            int newFromIndex = this.fromIndex + fIndex;
-            int newToIndex = this.fromIndex + tIndex;
-            if (fromIndex < 0 || toIndex < 0 || newFromIndex >= this.toIndex || tIndex > this.toIndex) {
-                throw new ArrayIndexOutOfBoundsException();
-            }
-            return new SubList(parent, newFromIndex, newToIndex);
+            Objects.checkFromToIndex(fIndex, tIndex, size());
+            return new SubList(parent, this.fromIndex + fIndex, this.fromIndex + tIndex);
         }
 
         @Override

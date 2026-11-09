@@ -1,6 +1,7 @@
 package com.soliscode.common.collection.view.reversed;
 
 import java.util.Comparator;
+import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
@@ -27,98 +28,138 @@ public class ReverseSortedListView<E> extends ReverseListView<E> implements Sort
         return sorted.comparator().reversed();
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The wrapped list's search, its result mapped into this view: a found index through [#reverseIndex], and an
+    /// insertion point `p` in the wrapped list to `size() - p`, the index in this view of the first element after
+    /// the value in this view's order.
     @Override
     public int search(final E e) {
-        int i = sorted.search(e);
+        final int i = sorted.search(e);
         if (i >= 0) {
             return reverseIndex(i);
         }
-        return sorted.size() + i - 1;
-     }
+        final int insertion = -i - 1;
+        return -(sorted.size() - insertion) - 1;
+    }
 
+    /// {@inheritDoc}
     @Override
     public @Nullable E lower(final E e) {
         return sorted.higher(e);
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The element before `e` in this view's order is the wrapped list's higher element; its index is mapped
+    /// through [#reverseIndex], so the wrapped list's `size()` (none) becomes `-1`.
     @Override
     public int lowerIndex(final E e) {
-        return sorted.higherIndex(e);
+        return reverseIndex(sorted.higherIndex(e));
     }
 
+    /// {@inheritDoc}
     @Override
     public @Nullable E floor(final E e) {
         return sorted.ceiling(e);
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The wrapped list's ceiling index, mapped through [#reverseIndex]: its `size()` (none) becomes `-1`.
     @Override
     public int floorIndex(final E e) {
-        return sorted.ceilingIndex(e);
+        return reverseIndex(sorted.ceilingIndex(e));
     }
 
+    /// {@inheritDoc}
     @Override
     public @Nullable E ceiling(final E e) {
         return sorted.floor(e);
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The wrapped list's floor index, mapped through [#reverseIndex]: its `-1` (none) becomes `size()`.
     @Override
     public int ceilingIndex(final E e) {
-        return sorted.floorIndex(e);
+        return reverseIndex(sorted.floorIndex(e));
     }
 
+    /// {@inheritDoc}
     @Override
     public @Nullable E higher(final E e) {
         return sorted.lower(e);
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The wrapped list's lower index, mapped through [#reverseIndex]: its `-1` (none) becomes `size()`.
     @Override
     public int higherIndex(final E e) {
-        return sorted.lowerIndex(e);
+        return reverseIndex(sorted.lowerIndex(e));
     }
 
+    /// {@inheritDoc}
     @Override
     public SortedList<E> descendingList() {
         return sorted;
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The view's indexes `[fromIndex, toIndex)` are the wrapped list's `[size() - toIndex, size() - fromIndex)`,
+    /// so the result is a reversed view of that range of the wrapped list.
     @Override
     public SortedList<E> subList(final int fromIndex, final int toIndex) {
-        return sorted.subList(reverseIndex(toIndex), reverseIndex(fromIndex));
+        final int size = sorted.size();
+        Objects.checkFromToIndex(fromIndex, toIndex, size);
+        return new ReverseSortedListView<>(sorted.subList(size - toIndex, size - fromIndex));
     }
 
+    /// {@inheritDoc}
+    ///
+    /// The bounds are this view's own: the start at [#ceilingIndex] of `from` if it is inclusive and
+    /// [#higherIndex] if not, the end at [#higherIndex] of `to` if it is inclusive and [#ceilingIndex] if not,
+    /// all in this view's (reversed) order.
     @Override
     public SortedList<E> subList(final E from, final boolean fromInclusive, final E to, final boolean toInclusive) {
-        int fromIndex = Math.min(fromInclusive ? lowerIndex(from) : higherIndex(from), 0);
-        int toIndex = toInclusive ? higherIndex(to) : lowerIndex(to);
-        if (toIndex > fromIndex) {
-            throw new IllegalArgumentException();
-        } else {
-            return subList(fromIndex, toIndex);
+        if (comparator().compare(from, to) > 0) {
+            throw new IllegalArgumentException("from is after to in this list's order");
         }
+        final int fromIndex = fromInclusive ? ceilingIndex(from) : higherIndex(from);
+        final int toIndex = toInclusive ? higherIndex(to) : ceilingIndex(to);
+        // Bounds the comparator ranks equal, both exclusive, give toIndex below fromIndex: the range is empty.
+        return subList(fromIndex, Math.max(fromIndex, toIndex));
     }
 
+    /// {@inheritDoc}
     @Override
     public SortedList<E> subList(final E from, final E to) {
         return subList(from, true, to, false);
     }
 
+    /// {@inheritDoc}
     @Override
     public SortedList<E> headList(final E to, final boolean inclusive) {
-        int toIndex = inclusive ? higherIndex(to) : lowerIndex(to);
+        final int toIndex = inclusive ? higherIndex(to) : ceilingIndex(to);
         return subList(0, toIndex);
     }
 
+    /// {@inheritDoc}
     @Override
     public SortedList<E> headList(final E to) {
         return headList(to, false);
     }
 
+    /// {@inheritDoc}
     @Override
     public SortedList<E> tailList(final E from, final boolean inclusive) {
-        int fromIndex = Math.min(inclusive ? lowerIndex(from) : higherIndex(from), 0);
+        final int fromIndex = inclusive ? ceilingIndex(from) : higherIndex(from);
         return subList(fromIndex, size());
     }
 
+    /// {@inheritDoc}
     @Override
     public SortedList<E> tailList(final E from) {
         return tailList(from, true);

@@ -90,7 +90,7 @@ Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 84 of the 118 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 7 of the 15 test files. Put it on new files.
+- 87 of the 121 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 10 of the 18 test files (2026-11-09, #25). Put it on new files.
 
 ## Imports
 
@@ -98,7 +98,7 @@ Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, 
 
 ## Tests
 
-- JUnit 6 (Jupiter), with AssertJ where it reads better (10 of the 14 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
+- JUnit 6 (Jupiter), with AssertJ where it reads better (14 of the 18 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
 - Built (#1): Surefire runs only `**/*Test.java`, and JUnit runs no abstract class (the parent's configuration; build-and-test.md, "Tests").
 - A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
 - Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. No test is tagged.

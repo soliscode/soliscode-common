@@ -259,4 +259,18 @@ public class SortedArrayListSearchTest {
         assertThat(sub).isEmpty();
         assertThat(list).containsExactly(20, 50);
     }
+
+    @Test
+    @DisplayName("a sub-list's subList(int, int) takes indexes into the sub-list, empty ranges at either end included")
+    public void subListOfSubList() {
+        final SortedArrayList<Integer> list = of(10, 20, 30, 40, 50);
+        final SortedList<Integer> sub = list.subList(1, 4);
+        assertThat(sub.subList(1, 3)).containsExactly(30, 40);
+        assertThat(sub.subList(0, 0)).isEmpty();
+        assertThat(sub.subList(3, 3)).isEmpty();
+        assertThat(sub.subList(0, 3)).containsExactly(20, 30, 40);
+        assertThatThrownBy(() -> sub.subList(0, 4)).isInstanceOf(IndexOutOfBoundsException.class);
+        assertThatThrownBy(() -> sub.subList(2, 1)).isInstanceOf(IndexOutOfBoundsException.class);
+        assertThatThrownBy(() -> sub.subList(-1, 1)).isInstanceOf(IndexOutOfBoundsException.class);
+    }
 }

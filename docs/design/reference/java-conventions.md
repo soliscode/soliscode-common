@@ -81,7 +81,7 @@ A finding that points at a fault is fixed, not suppressed. No new suppression wa
 | `unchecked`, once with `rawtypes` (javac) | 31 | Generic casts in the arrays, typed maps, sorted lists, series and views. 25 are left from before the rule, without a reason; the series' 6 (#19: reading `K` and `V` from `Object[]` storage, natural ordering, a key passed as `Object`) each have one |
 | `SlowListContainsAll` (an IntelliJ inspection name, read by no gate) | 2 | `UnmodifiableSortedListView.containsAll`, `SynchronizedSortedListView.containsAll`, without a reason |
 
-Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has three `@SuppressWarnings("unchecked")`: in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose, and in `SeriesContractSupport`'s `naturalOrder` (natural ordering as a comparator of `K`) and `withAnyKey` (a key of the wrong type, passed on purpose), each with its reason (#21). There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
+Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has fourteen `@SuppressWarnings("unchecked")`, each with its reason: in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose; in `SeriesContractSupport`'s `naturalOrder` (natural ordering as a comparator of `K`) and `withAnyKey` (a key of the wrong type, passed on purpose) (#21); in `ConcurrentSeriesTest`, a proxy of the interface it implements (#20); and ten in `BreakableConcurrentSeries` (#22): two proxies (of `ConcurrentSeries` and of `NavigableSet`), and, one per local declaration, the casts of a proxied call's arguments (the functions of `replaceAll`, `computeIfAbsent`, `compute`, `computeIfPresent` and `merge`, and `putAll`'s map), of a view method's result and of the series' comparator to the types the method declares. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
 
 ## Javadoc and comments
 
@@ -90,7 +90,7 @@ Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 134 of the 164 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 88 of the 111 main files and 46 of the 53 test files (2026-11-10, #20). Put it on new files.
+- 149 of the 179 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 88 of the 111 main files and 61 of the 68 test files (2026-11-10, #22). Put it on new files.
 
 ## Imports
 

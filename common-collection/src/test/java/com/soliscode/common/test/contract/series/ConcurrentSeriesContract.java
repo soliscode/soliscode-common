@@ -15,26 +15,25 @@
  */
 package com.soliscode.common.test.contract.series;
 
-import java.util.Iterator;
-import java.util.Map;
-
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import com.soliscode.common.collection.series.ConcurrentSeries;
 import com.soliscode.test.InterfaceMethod;
 import com.soliscode.test.contract.concurrentmap.ThreadSafeConcurrentMapContract;
 import com.soliscode.test.contract.concurrentnavigablemap.ConcurrentNavigableMapContract;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-/// The contracts of a [ConcurrentSeries] (concurrent-series.md section 7): [SeriesContract], soliscode-test's
-/// [ConcurrentNavigableMapContract] (single-threaded) and [ThreadSafeConcurrentMapContract] (each atomic operation,
-/// and the views' `removeIf`, run from several threads at once), and [SnapshotContract].
+/// **Contract for the [ConcurrentSeries] interface** (concurrent-series.md sections 7 and 7.1).
 ///
-/// It overrides one test of [SetValueAtContract], which expects an iterator's entries to write through: a concurrent
-/// series' entries are snapshots.
+/// It extends [SeriesContract], soliscode-test's [ConcurrentNavigableMapContract] (single-threaded) and
+/// [ThreadSafeConcurrentMapContract] (each atomic operation of `ConcurrentMap`, and the views' `removeIf`, run from
+/// several threads at once), and adds a contract for what `ConcurrentSeries` promises beyond them: one per method it
+/// declares, or per group ([ConcurrentSeriesMethods] maps each method to its contract), and one for each promise it
+/// makes of every method ([WeaklyConsistentIterationContract], [ConcurrentPositionalReadContract],
+/// [ConcurrentEqualityContract]).
+///
+/// [ConcurrentSetValueAtContract] overrides one test of [SetValueAtContract], which expects an iterator's entries to
+/// write through: a concurrent series' entries are snapshots.
+///
+/// The concurrent tests are `@ConcurrencyTest`s: each runs a bounded number of threads on soliscode-test's
+/// `ContentionCoordinator`, five times, each time within a time limit.
 ///
 /// @param <S> the type of series
 /// @param <K> the type of keys
@@ -42,36 +41,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 public interface ConcurrentSeriesContract<S extends ConcurrentSeries<K, V>, K, V> extends SeriesContract<S, K, V>,
         ConcurrentNavigableMapContract<S, K, V>,
         ThreadSafeConcurrentMapContract<S, K, V>,
-        SnapshotContract<S, K, V> {
+        ConcurrentComputeContract<S, K, V>,
+        ConcurrentPutAllContract<S, K, V>,
+        ConcurrentReplaceAllContract<S, K, V>,
+        ConcurrentClearContract<S, K, V>,
+        ConcurrentRemovalContract<S, K, V>,
+        ConcurrentSetValueAtContract<S, K, V>,
+        ConcurrentSnapshotContract<S, K, V>,
+        ConcurrentViewContract<S, K, V>,
+        ConcurrentKeySetContract<S, K, V>,
+        WeaklyConsistentIterationContract<S, K, V>,
+        ConcurrentPositionalReadContract<S, K, V>,
+        ConcurrentEqualityContract<S, K, V> {
 
     @Override
     boolean supportsMethod(InterfaceMethod method);
 
     @Override
     void doesNotSupportMethod(InterfaceMethod method);
-
-    /// Tests that `setValueAt` leaves an iterator made before it valid: it goes on without an exception and returns
-    /// every point once, and its entries are snapshots, whose `setValue` throws [UnsupportedOperationException]
-    /// (concurrent-series.md section 2).
-    @Test
-    @DisplayName("setValueAt(int, V) leaves an iterator valid, and its entries are snapshots")
-    @Override
-    default void setValueAtLeavesIteratorValid() {
-        final SeriesLayout<K, V> layout = layout();
-        final S series = createSeries(layout);
-        final V other = otherValue(layout);
-        final Iterator<Map.Entry<K, V>> iterator = series.entrySet().iterator();
-        final Map.Entry<K, V> first = iterator.next();
-        assertThat(first.getKey()).isEqualTo(layout.keyAt(0));
-        series.setValueAt(1, other);
-        assertThat(series.valueAt(1)).isEqualTo(other);
-        int rest = 0;
-        while (iterator.hasNext()) {
-            assertThat(iterator.next().getKey()).isEqualTo(layout.keyAt(1 + rest));
-            rest++;
-        }
-        assertThat(rest).isEqualTo(layout.size() - 1);
-        assertThatThrownBy(() -> first.setValue(other)).isInstanceOf(UnsupportedOperationException.class);
-        assertThat(series.valueAt(0)).isEqualTo(layout.valueAt(0));
-    }
 }

@@ -21,12 +21,15 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.RandomAccess;
 
 import com.soliscode.common.core.util.Preconditions;
 
 /// An implementation of the `List` interface that supports a sorted list. Implements all optional list
-/// operations. This implementation does not support null values. For any operation that adds or modified an
+/// operations. This implementation does not support null values: every method that stores an element refuses `null`
+/// with a [NullPointerException] naming the argument, whatever the comparator, including one that orders `null`
+/// (such as `Comparator.nullsFirst`). For any operation that adds or modified an
 /// element at an index, the index will be used as an initial location to search for the location.
 /// #API Spec
 /// This class does not require the element type to be an instance of [Comparable] in order to support using
@@ -100,12 +103,13 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     /// ordering of the elements.
     ///
     /// @param c the collection whose elements are to be placed into this list
-    /// @throws NullPointerException if the specified collection is null
+    /// @throws NullPointerException if the specified collection is null (with the message `c`), or contains a null
+    ///         element
     /// @throws ClassCastException if the collection is not a [SortedList] and the element type does not
     ///         support the [Comparable] interface.
     public SortedArrayList(final Collection<? extends E> c) {
         super();
-        this.elements = new ArrayList<>(c);
+        this.elements = nonNullCopy(c);
         this.elements.sort(comparator());
     }
 
@@ -114,12 +118,13 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     ///
     /// @param c the collection whose elements are to be placed into this list
     /// @param comparator comparator the comparator that will be used to order this list.
-    /// @throws NullPointerException if the specified collection is null
+    /// @throws NullPointerException if the specified collection is null (with the message `c`), or contains a null
+    ///         element
     /// @throws ClassCastException if the collection is not a [SortedList] and the element type does not
     ///         support the [Comparable] interface.
     public SortedArrayList(final Collection<? extends E> c, final Comparator<? super E> comparator) {
         super(comparator);
-        this.elements = new ArrayList<>(c);
+        this.elements = nonNullCopy(c);
         this.elements.sort(comparator);
     }
 
@@ -174,9 +179,12 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     /// @param index index of the element to replace
     /// @param element element to be stored at the specified position
     /// @return the element previously at the specified position
+    /// @throws NullPointerException if the specified element is null (with the message `element`); the list is
+    ///         unchanged
     /// @throws IndexOutOfBoundsException if the index is out of range (`index < 0 || index >= size()`)
     @Override
     public E set(final int index, final E element) {
+        Objects.requireNonNull(element, "element");
         if (isCorrectLocation(index, element)) {
             return elements.set(index, element);
         } else {
@@ -197,9 +205,11 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     ///
     /// @param index the position suggested for the element
     /// @param element element to be added to this list.
-    /// @throws NullPointerException if the specified element is null.
+    /// @throws NullPointerException if the specified element is null (with the message `element`), on an empty list
+    ///         as on any other; the list is unchanged.
     @Override
     public void add(final int index, final E element) {
+        Objects.requireNonNull(element, "element");
         if (isCorrectLocation(index, element)) {
             elements.add(index, element);
         } else {
@@ -209,9 +219,47 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
         }
     }
 
+    /// Adds every element of the collection to the list, each in a position that maintains the sorted ordering.
+    /// The collection is copied first, so adding a list to itself adds each of its elements once.
+    ///
+    /// @param c the collection whose elements are to be added to this list
+    /// @return `true` if this list changed as a result of the call
+    /// @throws NullPointerException if the collection is null (with the message `c`), or contains a null element;
+    ///         the list is then unchanged
+    @Override
+    public boolean addAll(final Collection<? extends E> c) {
+        return super.addAll(nonNullCopy(c));
+    }
+
+    /// Adds every element of the collection to the list, each in a position that maintains the sorted ordering,
+    /// with the index as a hint for the first ([#add(int, Object)]). The collection is copied first, so adding a
+    /// list to itself adds each of its elements once.
+    ///
+    /// @param index the position suggested for the first element
+    /// @param c the collection whose elements are to be added to this list
+    /// @return `true` if this list changed as a result of the call
+    /// @throws NullPointerException if the collection is null (with the message `c`), or contains a null element;
+    ///         the list is then unchanged
+    /// @throws IndexOutOfBoundsException if the index is out of range (`index < 0 || index > size()`)
+    @Override
+    public boolean addAll(final int index, final Collection<? extends E> c) {
+        return super.addAll(index, nonNullCopy(c));
+    }
+
     /// {@inheritDoc}
     @Override
     public E remove(final int index) {
         return elements.remove(index);
+    }
+
+    /// Copies the collection, refusing it if it is null or holds a null element.
+    private static <T> List<T> nonNullCopy(final Collection<? extends T> c) {
+        final List<T> copy = new ArrayList<>(Objects.requireNonNull(c, "c"));
+        for (final T e : copy) {
+            if (e == null) {
+                throw new NullPointerException("c contains a null element");
+            }
+        }
+        return copy;
     }
 }

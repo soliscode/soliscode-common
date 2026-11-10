@@ -94,7 +94,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 295, the 87 soliscode-quant ran among them, `InitializerTest`'s 2 replaced by 8 (#1, #2, #5, #13, #14, #15, #18, #25) |
+| Every test passes, as many as in soliscode-quant | Yes: 315, the 87 soliscode-quant ran among them, `InitializerTest`'s 2 replaced by 8 (#1, #2, #5, #13, #14, #15, #18, #23, #25) |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: `0.1.1` installed into `~/.m2` from a tag | Not yet (#1) |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |

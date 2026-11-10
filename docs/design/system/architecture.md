@@ -51,8 +51,8 @@ Built (#1). 21 main packages, each with a `package-info.java` marked `@NullMarke
 | | `collection.array` | `ArrayOps`, and `SegmentedArray`, which is unfinished (its Javadoc says so) |
 | | `collection.list` | `SortedList`, `AbstractSortedList`, `SortedArrayList`; `ListCursor` and `MappedListCursor`, which walk an ordered list by value ranges; `ListOps` |
 | | `collection.map` | `TypedMap` and its sorted, sequenced and navigable forms, their abstract bases, `TypedHashMap`, `TypedTreeMap` and `TypedKey`; the interfaces `BidirectionalMap` and `MultiMap`, which have no implementation here |
-| | `collection.proxy` | Wrappers that pass every call to the object they wrap: `IterableProxy`, `CollectionProxy`, `SequencedCollectionProxy`, `ListProxy`, `ListIteratorProxy`, `SortedListProxy`, `SeriesProxy` |
-| | `collection.series` | `Series` (a `SortedList` of points, each a key and a value), `AbstractSeries`, `AbstractListSeries`, `ArraySeries`, `DateSeries` |
+| | `collection.proxy` | Wrappers that pass every call to the object they wrap: `IterableProxy`, `CollectionProxy`, `SequencedCollectionProxy`, `ListProxy`, `ListIteratorProxy`, `SortedListProxy` |
+| | `collection.series` | Built (#19, [series.md](series.md)): `Series` (a `NavigableMap` read by position too), `AbstractSeries` (its skeleton on a `SeriesStorage`), the storages `ParallelArrayStorage` and `SegmentedArrayStorage`, and `ParallelArraySeries` and `SegmentedArraySeries` on them |
 | | `collection.set` | `IdentitySet` (on an `IdentityHashMap`), `SetOps` |
 | | `collection.view` | `Views`, the factory of every view, with its builders (`IterableViewBuilder`, `CollectionViewBuilder`, `ListViewBuilder`, `SortedListViewBuilder`) |
 | | `collection.view.adapter` | `CollectonAsSet`, `IterableAsCollection` |
@@ -105,11 +105,7 @@ graph LR
   map --> mapping
   map --> cutil
   proxy --> list
-  proxy --> series
   proxy --> cproxy
-  series --> root
-  series --> list
-  series --> view
   view --> list
   view --> filter
   view --> mapping
@@ -142,20 +138,21 @@ graph LR
 - `common-collection` uses `core.util` (`Preconditions`, `Predicates`), `core.builder` (`Views`' builders), `core.mutable` (`view.filter`) and `core.proxy` (`collection.proxy`).
 
 Packages that are odd today:
-- The graph has cycles: `collection` ↔ `set`, `list` ↔ `proxy`, `list` ↔ `view`, `view` ↔ `nulls` and `view` ↔ `sync`, and longer ones through `series`. No task is filed to break them.
+- The graph has cycles: `collection` ↔ `set`, `list` ↔ `proxy`, `list` ↔ `view`, `view` ↔ `nulls` and `view` ↔ `sync`. No task is filed to break them.
+- `series` imports no other package of either module (#19): it is built on the JDK alone.
 - `core`'s `package-info.java` calls it the "Root package for all SolisCode libraries", though no other library's packages are under `com.soliscode.common.core`.
 
 ## 4. The collections
 
 Built (#1). How the parts fit:
 
-- **Interfaces that extend `java.util`'s.** `SortedList` is a `List` kept in a total order (natural, or a `Comparator`), with `lower`, `floor`, `ceiling` and `higher`; `Sorted` marks the lists that search in logarithmic time, so that an algorithm can take a faster path; no code checks for it today. `Series<K, V>` is a `SortedList` of `Series.Point`s ordered by key, whose `get(key)` returns the value at the greatest key at or before it, or null. `TypedMap<K>` holds values of different types, each `TypedKey` carrying its value's class, so that a value is checked on the way in and comes out without a cast. `BidirectionalMap` (a `Map` looked up from value to key too) and `MultiMap` (a key to a collection of values) are interfaces only.
-- **Implementations.** `SortedArrayList` (on `AbstractSortedList`, `RandomAccess`, refusing null), `ArraySeries` and `DateSeries` (on `AbstractListSeries`, a series stored in a `SortedList`), `IdentitySet`, `TypedHashMap` and `TypedTreeMap`. Each is mutable, and none is thread safe (section 5).
+- **Interfaces that extend `java.util`'s.** `SortedList` is a `List` kept in a total order (natural, or a `Comparator`), with `lower`, `floor`, `ceiling` and `higher`; `Sorted` marks the lists that search in logarithmic time, so that an algorithm can take a faster path; no code checks for it today. `Series<K, V>` (Built, #19; [series.md](series.md)) is a `NavigableMap<K, V>`, one point per key, whose `get` is an exact match and whose as-of lookup is `valueAsOf(key)`, with positional reads (`entryAt`, `keyAt`, `valueAt`, `indexOfKey`, `floorIndex` and the like), views by key or index range, and storage chosen by a `SeriesStorage` strategy. `TypedMap<K>` holds values of different types, each `TypedKey` carrying its value's class, so that a value is checked on the way in and comes out without a cast. `BidirectionalMap` (a `Map` looked up from value to key too) and `MultiMap` (a key to a collection of values) are interfaces only.
+- **Implementations.** `SortedArrayList` (on `AbstractSortedList`, `RandomAccess`, refusing null), `ParallelArraySeries` and `SegmentedArraySeries` (on `AbstractSeries`, with a `ParallelArrayStorage` and a `SegmentedArrayStorage`; #19), `IdentitySet`, `TypedHashMap` and `TypedTreeMap`. Each is mutable, and none is thread safe (section 5).
 - **Views.** A view wraps a collection and reads through to it, so that a change to the wrapped collection shows in the view, and a change through the view (where it allows one) reaches the collection. `Views` makes them: static factories (`filteredList`, `mappedCollection`, `reverseList`, `preventNullsList`, `unmodifiableSortedList`, `synchronizedSortedList` and the others) and builders that stack several views on one collection. The collection and list builders also apply the JDK's own wrappers (`Collections.unmodifiableCollection`, `synchronizedCollection`, `checkedCollection`, and their `List` forms).
 - **Proxies.** `collection.proxy`'s classes pass every call to the object they wrap, so that a wrapper overrides only what it changes; `IterableProxy`, and through it the collection proxies, extends `core.proxy.ObjectProxy`. `ReverseListView` (on `ListProxy`), `UnmodifiableIterableView` (on `IterableProxy`) and `AbstractSortedList`'s list iterator (on `ListIteratorProxy`) are built on them.
 - **Operations.** `ArrayOps`, `CollectionOps`, `IterableOps`, `IteratorOps`, `ListOps` and `SetOps` are `final` classes of static methods; `Compare` makes comparators.
 
-Known faults, filed in soliscode-quant and moving here (constitution, section 4.2): wrong indexes in the binary searches (soliscode/soliscode-quant#12), `IteratorOps` and `CollectionOps` methods that mutate or answer wrongly (soliscode/soliscode-quant#13, soliscode/soliscode-quant#14), the filtered and null-refusing views (soliscode/soliscode-quant#15), `DateSeries.subSeries` and `SegmentedArray` (soliscode/soliscode-quant#16), the maps (soliscode/soliscode-quant#17) and `ArraySeries.get` (soliscode/soliscode-quant#22).
+Known faults, filed in soliscode-quant and moving here (constitution, section 4.2): wrong indexes in the binary searches (soliscode/soliscode-quant#12), `IteratorOps` and `CollectionOps` methods that mutate or answer wrongly (soliscode/soliscode-quant#13, soliscode/soliscode-quant#14), the filtered and null-refusing views (soliscode/soliscode-quant#15), `DateSeries.subSeries` and `SegmentedArray` (soliscode/soliscode-quant#16), the maps (soliscode/soliscode-quant#17) and `ArraySeries.get` (soliscode/soliscode-quant#22). #19 removed `DateSeries` and `ArraySeries`.
 
 ## 5. Threading
 
@@ -169,7 +166,7 @@ No other main code synchronizes, locks, uses a concurrent collection or uses `vo
 
 ## 6. Nullness
 
-Built (#1; from soliscode/soliscode-quant#5). Every main package is `@NullMarked` (JSpecify), and `@Nullable`, as a type annotation, marks what may be null: 120 uses in 26 main files, most of them not-found results (`SortedList.lower`, `Series.get` and `floorPoint`, `TypedMap`'s lookups, `IteratorOps.getFirst`). No type parameter is declared nullable (`E extends @Nullable Object`). NullAway checks the main code of both modules at ERROR, in its standard mode; test code is not checked, and its packages are not marked. Main code has no `@SuppressWarnings("NullAway")`. `SortedArrayList` and the `view.nulls` views refuse null elements; the other collections follow what they wrap.
+Built (#1; from soliscode/soliscode-quant#5). Every main package is `@NullMarked` (JSpecify), and `@Nullable`, as a type annotation, marks what may be null: 160 uses in 32 main files on 2026-11-09 (#19), most of them not-found results (`SortedList.lower`, `Series.valueAsOf` and `floorEntry`, `TypedMap`'s lookups, `IteratorOps.getFirst`). No type parameter is declared nullable (`E extends @Nullable Object`). NullAway checks the main code of both modules at ERROR, in its standard mode; test code is not checked, and its packages are not marked. Main code has no `@SuppressWarnings("NullAway")`. `SortedArrayList`, the series and the `view.nulls` views refuse null elements; the other collections follow what they wrap.
 
 ## 7. Build
 

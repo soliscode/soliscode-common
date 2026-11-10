@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-/// Classes that implement an indexed list of elements sorted by the index
+/// Series: sorted maps of points, one per key, that can also be read by position.
+///
+/// [Series] is a [java.util.NavigableMap] with an as-of lookup ([Series#valueAsOf]) and positional reads
+/// ([Series#entryAt], [Series#indexOfKey], [Series#floorIndex] and the like). [AbstractSeries] implements it on a
+/// [SeriesStorage], the storage strategy: [ParallelArraySeries] on [ParallelArrayStorage], two parallel arrays, and
+/// [SegmentedArraySeries] on [SegmentedArrayStorage], arrays in segments. The series are mutable and not thread-safe.
 @NullMarked
 package com.soliscode.common.collection.series;
 

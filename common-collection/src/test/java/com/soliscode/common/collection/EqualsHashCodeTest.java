@@ -18,12 +18,16 @@ package com.soliscode.common.collection;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.soliscode.common.collection.list.SortedArrayList;
-import com.soliscode.common.collection.series.ArraySeries;
+import com.soliscode.common.collection.series.ParallelArraySeries;
+import com.soliscode.common.collection.series.SegmentedArraySeries;
+import com.soliscode.common.collection.series.Series;
 import com.soliscode.common.collection.view.Views;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,17 +39,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class EqualsHashCodeTest {
 
     @Test
-    @DisplayName("equal ArraySeries have the same hash code")
-    public void equalArraySeriesHaveTheSameHashCode() {
-        final ArraySeries<Integer, Double> a = new ArraySeries<>();
-        final ArraySeries<Integer, Double> b = new ArraySeries<>();
-        a.add(1, 2.0);
-        a.add(3, 4.0);
-        b.add(1, 2.0);
-        b.add(3, 4.0);
+    @DisplayName("series equal a TreeMap with the same points and have its hash code")
+    public void seriesEqualATreeMapWithTheSamePoints() {
+        final Map<Integer, Double> tree = new TreeMap<>(Map.of(1, 2.0, 3, 4.0));
+        final Series<Integer, Double> parallel = new ParallelArraySeries<>();
+        final Series<Integer, Double> segmented = new SegmentedArraySeries<>();
+        parallel.put(3, 4.0);
+        parallel.put(1, 2.0);
+        segmented.put(1, 2.0);
+        segmented.put(3, 4.0);
 
-        assertThat(a).isEqualTo(b);
-        assertThat(a.hashCode()).isEqualTo(b.hashCode());
+        assertThat(parallel).isEqualTo(tree).isEqualTo(segmented);
+        assertThat(tree.equals(parallel)).isTrue();
+        assertThat(parallel.hashCode()).isEqualTo(tree.hashCode()).isEqualTo(segmented.hashCode());
     }
 
     @Test

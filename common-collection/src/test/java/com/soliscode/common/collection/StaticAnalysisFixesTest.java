@@ -25,12 +25,9 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.soliscode.common.collection.list.SortedArrayList;
 import com.soliscode.common.collection.map.TypedKey;
 import com.soliscode.common.collection.map.TypedNavigableMap;
 import com.soliscode.common.collection.map.TypedTreeMap;
-import com.soliscode.common.collection.series.AbstractListSeries;
-import com.soliscode.common.collection.series.Series;
 import com.soliscode.common.collection.view.Views;
 import com.soliscode.common.collection.view.adapter.CollectonAsSet;
 
@@ -41,23 +38,6 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 /// the change.
 @DisplayName("Fixes from the first ErrorProne and NullAway checks (#5)")
 public class StaticAnalysisFixesTest {
-
-    /// `Series.get`'s Javadoc says it returns `null` when the series has no point at or before the key; it threw
-    /// `NullPointerException`. The series here reports that no point is at or before any key, so that the test does
-    /// not depend on the floor search, which gives wrong indexes until #12 is fixed. The key is boxed so that
-    /// `get(K)` is called, not `List.get(int)`.
-    @Test
-    @DisplayName("Series.get returns null when no point is at or before the key")
-    public void seriesGetReturnsNullWithoutAFloorPoint() {
-        final Series<Integer, Double> series = new AbstractListSeries<Integer, Double>(new SortedArrayList<>()) {
-            @Override
-            public int floorKeyIndex(final Integer key) {
-                return -1;
-            }
-        };
-
-        assertThat(series.get(Integer.valueOf(3))).isNull();
-    }
 
     /// `PreventNullsList.listIterator()` returned `null`, which `java.util.List` does not allow.
     @Test

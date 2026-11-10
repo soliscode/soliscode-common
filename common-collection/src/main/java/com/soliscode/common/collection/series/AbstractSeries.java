@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 Evan Bergstrom
+ * Copyright 2026 Evan Bergstrom
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,202 +16,1136 @@
 
 package com.soliscode.common.collection.series;
 
+import java.util.AbstractCollection;
+import java.util.AbstractMap;
+import java.util.AbstractSet;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.ConcurrentModificationException;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.NavigableSet;
+import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.SortedSet;
 
-import com.soliscode.common.collection.list.AbstractSortedList;
-import com.soliscode.common.collection.list.SortedList;
-import com.soliscode.common.collection.view.Views;
+import org.jspecify.annotations.Nullable;
 
-/// This class provides a skeletal implementation of the [Series] interface to minimize the effort required to implement
-/// this interface backed by a "random access" sorted data store.
+/// The skeleton of a [Series], built on a [SeriesStorage]: a subclass gives it a storage and a comparator, and has
+/// its own constructors; it implements nothing else.
 ///
-/// The programmer should generally provide a void (no argument) and collection constructor, as per the recommendation
-/// in the {@link java.util.Collection} interface specification.
+/// The skeleton holds the order, the modification count, and the bounds and direction of views; the storage holds
+/// the points. Every key lookup is a [SeriesStorage#search]. A `put` of a key after the series' last key appends
+/// without searching; any other `put` searches, then replaces the value of the key present or inserts the point.
 ///
-/// @param <K> The type of the key
-/// @param <V> The type of the values
-/// @author evanbergstrom
-/// @since 1.0
-public abstract class AbstractSeries<K, V>
-        extends AbstractSortedList<Series.Point<K,V>>
-        implements Series<K, V> {
+/// Every view ([#subMap], [#headMap], [#tailMap], [#descendingMap], [#subSeries]) is an `AbstractSeries` on the same
+/// storage, with key bounds and a direction, backed by the series it came from, as [java.util.TreeMap]'s views are.
+/// A view finds its bounds in the storage, two searches, each time it is read. A view of a view has the
+/// intersection of their bounds; a bound outside a view's range, or a `put` of a key outside it, throws
+/// [IllegalArgumentException].
+///
+/// The iterators of the series, its views and their key sets, values and entry sets are fail-fast: after a
+/// structural change (a point added or removed) not made through the iterator, they throw
+/// [ConcurrentModificationException]. Replacing a value is not a structural change. An entry from [#entrySet()]'s
+/// iterator writes [Map.Entry#setValue] through to the series until the next structural change, the iterator's own
+/// `remove` included, after which it throws [ConcurrentModificationException]. The entries every other method returns
+/// are immutable snapshots.
+///
+/// Null keys and values are refused with a [NullPointerException] naming the argument.
+///
+/// **Mutable, and not thread-safe.** A series changed by one thread while another reads it must be guarded by the
+/// caller, as a [java.util.TreeMap] must. Several threads may read a series that no thread changes, once it has been
+/// safely published to them: reads write nothing.
+///
+/// @param <K> the type of the keys
+/// @param <V> the type of the values
+public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements Series<K, V> {
 
-    private final Comparator<? super K> keyComparator;
+    private final SeriesStorage<K, V> storage;
+    private final @Nullable Comparator<? super K> comparator;
+    private final Comparator<? super K> order;
+    private final AbstractSeries<K, V> root;
+    private int modCount;
 
-    /// Creates a series whose points are ordered by the natural ordering of their keys, which must implement
-    /// [Comparable].
-    protected AbstractSeries() {
-        this(naturalKeyOrder());
-    }
+    private final boolean fromStart;
+    private final @Nullable K low;
+    private final boolean lowInclusive;
+    private final boolean toEnd;
+    private final @Nullable K high;
+    private final boolean highInclusive;
+    private final boolean descending;
 
-    /// Creates a series whose points are ordered by their keys, using the given comparator.
+    /// Makes an empty series on `storageArg`, in the order of `comparatorArg`, or in the keys' natural order if it
+    /// is `null`. It costs `O(1)`.
     ///
-    /// @param keyComparatorArg the comparator that orders the keys
-    protected AbstractSeries(final Comparator<? super K> keyComparatorArg) {
-        super(pointComparator(keyComparatorArg));
-        this.keyComparator = keyComparatorArg;
+    /// @param storageArg the storage of the points, which must be empty
+    /// @param comparatorArg the order of the keys, or `null` for their natural order
+    /// @throws NullPointerException if `storageArg` is null
+    /// @throws IllegalArgumentException if `storageArg` is not empty
+    protected AbstractSeries(final SeriesStorage<K, V> storageArg,
+                             final @Nullable Comparator<? super K> comparatorArg) {
+        Objects.requireNonNull(storageArg, "storageArg");
+        if (storageArg.size() != 0) {
+            throw new IllegalArgumentException("storageArg: has " + storageArg.size() + " points, must be empty");
+        }
+        this.storage = storageArg;
+        this.comparator = comparatorArg;
+        this.order = comparatorArg == null ? naturalOrder() : comparatorArg;
+        this.root = this;
+        this.fromStart = true;
+        this.low = null;
+        this.lowInclusive = false;
+        this.toEnd = true;
+        this.high = null;
+        this.highInclusive = false;
+        this.descending = false;
     }
 
-    private static <K> Comparator<K> naturalKeyOrder() {
-        return (o1, o2) -> {
-            @SuppressWarnings("unchecked")
-            Comparable<K> c1 = (Comparable<K>)o1;
-            return c1.compareTo(o2);
+    /// Makes a view of `rootArg`, with bounds in its ascending order.
+    private AbstractSeries(final AbstractSeries<K, V> rootArg, final Bounds<K> bounds, final boolean descendingArg) {
+        this.storage = rootArg.storage;
+        this.comparator = rootArg.comparator;
+        this.order = rootArg.order;
+        this.root = rootArg;
+        this.fromStart = bounds.fromStart;
+        this.low = bounds.low;
+        this.lowInclusive = bounds.lowInclusive;
+        this.toEnd = bounds.toEnd;
+        this.high = bounds.high;
+        this.highInclusive = bounds.highInclusive;
+        this.descending = descendingArg;
+    }
+
+    /// A view's bounds, in the series' ascending order.
+    private record Bounds<K>(boolean fromStart, @Nullable K low, boolean lowInclusive,
+                             boolean toEnd, @Nullable K high, boolean highInclusive) {
+    }
+
+    /// A view of a series; it adds nothing to the skeleton.
+    private static final class View<K, V> extends AbstractSeries<K, V> {
+        View(final AbstractSeries<K, V> rootArg, final Bounds<K> bounds, final boolean descendingArg) {
+            super(rootArg, bounds, descendingArg);
+        }
+    }
+
+    @SuppressWarnings("unchecked") // natural ordering: a key that is not Comparable fails with ClassCastException
+    private static <K> Comparator<? super K> naturalOrder() {
+        return (a, b) -> ((Comparable<Object>) a).compareTo(b);
+    }
+
+    @SuppressWarnings("unchecked") // a key of the wrong type fails with ClassCastException when it is compared
+    private K asKey(final Object key) {
+        return (K) key;
+    }
+
+    // ----- The bounds -----
+
+    private K lowBound() {
+        return Objects.requireNonNull(low);
+    }
+
+    private K highBound() {
+        return Objects.requireNonNull(high);
+    }
+
+    private boolean tooLow(final K key) {
+        if (fromStart) {
+            return false;
+        }
+        final int c = order.compare(key, lowBound());
+        return c < 0 || (c == 0 && !lowInclusive);
+    }
+
+    private boolean tooHigh(final K key) {
+        if (toEnd) {
+            return false;
+        }
+        final int c = order.compare(key, highBound());
+        return c > 0 || (c == 0 && !highInclusive);
+    }
+
+    private boolean inRange(final K key) {
+        return !tooLow(key) && !tooHigh(key);
+    }
+
+    private boolean inClosedRange(final K key) {
+        return (fromStart || order.compare(key, lowBound()) >= 0) && (toEnd || order.compare(key, highBound()) <= 0);
+    }
+
+    /// The first index of this view in the storage.
+    private int absFrom() {
+        if (fromStart) {
+            return 0;
+        }
+        final int r = storage.search(0, storage.size(), lowBound(), order);
+        if (r >= 0) {
+            return lowInclusive ? r : r + 1;
+        }
+        return -r - 1;
+    }
+
+    /// The index after this view's last in the storage, at least `from`.
+    private int absTo(final int from) {
+        if (toEnd) {
+            return storage.size();
+        }
+        final int r = storage.search(0, storage.size(), highBound(), order);
+        final int to;
+        if (r >= 0) {
+            to = highInclusive ? r + 1 : r;
+        } else {
+            to = -r - 1;
+        }
+        return Math.max(from, to);
+    }
+
+    private int toAbs(final int index, final int from, final int to) {
+        return descending ? to - 1 - index : from + index;
+    }
+
+    private int toView(final int abs, final int from, final int to) {
+        return descending ? to - 1 - abs : abs - from;
+    }
+
+    private int viewCompare(final K a, final K b) {
+        return descending ? order.compare(b, a) : order.compare(a, b);
+    }
+
+    // ----- Navigation -----
+
+    /// A neighbour of a key, in the view's order.
+    private enum Relation {
+        LOWER, FLOOR, CEILING, HIGHER;
+
+        Relation reverse() {
+            return switch (this) {
+                case LOWER -> HIGHER;
+                case FLOOR -> CEILING;
+                case CEILING -> FLOOR;
+                case HIGHER -> LOWER;
+            };
+        }
+    }
+
+    /// The storage index of `key`'s neighbour, which may be `from - 1` or `to` when there is none.
+    private int absNeighbour(final K key, final Relation relation, final int from, final int to) {
+        final Relation ascending = descending ? relation.reverse() : relation;
+        final int r = storage.search(from, to, key, order);
+        return switch (ascending) {
+            case LOWER -> r >= 0 ? r - 1 : -r - 2;
+            case FLOOR -> r >= 0 ? r : -r - 2;
+            case CEILING -> r >= 0 ? r : -r - 1;
+            case HIGHER -> r >= 0 ? r + 1 : -r - 1;
         };
     }
 
-    private static <K> Comparator<Series.Point<K,?>> pointComparator(
-            final Comparator<? super K> keyComp) {
-        return (p1, p2) -> keyComp.compare(p1.getKey(), p2.getKey());
+    private Map.@Nullable Entry<K, V> neighbourEntry(final K key, final Relation relation) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int abs = absNeighbour(key, relation, from, to);
+        return abs >= from && abs < to ? snapshot(abs) : null;
     }
 
-    /**
-     * Add a point to the series. This will add the new point in the series while maintaining the sorted order of the
-     * points by their coordinate. If the point is added to the end of the series (i.e. the {@code coordinate} argument
-     * is higher than the coordinate for the last point in the series) it will add the point in \( O(1) \)
-     * (constant-time.) if the point is not at the end of the series, this method perform a binary search to find the
-     * insertion location, so will it will run in \( O(log(N)) \) time.
-     *
-     * @param key the key for the new point.
-     * @param value the value for the new point.
-     * @return {@code true}
-     * @throws NullPointerException if the {@code key} or {@code value} arguments are null.
-     */
+    private @Nullable K neighbourKey(final K key, final Relation relation) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int abs = absNeighbour(key, relation, from, to);
+        return abs >= from && abs < to ? storage.key(abs) : null;
+    }
+
+    private int neighbourIndex(final K key, final Relation relation) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        return toView(absNeighbour(key, relation, from, to), from, to);
+    }
+
+    private Map.Entry<K, V> snapshot(final int abs) {
+        return new AbstractMap.SimpleImmutableEntry<>(storage.key(abs), storage.value(abs));
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
     @Override
-    public boolean add(final K key, final V value) {
-        return add(new Point(key, value));
+    public Map.@Nullable Entry<K, V> lowerEntry(final K key) {
+        return neighbourEntry(key, Relation.LOWER);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public @Nullable K lowerKey(final K key) {
+        return neighbourKey(key, Relation.LOWER);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public Map.@Nullable Entry<K, V> floorEntry(final K key) {
+        return neighbourEntry(key, Relation.FLOOR);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public @Nullable K floorKey(final K key) {
+        return neighbourKey(key, Relation.FLOOR);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public Map.@Nullable Entry<K, V> ceilingEntry(final K key) {
+        return neighbourEntry(key, Relation.CEILING);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public @Nullable K ceilingKey(final K key) {
+        return neighbourKey(key, Relation.CEILING);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public Map.@Nullable Entry<K, V> higherEntry(final K key) {
+        return neighbourEntry(key, Relation.HIGHER);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public @Nullable K higherKey(final K key) {
+        return neighbourKey(key, Relation.HIGHER);
     }
 
     @Override
-    public SortedList<K> keys() {
-        return Views.mappedSortedList(this, Series.Point::getKey);
+    public int lowerIndex(final K key) {
+        return neighbourIndex(key, Relation.LOWER);
     }
 
     @Override
-    public List<V> values() {
-        return Views.mappedList(this, Series.Point::getValue);
+    public int floorIndex(final K key) {
+        return neighbourIndex(key, Relation.FLOOR);
     }
 
     @Override
-    public Comparator<? super K> keyComparator() {
-        return keyComparator;
+    public int ceilingIndex(final K key) {
+        return neighbourIndex(key, Relation.CEILING);
     }
 
-    /// A single point in a series. Each point is defined by its coordinate in the series and it's value.
-    public class Point implements Series.Point<K, V> {
+    @Override
+    public int higherIndex(final K key) {
+        return neighbourIndex(key, Relation.HIGHER);
+    }
 
-        private K key;
-        private V value;
+    @Override
+    public @Nullable V valueAsOf(final K key) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int abs = absNeighbour(key, Relation.FLOOR, from, to);
+        return abs >= from && abs < to ? storage.value(abs) : null;
+    }
 
-        /// Fields constructor.
-        /// @param keyArg  The key for the point.
-        /// @param valueArg The value for the point.
-        /// @throws NullPointerException if the `coordinate` or `value` arguments are null.
-        public Point(final K keyArg, final V valueArg) {
-            this.key = Objects.requireNonNull(keyArg);
-            this.value = Objects.requireNonNull(valueArg);
+    @Override
+    public int indexOfKey(final K key) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int r = storage.search(from, to, key, order);
+        if (r >= 0) {
+            return toView(r, from, to);
         }
+        final int insertion = -r - 1;
+        return -(descending ? to - insertion : insertion - from) - 1;
+    }
 
-        /// Copy constructor.
-        /// @param point  The point to copy the key and the value from.
-        /// @throws NullPointerException if the `coordinate` or `value` arguments are null.
-        public Point(final Series.Point<K,V> point) {
-            this.key = point.getKey();
-            this.value = point.getValue();
+    @Override
+    public int offsetIndex(final K key, final int offset) {
+        final int r = indexOfKey(key);
+        final long index;
+        if (r >= 0) {
+            index = (long) r + offset;
+        } else if (offset > 0) {
+            index = (long) (-r - 1) + offset - 1;
+        } else if (offset < 0) {
+            index = (long) (-r - 1) + offset;
+        } else {
+            return -1;
         }
+        return index >= 0 && index < size() ? (int) index : -1;
+    }
 
-        /// Returns a new point with the same coordinate as this one but with a new value.
-        /// @param newValue The value for the new point.
-        /// @return the new point.
-        public Point withValue(final V newValue) {
-            return new Point(key, newValue);
+    @Override
+    public Map.@Nullable Entry<K, V> offsetEntry(final K key, final int offset) {
+        final int index = offsetIndex(key, offset);
+        return index < 0 ? null : entryAt(index);
+    }
+
+    // ----- Reading by position -----
+
+    private int absAt(final int index) {
+        final int from = absFrom();
+        final int to = absTo(from);
+        Objects.checkIndex(index, to - from);
+        return toAbs(index, from, to);
+    }
+
+    @Override
+    public Map.Entry<K, V> entryAt(final int index) {
+        return snapshot(absAt(index));
+    }
+
+    @Override
+    public K keyAt(final int index) {
+        return storage.key(absAt(index));
+    }
+
+    @Override
+    public V valueAt(final int index) {
+        return storage.value(absAt(index));
+    }
+
+    @Override
+    public V setValueAt(final int index, final V value) {
+        Objects.requireNonNull(value, "value");
+        return storage.setValue(absAt(index), value);
+    }
+
+    @Override
+    public Map.Entry<K, V> removeAt(final int index) {
+        final int abs = absAt(index);
+        final Map.Entry<K, V> entry = snapshot(abs);
+        storage.remove(abs);
+        root.modCount++;
+        return entry;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)` for the series; `O(log n)` for a view with key bounds
+    @Override
+    public int size() {
+        final int from = absFrom();
+        return absTo(from) - from;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity as [#size()]
+    @Override
+    public boolean isEmpty() {
+        return size() == 0;
+    }
+
+    private Map.@Nullable Entry<K, V> endEntry(final boolean first, final boolean remove) {
+        final int from = absFrom();
+        final int to = absTo(from);
+        if (from == to) {
+            return null;
         }
-
-        // ---------------------------------
-        // Methods from Object interface
-        // ---------------------------------
-
-        /// Creates a hash code based upon the coordinate and value.
-        /// @return the cash code for the point.
-        @Override
-        public int hashCode() {
-            return Objects.hash(key, value);
+        final int abs = toAbs(first ? 0 : to - from - 1, from, to);
+        final Map.Entry<K, V> entry = snapshot(abs);
+        if (remove) {
+            storage.remove(abs);
+            root.modCount++;
         }
+        return entry;
+    }
 
-        /// Compares this point to another object for equality. It will be equal to the other object if the
-        /// object is also an instance of `Series.Point` and the key and value are equal.
-        ///
-        /// @param obj the object to compare for equality.
-        /// @return `true` if the objects are equal, `false` if they are not.
-        @Override
-        public boolean equals(final Object obj) {
-            if (this == obj) {
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)` for the series; `O(log n)` for a view with key bounds
+    @Override
+    public Map.@Nullable Entry<K, V> firstEntry() {
+        return endEntry(true, false);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)` for the series; `O(log n)` for a view with key bounds
+    @Override
+    public Map.@Nullable Entry<K, V> lastEntry() {
+        return endEntry(false, false);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity as [Series#removeAt(int)] at the first point
+    @Override
+    public Map.@Nullable Entry<K, V> pollFirstEntry() {
+        return endEntry(true, true);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity as [Series#removeAt(int)] at the last point
+    @Override
+    public Map.@Nullable Entry<K, V> pollLastEntry() {
+        return endEntry(false, true);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity as [#firstEntry()]
+    @Override
+    public K firstKey() {
+        final Map.Entry<K, V> entry = firstEntry();
+        if (entry == null) {
+            throw new NoSuchElementException();
+        }
+        return entry.getKey();
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity as [#lastEntry()]
+    @Override
+    public K lastKey() {
+        final Map.Entry<K, V> entry = lastEntry();
+        if (entry == null) {
+            throw new NoSuchElementException();
+        }
+        return entry.getKey();
+    }
+
+    // ----- Map -----
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public @Nullable V get(final Object key) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int r = storage.search(from, to, asKey(key), order);
+        return r >= 0 ? storage.value(r) : null;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`
+    @Override
+    public boolean containsKey(final Object key) {
+        return get(key) != null;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(n)`
+    @Override
+    public boolean containsValue(final @Nullable Object value) {
+        if (value == null) {
+            return false;
+        }
+        for (final V v : values()) {
+            if (v.equals(value)) {
                 return true;
-            } else if (obj instanceof Series.Point<?,?> other) {
-                return Objects.equals(key, other.getKey()) && Objects.equals(value, other.getValue());
-            } else {
-                return false;
             }
         }
+        return false;
+    }
 
-        /// Compares two objects based on their coordinate in the series for ordering purposes.
-        ///
-        /// @param other the other point to compare to.
-        /// @return 1 of this object has  a higher coordinate than the other, 0 if the coordinate are the same, and
-        ///         -1 if this object has a lower coordinate than the other.
-        /// @throws NullPointerException if the `other` argument is null.
-        @Override
-        public int compareTo(final Series.Point<K,V> other) {
-            return keyComparator().compare(key, other.getKey());
+    /// {@inheritDoc}
+    ///
+    /// @throws IllegalArgumentException if this is a view and `key` is outside its range
+    /// @complexity `O(1)` amortised for a key after the last; `O(log n)` for a key present; otherwise as
+    ///             [SeriesStorage#insert]
+    @Override
+    public @Nullable V put(final K key, final V value) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(value, "value");
+        if (!inRange(key)) {
+            throw new IllegalArgumentException("key out of range");
+        }
+        final int n = storage.size();
+        if (n == 0) {
+            order.compare(key, key);
+            storage.append(key, value);
+            root.modCount++;
+            return null;
+        }
+        final int c = order.compare(key, storage.key(n - 1));
+        if (c > 0) {
+            storage.append(key, value);
+            root.modCount++;
+            return null;
+        }
+        if (c == 0) {
+            return storage.setValue(n - 1, value);
+        }
+        final int r = storage.search(0, n, key, order);
+        if (r >= 0) {
+            return storage.setValue(r, value);
+        }
+        storage.insert(-r - 1, key, value);
+        root.modCount++;
+        return null;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// A map that holds a null key or value is refused before anything is added. Into an empty series, or an
+    /// ascending view of one without bounds, the points are added in one pass: in `O(n)` from a [SortedMap] in this
+    /// series' order, and otherwise sorted once, in `O(n log n)`. Two keys of `map` that this series' order finds
+    /// equal keep the first key and the last value.
+    ///
+    /// @throws IllegalArgumentException if this is a view and a key is outside its range
+    /// @complexity `O(n log n)` into an empty series; otherwise a [#put] for each point
+    @Override
+    public void putAll(final Map<? extends K, ? extends V> map) {
+        Objects.requireNonNull(map, "map");
+        for (final Map.Entry<? extends K, ? extends V> e : map.entrySet()) {
+            Objects.requireNonNull(e.getKey(), "map");
+            Objects.requireNonNull(e.getValue(), "map");
+        }
+        if (fromStart && toEnd && !descending && storage.size() == 0) {
+            load(map);
+        } else {
+            for (final Map.Entry<? extends K, ? extends V> e : map.entrySet()) {
+                put(e.getKey(), e.getValue());
+            }
+        }
+    }
+
+    /// Adds every point of `map`, whose keys and values are not null, to this empty series.
+    private void load(final Map<? extends K, ? extends V> map) {
+        if (map.isEmpty()) {
+            return;
+        }
+        if (map instanceof SortedMap<?, ?> sorted && Objects.equals(sorted.comparator(), comparator)) {
+            for (final Map.Entry<? extends K, ? extends V> e : map.entrySet()) {
+                storage.append(e.getKey(), e.getValue());
+            }
+        } else {
+            final List<Map.Entry<K, V>> entries = new ArrayList<>(map.size());
+            for (final Map.Entry<? extends K, ? extends V> e : map.entrySet()) {
+                entries.add(new AbstractMap.SimpleImmutableEntry<>(e.getKey(), e.getValue()));
+            }
+            final K first = entries.getFirst().getKey();
+            order.compare(first, first);
+            entries.sort((a, b) -> order.compare(a.getKey(), b.getKey()));
+            for (final Map.Entry<K, V> e : entries) {
+                final int n = storage.size();
+                if (n > 0 && order.compare(storage.key(n - 1), e.getKey()) == 0) {
+                    storage.setValue(n - 1, e.getValue());
+                } else {
+                    storage.append(e.getKey(), e.getValue());
+                }
+            }
+        }
+        root.modCount++;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(log n)`, and [SeriesStorage#remove]'s cost
+    @Override
+    public @Nullable V remove(final Object key) {
+        Objects.requireNonNull(key, "key");
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int r = storage.search(from, to, asKey(key), order);
+        if (r < 0) {
+            return null;
+        }
+        final V old = storage.value(r);
+        storage.remove(r);
+        root.modCount++;
+        return old;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)` for the series; `O(n)` for a view
+    @Override
+    public void clear() {
+        final int from = absFrom();
+        final int to = absTo(from);
+        if (from == to) {
+            return;
+        }
+        if (from == 0 && to == storage.size()) {
+            storage.clear();
+        } else {
+            storage.removeRange(from, to);
+        }
+        root.modCount++;
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)`
+    @Override
+    public @Nullable Comparator<? super K> comparator() {
+        return descending ? Collections.reverseOrder(comparator) : comparator;
+    }
+
+    // ----- Views -----
+
+    private void checkInRange(final K key, final boolean inclusive, final String name) {
+        order.compare(key, key); // refuses a key that cannot be compared, as TreeMap does, bounded or not
+        if (!(inclusive ? inRange(key) : inClosedRange(key))) {
+            throw new IllegalArgumentException(name + " out of range");
+        }
+    }
+
+    /// A view with the bounds given in this view's order, the missing ones this view's own.
+    private Series<K, V> view(final @Nullable K fromKey, final boolean fromInclusive, final @Nullable K toKey,
+                              final boolean toInclusive) {
+        final @Nullable K ascLow = descending ? toKey : fromKey;
+        final boolean ascLowInclusive = descending ? toInclusive : fromInclusive;
+        final @Nullable K ascHigh = descending ? fromKey : toKey;
+        final boolean ascHighInclusive = descending ? fromInclusive : toInclusive;
+        final Bounds<K> bounds = new Bounds<>(
+                ascLow == null && fromStart, ascLow == null ? low : ascLow,
+                ascLow == null ? lowInclusive : ascLowInclusive,
+                ascHigh == null && toEnd, ascHigh == null ? high : ascHigh,
+                ascHigh == null ? highInclusive : ascHighInclusive);
+        return new View<>(root, bounds, descending);
+    }
+
+    @Override
+    public Series<K, V> subMap(final K fromKey, final boolean fromInclusive, final K toKey,
+                               final boolean toInclusive) {
+        Objects.requireNonNull(fromKey, "fromKey");
+        Objects.requireNonNull(toKey, "toKey");
+        if (viewCompare(fromKey, toKey) > 0) {
+            throw new IllegalArgumentException("fromKey > toKey");
+        }
+        checkInRange(fromKey, fromInclusive, "fromKey");
+        checkInRange(toKey, toInclusive, "toKey");
+        return view(fromKey, fromInclusive, toKey, toInclusive);
+    }
+
+    @Override
+    public Series<K, V> subMap(final K fromKey, final K toKey) {
+        return subMap(fromKey, true, toKey, false);
+    }
+
+    @Override
+    public Series<K, V> headMap(final K toKey, final boolean inclusive) {
+        Objects.requireNonNull(toKey, "toKey");
+        checkInRange(toKey, inclusive, "toKey");
+        return view(null, false, toKey, inclusive);
+    }
+
+    @Override
+    public Series<K, V> headMap(final K toKey) {
+        return headMap(toKey, false);
+    }
+
+    @Override
+    public Series<K, V> tailMap(final K fromKey, final boolean inclusive) {
+        Objects.requireNonNull(fromKey, "fromKey");
+        checkInRange(fromKey, inclusive, "fromKey");
+        return view(fromKey, inclusive, null, false);
+    }
+
+    @Override
+    public Series<K, V> tailMap(final K fromKey) {
+        return tailMap(fromKey, true);
+    }
+
+    @Override
+    public Series<K, V> descendingMap() {
+        return new View<>(root, new Bounds<>(fromStart, low, lowInclusive, toEnd, high, highInclusive), !descending);
+    }
+
+    @Override
+    public Series<K, V> subSeries(final int fromIndex, final int toIndex) {
+        final int from = absFrom();
+        final int to = absTo(from);
+        final int n = to - from;
+        Objects.checkFromToIndex(fromIndex, toIndex, n);
+        @Nullable K fromKey = null;
+        boolean fromInclusive = true;
+        if (fromIndex == n && n > 0) {
+            fromKey = storage.key(toAbs(n - 1, from, to));
+            fromInclusive = false;
+        } else if (fromIndex > 0) {
+            fromKey = storage.key(toAbs(fromIndex, from, to));
+        }
+        final @Nullable K toKey = toIndex == n ? null : storage.key(toAbs(toIndex, from, to));
+        return view(fromKey, fromInclusive, toKey, false);
+    }
+
+    // ----- Key sets, values, entries and their iterators -----
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)`
+    @Override
+    public Set<Map.Entry<K, V>> entrySet() {
+        return new EntrySet();
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)`
+    @Override
+    public NavigableSet<K> keySet() {
+        return new KeySet<>(this);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)`
+    @Override
+    public NavigableSet<K> navigableKeySet() {
+        return new KeySet<>(this);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)`
+    @Override
+    public NavigableSet<K> descendingKeySet() {
+        return descendingMap().navigableKeySet();
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// @complexity `O(1)`
+    @Override
+    public Collection<V> values() {
+        return new Values();
+    }
+
+    /// An iterator over the points of this view, in its order, reading through a cursor of its own.
+    private abstract class PointIterator<T> implements Iterator<T> {
+        private final int from;
+        private int to;
+        private int next;
+        private int last = -1;
+        private int expectedModCount = root.modCount;
+        private SeriesStorage.@Nullable Cursor<K, V> cursor;
+
+        PointIterator() {
+            this.from = absFrom();
+            this.to = absTo(from);
         }
 
-        /// Gets the date for this date point.
-        ///
-        /// @return the date
+        @Override
+        public boolean hasNext() {
+            return next < to - from;
+        }
+
+        /// Moves the cursor to the next point and returns it.
+        final SeriesStorage.Cursor<K, V> advance() {
+            if (root.modCount != expectedModCount) {
+                throw new ConcurrentModificationException();
+            }
+            if (!hasNext()) {
+                throw new NoSuchElementException();
+            }
+            final int abs = toAbs(next, from, to);
+            SeriesStorage.Cursor<K, V> c = cursor;
+            if (c == null) {
+                c = storage.cursor(abs);
+                cursor = c;
+            } else {
+                c.moveTo(abs);
+            }
+            last = next;
+            next++;
+            return c;
+        }
+
+        @Override
+        public void remove() {
+            if (last < 0) {
+                throw new IllegalStateException();
+            }
+            if (root.modCount != expectedModCount) {
+                throw new ConcurrentModificationException();
+            }
+            storage.remove(toAbs(last, from, to));
+            root.modCount++;
+            expectedModCount = root.modCount;
+            to--;
+            next = last;
+            last = -1;
+            cursor = null;
+        }
+    }
+
+    private final class KeyIterator extends PointIterator<K> {
+        @Override
+        public K next() {
+            return advance().key();
+        }
+    }
+
+    private final class ValueIterator extends PointIterator<V> {
+        @Override
+        public V next() {
+            return advance().value();
+        }
+    }
+
+    private final class EntryIterator extends PointIterator<Map.Entry<K, V>> {
+        @Override
+        public Map.Entry<K, V> next() {
+            final SeriesStorage.Cursor<K, V> c = advance();
+            return new IteratorEntry(c.key(), c.value(), c.index());
+        }
+    }
+
+    /// An entry that writes `setValue` through to the series until its next structural change.
+    private final class IteratorEntry implements Map.Entry<K, V> {
+        private final K key;
+        private V value;
+        private final int abs;
+        private final int modCountWhenMade = root.modCount;
+
+        IteratorEntry(final K keyArg, final V valueArg, final int absArg) {
+            this.key = keyArg;
+            this.value = valueArg;
+            this.abs = absArg;
+        }
+
         @Override
         public K getKey() {
             return key;
         }
 
-        /// Gets the value for this date point.
-        /// @return the value
         @Override
         public V getValue() {
             return value;
         }
-    }
 
-    /// Creates a point with the given key and value, of the point type this series stores.
-    ///
-    /// @param key the key of the point
-    /// @param value the value of the point
-    /// @return a new point
-    public Series.Point<K,V> newPoint(final K key, final V value) {
-        return new Point(key, value);
-    }
-
-    /// Returns the given point as the point type this series stores: the point itself if it is already of that type,
-    /// otherwise a new point with the same key and value.
-    ///
-    /// @param p the point to convert
-    /// @return a point of the type this series stores
-    protected Series.Point<K,V> asPoint(final Series.Point<K,V> p) {
-        if (p instanceof Point pt) {
-            return pt;
+        @Override
+        public V setValue(final V valueArg) {
+            Objects.requireNonNull(valueArg, "value");
+            if (root.modCount != modCountWhenMade) {
+                throw new ConcurrentModificationException();
+            }
+            final V old = storage.setValue(abs, valueArg);
+            this.value = valueArg;
+            return old;
         }
-        return new Point(p.getKey(), p.getValue());
+
+        @Override
+        public boolean equals(final @Nullable Object o) {
+            return o instanceof Map.Entry<?, ?> e && key.equals(e.getKey()) && value.equals(e.getValue());
+        }
+
+        @Override
+        public int hashCode() {
+            return key.hashCode() ^ value.hashCode();
+        }
+
+        @Override
+        public String toString() {
+            return key + "=" + value;
+        }
     }
 
-    @Override
-    public Series<K, V> subSeries(final int fromIndex, final int toIndex) {
-        return new SubSeriesView<>(this, fromIndex, toIndex);
+    private final class EntrySet extends AbstractSet<Map.Entry<K, V>> {
+        @Override
+        public Iterator<Map.Entry<K, V>> iterator() {
+            return new EntryIterator();
+        }
+
+        @Override
+        public int size() {
+            return AbstractSeries.this.size();
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return AbstractSeries.this.isEmpty();
+        }
+
+        @Override
+        public boolean contains(final @Nullable Object o) {
+            if (!(o instanceof Map.Entry<?, ?> e) || e.getKey() == null) {
+                return false;
+            }
+            final V v = get(e.getKey());
+            return v != null && v.equals(e.getValue());
+        }
+
+        @Override
+        public boolean remove(final @Nullable Object o) {
+            if (contains(o)) {
+                AbstractSeries.this.remove(((Map.Entry<?, ?>) Objects.requireNonNull(o)).getKey());
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void clear() {
+            AbstractSeries.this.clear();
+        }
     }
 
-    private static final class SubSeriesView<K, V> extends AbstractListSeries<K, V> {
-        SubSeriesView(final Series<K, V> base, final int fromIndex, final int toIndex) {
-            super(base.subList(fromIndex, toIndex), base.keyComparator());
+    private final class Values extends AbstractCollection<V> {
+        @Override
+        public Iterator<V> iterator() {
+            return new ValueIterator();
+        }
+
+        @Override
+        public int size() {
+            return AbstractSeries.this.size();
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return AbstractSeries.this.isEmpty();
+        }
+
+        @Override
+        public void clear() {
+            AbstractSeries.this.clear();
+        }
+    }
+
+    /// The keys of a series or view, as a [NavigableSet] backed by it.
+    private static final class KeySet<K, V> extends AbstractSet<K> implements NavigableSet<K> {
+        private final AbstractSeries<K, V> series;
+
+        KeySet(final AbstractSeries<K, V> seriesArg) {
+            this.series = seriesArg;
+        }
+
+        @Override
+        public Iterator<K> iterator() {
+            return series.new KeyIterator();
+        }
+
+        @Override
+        public Iterator<K> descendingIterator() {
+            return descendingSet().iterator();
+        }
+
+        @Override
+        public int size() {
+            return series.size();
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return series.isEmpty();
+        }
+
+        @Override
+        public boolean contains(final @Nullable Object o) {
+            return o != null && series.containsKey(o);
+        }
+
+        @Override
+        public boolean remove(final @Nullable Object o) {
+            return o != null && series.remove(o) != null;
+        }
+
+        @Override
+        public void clear() {
+            series.clear();
+        }
+
+        @Override
+        public @Nullable Comparator<? super K> comparator() {
+            return series.comparator();
+        }
+
+        @Override
+        public K first() {
+            return series.firstKey();
+        }
+
+        @Override
+        public K last() {
+            return series.lastKey();
+        }
+
+        @Override
+        public @Nullable K lower(final K e) {
+            return series.lowerKey(e);
+        }
+
+        @Override
+        public @Nullable K floor(final K e) {
+            return series.floorKey(e);
+        }
+
+        @Override
+        public @Nullable K ceiling(final K e) {
+            return series.ceilingKey(e);
+        }
+
+        @Override
+        public @Nullable K higher(final K e) {
+            return series.higherKey(e);
+        }
+
+        @Override
+        public @Nullable K pollFirst() {
+            final Map.Entry<K, V> e = series.pollFirstEntry();
+            return e == null ? null : e.getKey();
+        }
+
+        @Override
+        public @Nullable K pollLast() {
+            final Map.Entry<K, V> e = series.pollLastEntry();
+            return e == null ? null : e.getKey();
+        }
+
+        @Override
+        public NavigableSet<K> descendingSet() {
+            return series.descendingMap().navigableKeySet();
+        }
+
+        @Override
+        public NavigableSet<K> subSet(final K fromElement, final boolean fromInclusive, final K toElement,
+                                      final boolean toInclusive) {
+            return series.subMap(fromElement, fromInclusive, toElement, toInclusive).navigableKeySet();
+        }
+
+        @Override
+        public NavigableSet<K> headSet(final K toElement, final boolean inclusive) {
+            return series.headMap(toElement, inclusive).navigableKeySet();
+        }
+
+        @Override
+        public NavigableSet<K> tailSet(final K fromElement, final boolean inclusive) {
+            return series.tailMap(fromElement, inclusive).navigableKeySet();
+        }
+
+        @Override
+        public SortedSet<K> subSet(final K fromElement, final K toElement) {
+            return subSet(fromElement, true, toElement, false);
+        }
+
+        @Override
+        public SortedSet<K> headSet(final K toElement) {
+            return headSet(toElement, false);
+        }
+
+        @Override
+        public SortedSet<K> tailSet(final K fromElement) {
+            return tailSet(fromElement, true);
         }
     }
 }

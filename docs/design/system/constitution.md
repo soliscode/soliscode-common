@@ -62,7 +62,7 @@ Built by #13: the `common-core` part of soliscode/soliscode-quant#30, Commons La
 
 ## 6. Rules every change keeps
 
-- **Collection contracts kept.** Every collection keeps the contract of the `java.util` interface it implements, shown by soliscode-test's contract tests. Partly built: two test classes run a contract today, `MutableIntegerTest` (`IntegerContract`) and `CollectionOpsPreventNullsTest` (`CollectionContract`). The second runs it against soliscode-test's own `CollectionTestUtils.preventNulls` wrapper, so it checks no class of this project; no collection here is run against a contract yet.
+- **Collection contracts kept.** Every collection keeps the contract of the `java.util` interface it implements, shown by soliscode-test's contract tests. Partly built: `MutableIntegerTest` runs `IntegerContract`; `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's own `CollectionTestUtils.preventNulls` wrapper, so it checks no class of this project; `SeriesContractTest` runs `NavigableMapContract` on `ParallelArraySeries`, `SegmentedArraySeries` and views of each (#19). The other collections are not run against a contract yet.
 - **Invalid input refused.** A public method refuses invalid arguments with an exception that names the argument, and does not return a wrong answer. `Objects.requireNonNull(x, "x")` names it. `Preconditions` does not: its messages say `value: -1 cannot be negative`. Give such a check an explicit message.
 - **Nullness is stated.** Every main package is `@NullMarked`, and `@Nullable` (JSpecify, as a type annotation) marks what may be null (#1; from soliscode/soliscode-quant#5).
 - **A finding is fixed, or suppressed on purpose.** Where the code does on purpose what an ErrorProne or NullAway check warns against, it gets one `@SuppressWarnings` per finding, on the smallest declaration, with a one-line reason; never a workaround that hides the finding (the user's decision, soliscode/soliscode-quant#5). A finding that points at a fault is fixed. [java-conventions.md](../reference/java-conventions.md) lists the suppressions in use.
@@ -94,8 +94,8 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 315, the 87 soliscode-quant ran among them, `InitializerTest`'s 2 replaced by 8 (#1, #2, #5, #13, #14, #15, #18, #23, #25) |
+| Every test passes, as many as in soliscode-quant | Yes: 984, the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8 (#1, #2, #5, #13, #14, #15, #18, #19, #23, #25) |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: `0.1.1` installed into `~/.m2` from a tag | Not yet (#1) |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |
-| Section 6: every collection shown to keep its contract by soliscode-test's contract tests | Not yet: no collection of this project is run against a contract |
+| Section 6: every collection shown to keep its contract by soliscode-test's contract tests | Partly: the series are (#19); the other collections are not run against a contract |

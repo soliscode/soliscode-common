@@ -29,9 +29,9 @@ Built (#1). Every package is under `com.soliscode.common.core` or `com.soliscode
 | Types | PascalCase, no `I` prefix, no `Impl` suffix |
 | Methods, parameters, locals, fields | camelCase |
 | Constants | `UPPER_SNAKE_CASE` |
-| Accessors | The code uses JavaBean getters (24 public `getX()` methods in main code) beside record-style names where a JDK interface or a proxy sets them (`comparator()`, `ObjectProxy.original()`). New code follows the class and package it is in; a change of accessor style across public API is the user's decision |
+| Accessors | The code uses JavaBean getters (26 public `getX()` methods in main code, 2026-11-09) beside record-style names where a JDK interface or a proxy sets them (`comparator()`, `ObjectProxy.original()`). New code follows the class and package it is in; a change of accessor style across public API is the user's decision |
 | Views | `<Kind><Interface>View`, in `collection.view.<kind>` (`FilteredListView`, `ReverseSortedListView`, `SynchronizedSortedListView`); the null-refusing ones are `PreventNulls<Interface>`. `Views` makes them |
-| Proxies | `<Interface>Proxy`, in `collection.proxy` (`ListProxy`, `SeriesProxy`) |
+| Proxies | `<Interface>Proxy`, in `collection.proxy` (`ListProxy`, `SortedListProxy`) |
 | Static operations | `<Subject>Ops`, a `final` class (`ArrayOps`, `CollectionOps`, `IterableOps`, `IteratorOps`, `ListOps`, `SetOps`) |
 | Exceptions | `<Subject>Exception`, unchecked. The two there are (`IncompleteBuilderException`, `InvalidBuilderException`) have no `serialVersionUID`; give a new one one |
 | Test classes | `*Test`; an abstract base class of tests `Abstract*Test`; a helper that is not a test does not end in `Test` |
@@ -48,7 +48,7 @@ Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annota
 
 - Built (#1): parameters of methods, constructors, `catch` clauses and for-each loops are `final` (Checkstyle `FinalParameters`). Abstract and interface method parameters, lambda parameters, unnamed variables and try-with-resources variables are not.
 - Built (#1): a class with only private constructors is `final` (`FinalClass`), and a utility class is `final` with `private Foo() { }` (`HideUtilityClassConstructor`). The ten classes with a private no-argument constructor are `final`: the six `*Ops` classes, `Compare`, `Views`, `Preconditions` and `Predicates`.
-- Habit, not kept by the imported code: a class is `final` unless it is designed for extension, and then its Javadoc says how. Of main code's 62 public concrete classes, 14 are `final` (the ten above, `MutableBoolean`, `MutableInteger`, `TypedHashMap`, `TypedTreeMap`); the views, proxies and collections are open.
+- Habit, not kept by the imported code: a class is `final` unless it is designed for extension, and then its Javadoc says how. Of main code's 63 public concrete classes, 16 are `final` (the ten above, `MutableBoolean`, `MutableInteger`, `TypedHashMap`, `TypedTreeMap`, and the series' storages `ParallelArrayStorage` and `SegmentedArrayStorage`, #19); the views, proxies and collections are open, the series classes among them, so that a subclass may add constructors.
 - Habit: fields are `private final` unless they must change; visibility is as narrow as it can be. `LockedIterableView.lock` is `protected final`, for subclasses.
 
 ## Builders
@@ -59,10 +59,10 @@ Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annota
 ## Nullness
 
 - Built (#1; from soliscode/soliscode-quant#5): JSpecify (`org.jspecify:jspecify` 1.0.1, at compile scope in both modules, so that users' tools see the annotations). Every main package is `@NullMarked`, so everything is non-null unless it is `@Nullable` (`org.jspecify.annotations.Nullable`). There is no `@NonNull`: non-null is the default.
-- JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Series.@Nullable Point<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode does not check `@Nullable` on a type argument.
+- JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Map.@Nullable Entry<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode does not check `@Nullable` on a type argument.
 - Built (#1): NullAway checks main sources at ERROR, with `AnnotatedPackages=com.soliscode,org.soliscode` (the parent's); test sources are not checked ([build-and-test.md](build-and-test.md), "Gates").
-- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (45 calls in main code). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
-- A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.get`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
+- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (73 calls in main code, 2026-11-09, #19). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
+- A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.valueAsOf`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
 - Type parameters stand for non-null types: no `E extends @Nullable Object`.
 
 ## Suppressions
@@ -78,19 +78,19 @@ A finding that points at a fault is fixed, not suppressed. No new suppression wa
 | Check | Count | Where, and why |
 |-------|-------|----------------|
 | `ReferenceEquality` (ErrorProne) | 2 | `IteratorOps.containsByIdentity`, which compares by identity on purpose; `ReverseListView.toString`, which marks the list itself as an element, as `AbstractCollection` does. Each has its reason |
-| `unchecked`, once with `rawtypes` (javac) | 27 | Generic casts in the arrays, typed maps, sorted lists, series and views. Left from before the rule, without a reason |
+| `unchecked`, once with `rawtypes` (javac) | 31 | Generic casts in the arrays, typed maps, sorted lists, series and views. 25 are left from before the rule, without a reason; the series' 6 (#19: reading `K` and `V` from `Object[]` storage, natural ordering, a key passed as `Object`) each have one |
 | `SlowListContainsAll` (an IntelliJ inspection name, read by no gate) | 2 | `UnmodifiableSortedListView.containsAll`, `SynchronizedSortedListView.containsAll`, without a reason |
 
-Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has two `@SuppressWarnings("unchecked")`, in `SeriesTest` and in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
+Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has one `@SuppressWarnings("unchecked")`, in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
 
 ## Javadoc and comments
 
-- Built (#1): every public and protected type, method, constructor and field has a doc comment, and so does each field of a `Serializable` class's serialized form; the Javadoc gate (`doclint` all, `failOnWarnings`) fails a missing one, a broken link, a missing `@param` or bad HTML. The custom block tags are `@apiNote`, `@implSpec`, `@implNote` and `@complexity` (methods only); any other fails. Main code uses all four (`@implSpec` 48 times, `@complexity` 20).
-- Markdown `///` comments (JEP 467). 101 of the 103 main files use them; 6 still have a classic `/** ... */` comment (`collection`'s `package-info.java`, `AbstractSeries`, `DateSeries`, `Series`, `SequencedCollectionProxy`, `TypedNavigableMap`). The user's decision (soliscode/soliscode-quant#4): a new file uses `///`; a comment added to an existing file follows that file's style.
+- Built (#1): every public and protected type, method, constructor and field has a doc comment, and so does each field of a `Serializable` class's serialized form; the Javadoc gate (`doclint` all, `failOnWarnings`) fails a missing one, a broken link, a missing `@param` or bad HTML. The custom block tags are `@apiNote`, `@implSpec`, `@implNote` and `@complexity` (methods only); any other fails. Main code uses all four (`@implSpec` 47 times, `@complexity` 93, 2026-11-09, #19).
+- Markdown `///` comments (JEP 467). 103 of the 104 main files use them; 3 still have a classic `/** ... */` comment (`collection`'s `package-info.java`, `SequencedCollectionProxy`, `TypedNavigableMap`; 2026-11-09, #19). The user's decision (soliscode/soliscode-quant#4): a new file uses `///`; a comment added to an existing file follows that file's style.
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 89 of the 123 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 77 of the 103 main files and 12 of the 20 test files (2026-11-09, #23). Put it on new files.
+- 97 of the 127 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 81 of the 104 main files and 16 of the 23 test files (2026-11-09, #19). Put it on new files.
 
 ## Imports
 
@@ -100,7 +100,7 @@ Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, 
 
 - JUnit 6 (Jupiter), with AssertJ where it reads better (14 of the 18 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
 - Built (#1): Surefire runs only `**/*Test.java`, and JUnit runs no abstract class (the parent's configuration; build-and-test.md, "Tests").
-- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
+- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `SeriesContractTest` runs `NavigableMapContract` on each series class and on two views of each (#19). `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
 - Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. No test is tagged.
 - Every test passes in both modules (#1): build-and-test.md, "Tests".
 

@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 Evan Bergstrom
+ * Copyright 2026 Evan Bergstrom
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,512 +16,235 @@
 
 package com.soliscode.common.collection.series;
 
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Objects;
+import java.util.Map;
+import java.util.NavigableMap;
 
 import org.jspecify.annotations.Nullable;
 
-import com.soliscode.common.collection.list.SortedList;
-
-/// A collection of ordered keys with associated values. The list will be maintained in sorted order based on the
-/// keys as new points are added. When retrieving values by the key, the series will return the value
-/// for the point with the key requested if it exists, or the value from the point with the greatest key less than the
-/// key requested. The series will not return values for points with keys less than the point with the least key in the
-/// series.
+/// A sorted map of points, one per key, that can also be read by position: the point at an index, the index of a
+/// key, the indexes of a key's neighbours, and views by index range.
 ///
-/// @implSpec
-/// The default method implementations provided by this interface will be efficient if the time complexity of the
-/// [List::get(int)] method is _constant time_. If it is not, then more efficient implementations of these methods
-/// should be provided by the implementing class.
+/// A series is a [NavigableMap], and every method with a JDK method's name behaves as the JDK documents it. In
+/// particular, [#get(Object)] is an exact match on the key. The value "as of" a key, the value of the point at the
+/// greatest key less than or equal to it, is [#valueAsOf(Object)].
 ///
-/// @param <K> The type of the key
-/// @param <V> The type of the values
-/// @author evanbergstrom
-/// @since 1.0.0
-public interface Series<K, V>
-        extends SortedList<Series.Point<K,V>> {
+/// Indexes run from 0, the first point in this map's order, to `size() - 1`. On a view they are the view's own, in
+/// the view's order: on a [#descendingMap()], index 0 is the last point of the series.
+///
+/// The index searches follow [com.soliscode.common.collection.list.SortedList]'s convention: [#lowerIndex] and
+/// [#floorIndex] return `-1` when there is no such point, [#ceilingIndex] and [#higherIndex] return `size()`, so that
+/// each result is a valid end of [#subSeries(int, int)]. [#indexOfKey] returns the index of the key, or
+/// `-(insertion point) - 1`, as [java.util.Collections#binarySearch(java.util.List, Object)] does.
+///
+/// Keys and values are never `null`: a series refuses a null key or value with a [NullPointerException] that names
+/// the argument. So a `null` result means "no such point", unambiguously.
+///
+/// The complexities stated are those of the implementations in this package, where `n` is the number of points:
+/// [ParallelArraySeries] reads by index in constant time and inserts before its last point in `O(n)`;
+/// [SegmentedArraySeries] reads by index in `O(log m)`, for `m` segments, and inserts in `O(S + m)`, for segment
+/// length `S`. Each class's documentation has the full table.
+///
+/// @param <K> the type of the keys
+/// @param <V> the type of the values
+/// @see AbstractSeries
+/// @see SeriesStorage
+public interface Series<K, V> extends NavigableMap<K, V> {
 
-    /// Returns the value at the point for the specified key in the series.
+    /// Returns the value of the point at the greatest key less than or equal to `key`: the value "as of" `key`.
     ///
-    /// If this series permits null values, then a return value of `null` does not _necessarily_ indicate that the
-    /// series contains no point for the key; it's also possible that the point for the key contains a `null` value.
-    /// The [containsKey][#containsKey] operation may be used to distinguish these two cases.
-    ///
-    /// If the series does not contain a point with the specified key, it will return the value for the point with the
-    /// greatest key less than the specified key. If the specified key is less than the point with the least key in the
-    /// series, or the series does not contain any points, it will return `null`.
-    ///
-    /// @param key the key whose associated value is to be returned
-    /// @return the value a the point for the specified key, or `null` if this series contains no point for the key
-    /// @throws ClassCastException if the key is of an inappropriate type for this series
-    /// @throws NullPointerException if the specified key is null and this series does not permit points with null keys.
-    default @Nullable V get(final K key) {
-        final Series.Point<K, V> point = floorPoint(key);
-        return point == null ? null : point.getValue();
-    }
+    /// @param key the key to look up
+    /// @return the value at the greatest key at or before `key`, or `null` if this series is empty or `key` is
+    ///         before its first key
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    @Nullable V valueAsOf(K key);
 
-    /// Returns the key for the point at the specified position in this series.
+    /// Returns the point at `index`, as an immutable snapshot.
     ///
-    /// @param index index of the point to return to return the key for.
-    /// @return the key for the point at the specified position in this series
-    /// @throws IndexOutOfBoundsException if the index is out of range (`index < 0 || index >= size()`)
-    default K getKey(final int index) {
-        return get(index).getKey();
-    }
+    /// @param index the index of the point
+    /// @return the point at `index`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @complexity `O(1)` for [ParallelArraySeries]; `O(log m)` for [SegmentedArraySeries], `O(1)` for the first
+    ///             and last points
+    Map.Entry<K, V> entryAt(int index);
 
-    /// Returns the value for the point at the specified position in this series.
+    /// Returns the key of the point at `index`.
     ///
-    /// @param index index of the point to return the value for.
-    /// @return the value for the point at the specified position in this series
-    /// @throws IndexOutOfBoundsException if the index is out of range (`index < 0 || index >= size()`)
-    default V getValue(final int index) {
-        return get(index).getValue();
-    }
+    /// @param index the index of the point
+    /// @return the key at `index`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @complexity as [#entryAt(int)]
+    K keyAt(int index);
 
-    /// Returns the index of the point in this series with the specified key, or -1 if this series does not contain any
-    /// point with the key.
+    /// Returns the value of the point at `index`.
+    ///
+    /// @param index the index of the point
+    /// @return the value at `index`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @complexity as [#entryAt(int)]
+    V valueAt(int index);
+
+    /// Replaces the value of the point at `index`, as [java.util.List#set(int, Object)] does. This is not a
+    /// structural change: iterators and their entries stay valid.
+    ///
+    /// @param index the index of the point
+    /// @param value the new value
+    /// @return the value it replaced
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @throws NullPointerException if `value` is null
+    /// @complexity as [#entryAt(int)]
+    V setValueAt(int index, V value);
+
+    /// Removes the point at `index`, as [java.util.List#remove(int)] does.
+    ///
+    /// @param index the index of the point
+    /// @return the point removed, as an immutable snapshot
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @complexity `O(n)` for [ParallelArraySeries], `O(1)` for the last point; `O(S + m)` for
+    ///             [SegmentedArraySeries]
+    Map.Entry<K, V> removeAt(int index);
+
+    /// Returns the index of `key`, or `-(insertion point) - 1` if it is not in this series, where the insertion
+    /// point is the index at which it would be put: the convention of
+    /// [java.util.Collections#binarySearch(java.util.List, Object)].
     ///
     /// @param key the key to search for
-    /// @return the index of the point in this series with the specified key, or -1 if this series does not contain any
-    ///         point with the key.
-    /// @throws NullPointerException if the specified key is `null`.
-    int indexOfKey(final K key);
+    /// @return the index of `key` if present; otherwise `-(insertion point) - 1`
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    int indexOfKey(K key);
 
-    /// Adds a point to the series with the specified key and value. The point will be inserted into the series at a
-    /// position that maintains the sorted order of the points based upon their keys. If a point already exists with the
-    /// specified key, it will be replaced with a point with the new value.
-    /// @param key The key for the new point to be added into the series.
-    /// @param value The value for the new point to be added into the series.
-    /// @return `true` if the previous value was replaced, or `false` otherwise.
-    /// @throws ClassCastException if the either of the key or the value is of an inappropriate type for this series.
-    /// @throws NullPointerException if the value of the `key` parameter is `null`.
-    boolean  add(final K key, final V value);
-
-    /// Removes the point from the series with the specified key, If this series does not contain a point with the key,
-    /// it is unchanged.  Returns the value for the point with the corresponding key if it exists. Returns `null` if no
-    /// point exists with the corresponding key.
-    ///
-    /// @param key the key to be removed from this list, if present
-    /// @return the value corresponding to the key if it exists, `null` if it does not.
-    /// @throws NullPointerException if the specified key is null and this series does not permit null elements
-    default @Nullable V removeKey(final K key) {
-        int i = indexOfKey(key);
-        if (i >= 0) {
-            V v = get(key);
-            remove(i);
-            return v;
-        }
-        return null;
-    }
-
-    /// Removes from this series all of points for the keys that are contained in the specified collection.
-    ///
-    /// @param keys collection containing keys for the points to be removed from this series.
-    /// @return `true` if this series changed as a result of the call
-    /// @throws NullPointerException if any of the keys in the specified collection are `null`.
-    default boolean removeKeys(final Collection<K> keys) {
-        Objects.requireNonNull(keys);
-        if (keys.isEmpty()) {
-            return false;
-        }
-        boolean modified = false;
-        Iterator<Point<K,V>> it = iterator();
-        while (it.hasNext()) {
-            if (keys.contains(it.next().getKey())) {
-                it.remove();
-                modified = true;
-            }
-        }
-        return modified;
-    }
-
-    /**
-     * Retains only the points in this series that have keys that are contained in the specified collection.
-     *
-     * @param keys collection containing keys for the points to be retained in this series.
-     * @return {@code true} if this list changed as a result of the call
-     * @throws NullPointerException if this collection contains a null key and the specified series does not
-     *         permit null keys or if the specified collection is null
-     */
-    default boolean retainKeys(final Collection<K> keys) {
-        Objects.requireNonNull(keys);
-        if (keys.isEmpty()) {
-            clear();
-            return true;
-        }
-        boolean modified = false;
-        Iterator<Point<K,V>> it = iterator();
-        while (it.hasNext()) {
-            if (!keys.contains(it.next().getKey())) {
-                it.remove();
-                modified = true;
-            }
-        }
-        return modified;
-    }
-
-    /// Returns `true` if this series contains the specified key.
-    ///
-    /// @param key the key whose presence in this series is to be tested
-    /// @return `true` if this series contains the specified key
-    /// @throws NullPointerException if the specified key is null and this series does not permit null keys.
-    default boolean containsKey(final K key) {
-        return indexOfKey(key) >= 0;
-    }
-
-    /// Returns the value for the point with the greatest key strictly less than the given key, or
-    /// 'null' if there is no such point.
+    /// Returns the index of the point with the greatest key strictly less than `key`: the point
+    /// [#lowerKey(Object)] returns.
     ///
     /// @param key the key
-    /// @return value for the point with the greatest key less than 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default Series.@Nullable Point<K, V> lowerPoint(final K key) {
-        int i = lowerKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i);
-    }
+    /// @return the index, or `-1` if there is no such point
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    int lowerIndex(K key);
 
-    /// Returns the greatest key strictly less than the given key, or 'null' if there is no such key.
+    /// Returns the index of the point with the greatest key less than or equal to `key`: the point
+    /// [#floorKey(Object)] returns.
     ///
     /// @param key the key
-    /// @return the greatest key less than 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default @Nullable K lowerKey(final K key) {
-        int i = lowerKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i).getKey();
-     }
+    /// @return the index, or `-1` if there is no such point
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    int floorIndex(K key);
 
-    /// Returns the index associated with the greatest key strictly less than the given key, or
-    /// -1 if there is no such key.
+    /// Returns the index of the point with the least key greater than or equal to `key`: the point
+    /// [#ceilingKey(Object)] returns.
     ///
     /// @param key the key
-    /// @return index of the greatest key less than 'key' or -1 if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    int lowerKeyIndex(K key);
+    /// @return the index, or `size()` if there is no such point
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    int ceilingIndex(K key);
 
-    /// Returns the value associated with the least key strictly greater than the given key, or
-    /// 'null' if there is no such key.
+    /// Returns the index of the point with the least key strictly greater than `key`: the point
+    /// [#higherKey(Object)] returns.
     ///
     /// @param key the key
-    /// @return value with the least key greater than 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default Series.@Nullable Point<K,V> higherPoint(final K key) {
-        int i = higherKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i);
-    }
+    /// @return the index, or `size()` if there is no such point
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    int higherIndex(K key);
 
-    /// Returns the least key strictly greater than the given key, or 'null' if there is no such key.
+    /// Returns the index `offset` points on from `key`'s position. If `key` is present, that is its index plus
+    /// `offset`. If not, a positive `offset` counts from the ceiling (`offset` 1 is the [#ceilingIndex]) and a
+    /// negative one from the floor (`offset` -1 is the [#floorIndex]); an `offset` of 0 gives `-1`.
     ///
-    /// @param key the key
-    /// @return the least key greater than 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default @Nullable K higherKey(final K key) {
-        int i = higherKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i).getKey();
-    }
+    /// @param key the key to count from
+    /// @param offset the number of points to move: positive towards the end, negative towards the start
+    /// @return the index, or `-1` if it is outside `[0, size())`
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`
+    int offsetIndex(K key, int offset);
 
-    /// Returns the index associated with the least key strictly greater than the given key, or
-    /// -1 if there is no such key.
+    /// Returns the point `offset` points on from `key`'s position, as [#offsetIndex(Object, int)] finds it.
     ///
-    /// @param key the key
-    /// @return index of the least key greater than 'key' or -1 if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    int higherKeyIndex(final K key);
+    /// @param key the key to count from
+    /// @param offset the number of points to move: positive towards the end, negative towards the start
+    /// @return the point, as an immutable snapshot, or `null` if [#offsetIndex(Object, int)] is `-1`
+    /// @throws NullPointerException if `key` is null
+    /// @throws ClassCastException if `key` cannot be compared with the keys in this series
+    /// @complexity `O(log n)`, and [#entryAt(int)]'s
+    Map.@Nullable Entry<K, V> offsetEntry(K key, int offset);
 
-    /// Returns the value associated with the greatest key that is less than or equal the given key, or
-    /// 'null' if there is no such key.
+    /// Returns a view of the points from `fromIndex`, inclusive, to `toIndex`, exclusive, as
+    /// [java.util.List#subList(int, int)] does.
     ///
-    /// @param key the key
-    /// @return value with the greatest key less than or equal to 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default Series.@Nullable Point<K,V> floorPoint(final K key) {
-        int i = floorKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i);
-    }
-
-    /// Returns the greatest key less than or equal to the given key, or 'null' if there is no such key.
+    /// The view's bounds are keys, taken from the positions when the view is made: the keys from `keyAt(fromIndex)`,
+    /// inclusive, to `keyAt(toIndex)`, exclusive. An end at an end of this series is unbounded: `fromIndex == 0` has
+    /// no lower bound and `toIndex == size()` no upper one (both within this series' own bounds, if it is a view).
+    /// So `subSeries(0, 0)` is the keys before the first point, `subSeries(size(), size())` the keys after the last,
+    /// and `subSeries(i, i)` for `0 < i < size()` an empty range at `keyAt(i)`. The view stays defined whatever is
+    /// later added to or removed from this series.
     ///
-    /// @param key the key
-    /// @return the greatest key less than or equal to 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default @Nullable K floorKey(final K key) {
-        int i = floorKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i).getKey();
-    }
-
-    /// Returns the index associated with the greatest key less than or equal to the given key, or
-    /// -1 if there is no such key.
-    ///
-    /// @param key the key
-    /// @return index of the greatest key less than or equal to 'key' or -1 if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    int floorKeyIndex(final K key);
-
-    /// Returns the value associated with the least key that is greater than or equal the given key, or
-    /// 'null' if there is no such key.
-    ///
-    /// @param key the key
-    /// @return value with the least key greater than or equal to 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default Series.@Nullable Point<K,V> ceilingPoint(final K key) {
-        int i = ceilingKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i);
-    }
-
-    /// Returns the least key greater than or equal to the given key, or 'null' if there is no such key.
-    ///
-    /// @param key the key
-    /// @return the least key greater than or equal to 'key' or 'null' if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    default @Nullable K ceilingKey(final K key) {
-        int i = ceilingKeyIndex(key);
-        if (i < 0) {
-            return null;
-        }
-        return get(i).getKey();
-    }
-
-    /// Returns the index associated with the least key greater than or equal to the given key, or
-    /// -1 if there is no such key.
-    ///
-    /// @param key the key
-    /// @return index of the least key greater than or equal to 'key' or -1 if there is no such key
-    /// @throws ClassCastException if the specified key cannot be compared with the keys currently in the map
-    /// @throws NullPointerException if the specified key is null.
-    int ceilingKeyIndex(K key);
-
-    /// Returns a view of the portion of this series consisting of points with points between the specified `fromIndex`,
-    /// inclusive, and `toIndex`, exclusive.  (If `fromIndex` and `toIndex` are equal, the returned series is empty).
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series.
-    ///
-    /// @param fromIndex the index of the first point to be included in the subSeries
-    /// @param toIndex the index of the point to be excluded from the subSeries.
-    /// @return a view of the specified range within this series
-    /// @throws IllegalArgumentException if either the fromIndex or toIndex is not in the valid range for the series.
+    /// @param fromIndex the index of the view's first point
+    /// @param toIndex the index after the view's last point
+    /// @return the view
+    /// @throws IndexOutOfBoundsException if `fromIndex < 0`, `toIndex > size()` or `fromIndex > toIndex`
+    /// @complexity as two [#keyAt(int)]s
     Series<K, V> subSeries(int fromIndex, int toIndex);
 
-    /// Returns a view of the portion of this series consisting of points with keys between the specified `fromKey`,
-    /// inclusive, and `toKey`, exclusive.  (If `fromKey` and `toKey` are equal, the returned series is empty).
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
-    /// starts with the first point after it.
+    /// {@inheritDoc}
     ///
-    /// The subSeries will return the value of the point with the greatest key _in the subSeries_ when the [Series#get]
-    /// method is called. It will not honor any of points with greater or lesser keys in this series: for a key before
-    /// the view's first point it returns `null`. Because of this, the subSeries should only be used to find values
-    /// for keys from its first point up to toKey (exclusive).
-    ///
-    /// @param fromKey least key (inclusive) to be included in the subSeries
-    /// @param toKey greatest key (exclusive) to be included in the subSeries.
-    /// @return a view of the specified range within this series
-    /// @throws NullPointerException if either of the keys is `null`.
-    /// @throws IllegalArgumentException if the toKey is less than the fromKey.
-    default Series<K, V> subSeries(final K fromKey, final K toKey) {
-        return subSeries(fromKey, true, toKey, false);
-    }
+    /// @complexity `O(1)`; the view finds its bounds, in `O(log n)`, when it is read
+    @Override
+    Series<K, V> subMap(K fromKey, boolean fromInclusive, K toKey, boolean toInclusive);
 
-    /// Returns a view of the portion of this series consisting of points with keys between the specified `fromKey`and
-    /// `toKey`. If the fromKey and toKey are included in the series is specified by the `fromInclusive` and
-    /// `toInclusive` parameters. (If `fromKey` and `toKey` are equal, the returned series holds the point for that key
-    /// if both are inclusive and this series has one, and is empty otherwise, as [java.util.NavigableMap#subMap] is).
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
-    /// starts with the first point after it.
+    /// {@inheritDoc}
     ///
-    /// The subSeries will return the value of the point with the greatest key _in the subSeries_ when the [Series#get]
-    /// method is called. It will not honor any of points with greater or lesser keys in this series: for a key before
-    /// the view's first point it returns `null`. Because of this, the subSeries should only be used to find values
-    /// for keys from its first point up to toKey (inclusive or exclusive, as `toInclusive` says).
+    /// @complexity `O(1)`; the view finds its bounds, in `O(log n)`, when it is read
+    @Override
+    Series<K, V> subMap(K fromKey, K toKey);
+
+    /// {@inheritDoc}
     ///
-    /// @param fromKey least key to be included in the subSeries
-    /// @param fromInclusive `true` is the subSeries includes the point for `fromKey`, false if it does not.
-    /// @param toKey greatest key to be included in the subSeries.
-    /// @param toInclusive `true` is the subSeries includes the point for `toKey`, false if it does not.
-    /// @return a view of the specified range within this series
-    /// @throws NullPointerException if either of the keys is `null`.
-    /// @throws IllegalArgumentException if the toKey is less than the fromKey.
-    default Series<K, V> subSeries(final K fromKey, final boolean fromInclusive,
-                                            final K toKey, final boolean toInclusive) {
-        Objects.requireNonNull(fromKey, "fromKey");
-        Objects.requireNonNull(toKey, "toKey");
-        if (keyComparator().compare(fromKey, toKey) > 0) {
-            throw new IllegalArgumentException("toKey " + toKey + " is less than fromKey " + fromKey);
-        }
-        final int fromIndex = startIndex(fromKey, fromInclusive);
-        final int toIndex = endIndex(toKey, toInclusive);
-        // Equal keys, both exclusive and present, give an end one before the start: an empty view.
-        return subSeries(fromIndex, Math.max(fromIndex, toIndex));
-    }
+    /// @complexity `O(1)`; the view finds its bounds, in `O(log n)`, when it is read
+    @Override
+    Series<K, V> headMap(K toKey, boolean inclusive);
 
-    /// Returns a view of the portion of this series consisting of points with keys greater than `fromKey` inclusively.
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
-    /// starts with the first point after it, and its [Series#get] returns `null` for a key before that point.
+    /// {@inheritDoc}
     ///
-    /// @param fromKey least key (inclusive) to be included in the subSeries
-    /// @return a view of the specified range within this series
-    /// @throws NullPointerException if the fromKey is `null`.
-    default Series<K, V> headSeries(final K fromKey) {
-        return headSeries(fromKey, true);
-    }
+    /// @complexity `O(1)`; the view finds its bounds, in `O(log n)`, when it is read
+    @Override
+    Series<K, V> headMap(K toKey);
 
-    /// Returns a view of the portion of this series consisting of points with keys greater than `fromKey`. If the
-    /// fromKey is included in the series is specified by the `inclusive` parameter.
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series. The view holds only this series' own points: if `fromKey` is not in this series, the view
-    /// starts with the first point after it, and its [Series#get] returns `null` for a key before that point.
+    /// {@inheritDoc}
     ///
-    /// @param fromKey least key to be included in the subSeries
-    /// @param inclusive `true` is the subSeries includes the point for `fromKey`, false if it does not.
-    /// @return a view of the specified range within this series
-    /// @throws NullPointerException if the fromKey is `null`.
-    default Series<K, V> headSeries(final K fromKey, final boolean inclusive) {
-        Objects.requireNonNull(fromKey, "fromKey");
-        return subSeries(startIndex(fromKey, inclusive), size());
-    }
+    /// @complexity `O(1)`; the view finds its bounds, in `O(log n)`, when it is read
+    @Override
+    Series<K, V> tailMap(K fromKey, boolean inclusive);
 
-    /// Returns a view of the portion of this series consisting of points with keys less than than `toKey` exclusively.
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series.
+    /// {@inheritDoc}
     ///
-    /// The subSeries will return the value of the point with the greatest key _in the subSeries_ when the [Series#get]
-    /// method is called. It will not honor any of points with greater keys in this series. Because of this, the
-    /// subSeries should only be used to find values for points with points less than  the toKey (exclusive).
+    /// @complexity `O(1)`; the view finds its bounds, in `O(log n)`, when it is read
+    @Override
+    Series<K, V> tailMap(K fromKey);
+
+    /// {@inheritDoc}
     ///
-    /// @param toKey greatest key (exclusive) to be included in the subSeries
-    /// @return a view of the specified range within this series
-    /// @throws NullPointerException if the toKey is `null`.
-    default Series<K, V> tailSeries(final K toKey) {
-        return tailSeries(toKey, false);
-    }
-
-    /// Returns a view of the portion of this series consisting of points with keys less than than `toKey`. If the
-    /// `toKey` is included in the series is specified by the `inclusive` parameter.
-    /// The returned series is a view backed by this series, so changes in the returned series view are reflected in
-    /// this series, and vice-versa. The returned series supports all of the optional list operations supported
-    /// by this series.
+    /// Its positions run in its own order: index 0 is this series' last point.
     ///
-    /// The subSeries will return the value of the point with the greatest key _in the subSeries_ when the [Series#get]
-    /// method is called. It will not honor any of points with greater keys in this series. Because of this, the
-    /// subSeries should only be used to find values for points with points less than (or equal to, depending on the
-    /// `inclusive` parameter) the toKey.
+    /// @complexity `O(1)`
+    @Override
+    Series<K, V> descendingMap();
+
+    /// Returns a reverse-ordered view of this series: [#descendingMap()].
     ///
-    /// @param toKey greatest key to be included in the subSeries
-    /// @param inclusive `true` is the subSeries includes the point for `toKey`, false if it does not.
-    /// @return a view of the specified range within this series
-    /// @throws NullPointerException if the toKey is `null`.
-    default Series<K, V> tailSeries(final K toKey, final boolean inclusive) {
-        Objects.requireNonNull(toKey, "toKey");
-        return subSeries(0, endIndex(toKey, inclusive));
-    }
-
-    /// Returns the index of the first point a key-range view starting at `fromKey` holds, or `size()` if it holds
-    /// none: the ceiling of `fromKey` if it is inclusive, its higher key if not.
-    ///
-    /// @param fromKey the view's lower bound
-    /// @param inclusive `true` if the view includes a point for `fromKey`
-    /// @return the index of the view's first point in this series
-    private int startIndex(final K fromKey, final boolean inclusive) {
-        return orSize(inclusive ? ceilingKeyIndex(fromKey) : higherKeyIndex(fromKey));
-    }
-
-    /// Returns the index after the last point a key-range view ending at `toKey` holds: the higher key of `toKey` if
-    /// it is inclusive, its ceiling if not, or `size()` if there is no such key.
-    ///
-    /// @param toKey the view's upper bound
-    /// @param inclusive `true` if the view includes a point for `toKey`
-    /// @return the index after the view's last point in this series
-    private int endIndex(final K toKey, final boolean inclusive) {
-        return orSize(inclusive ? higherKeyIndex(toKey) : ceilingKeyIndex(toKey));
-    }
-
-    /// Returns the index, or `size()` for a search that found no key: the searches give -1 by their Javadoc, and
-    /// `size()` as built today (#26).
-    ///
-    /// @param index the result of a key-index search
-    /// @return the index, or `size()` if the search found none
-    private int orSize(final int index) {
-        return index < 0 ? size() : index;
-    }
-
-    /// Returns a [List] view of the keys contained in this series. The list is backed by the series, so changes to the
-    /// series are reflected in the list, and vice-versa.  If the series is modified while an iteration over the list is
-    /// in progress (except through the iterators own `remove` operation), the results of the iteration are undefined.
-    /// The list supports point removal, which removes the corresponding point from the series, via the
-    /// `Iterator.remove`, `List.remove`, `removeAll`, `retainAll`, and `clear` operations.  It does not support the
-    /// `add` or `addAll` operations.
-    ///
-    /// @return a list view of the keys contained in this map
-    SortedList<K> keys();
-
-    /// Returns a [List] view of the values contained in this series. The list is backed by the series, so changes to
-    /// the series are reflected in the list, and vice-versa.  If the series is modified while an iteration over the
-    /// list is in progress (except through the iterators own `remove` operation), the results of the iteration are
-    /// undefined. The list supports point removal, which removes the corresponding point from the series, via the
-    /// `Iterator.remove`, `List.remove`, `removeAll`, `retainAll`, and `clear` operations.  It does not support the
-    /// `add` or `addAll` operations.
-    ///
-    /// @return a list view of the values contained in this map
-    List<V> values();
-
-
-    ///.Returns the comparator used to maintain the points in sorted order based upon their keys.
-    /// @return the comparator used to compare the keys.
-    Comparator<? super K> keyComparator();
-
-    /// A single point in a series. Each point is defined by its key in the series and it's value.
-    ///
-    /// @param <K> the type for the key.
-    /// @param <V> the type for the value.
-    interface Point<K, V> extends Comparable<Point<K, V>> {
-
-        /// Returns the key for this point.
-        /// @return the key for this point
-        K getKey();
-
-        /// Returns the value for this point.
-        /// @return the value for this point
-        V getValue();
+    /// @return a reverse-ordered view of this series
+    /// @complexity `O(1)`
+    @Override
+    default Series<K, V> reversed() {
+        return descendingMap();
     }
 }

@@ -48,7 +48,10 @@ public class SeriesDifferentialTest {
                 Arguments.of("SegmentedArraySeries(4)",
                         (Supplier<Series<Integer, Integer>>) () -> new SegmentedArraySeries<>(4)),
                 Arguments.of("SegmentedArraySeries(8)",
-                        (Supplier<Series<Integer, Integer>>) () -> new SegmentedArraySeries<>(8)));
+                        (Supplier<Series<Integer, Integer>>) () -> new SegmentedArraySeries<>(8)),
+                Arguments.of("CopyOnWriteSeries", (Supplier<Series<Integer, Integer>>) CopyOnWriteSeries::new),
+                Arguments.of("ReadWriteLockedSeries",
+                        (Supplier<Series<Integer, Integer>>) ReadWriteLockedSeries::new));
     }
 
     @ParameterizedTest(name = "{0}")

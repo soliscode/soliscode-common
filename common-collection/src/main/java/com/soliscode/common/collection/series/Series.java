@@ -44,7 +44,8 @@ import org.jspecify.annotations.Nullable;
 /// The complexities stated are those of the implementations in this package, where `n` is the number of points:
 /// [ParallelArraySeries] reads by index in constant time and inserts before its last point in `O(n)`;
 /// [SegmentedArraySeries] reads by index in `O(log m)`, for `m` segments, and inserts in `O(S + m)`, for segment
-/// length `S`. Each class's documentation has the full table.
+/// length `S`. Each class's documentation has the full table. A series safe to share between threads is a
+/// [ConcurrentSeries]: [CopyOnWriteSeries] or [ReadWriteLockedSeries].
 ///
 /// @param <K> the type of the keys
 /// @param <V> the type of the values
@@ -88,7 +89,9 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     V valueAt(int index);
 
     /// Replaces the value of the point at `index`, as [java.util.List#set(int, Object)] does. This is not a
-    /// structural change: iterators and their entries stay valid.
+    /// structural change: in the single-threaded series, iterators and their entries stay valid. A
+    /// [ConcurrentSeries]' iterators stay valid too, and its entries are snapshots (see
+    /// [ConcurrentSeries#setValueAt]).
     ///
     /// @param index the index of the point
     /// @param value the new value

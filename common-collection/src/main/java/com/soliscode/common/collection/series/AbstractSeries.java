@@ -80,6 +80,8 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
     private final @Nullable K high;
     private final boolean highInclusive;
     private final boolean descending;
+    /// Whether this is a view, not the series a constructor made.
+    private final boolean view;
 
     /// Makes an empty series on `storageArg`, in the order of `comparatorArg`, or in the keys' natural order if it
     /// is `null`. It costs `O(1)`.
@@ -90,14 +92,27 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
     /// @throws IllegalArgumentException if `storageArg` is not empty
     protected AbstractSeries(final SeriesStorage<K, V> storageArg,
                              final @Nullable Comparator<? super K> comparatorArg) {
+        this(requireEmpty(storageArg), comparatorArg, true);
+    }
+
+    /// Makes a series on `storageArg`, which may already hold points, in the order of `comparatorArg`: for the
+    /// concurrent series' states and forks, which share points with the state they were made from
+    /// (concurrent-series.md section 3.3).
+    ///
+    /// @param storageArg the storage of the points, in the order of `comparatorArg`
+    /// @param comparatorArg the order of the keys, or `null` for their natural order
+    /// @param inOrder `true`: a marker that the caller vouches for the storage's order
+    AbstractSeries(final SeriesStorage<K, V> storageArg, final @Nullable Comparator<? super K> comparatorArg,
+                   final boolean inOrder) {
         Objects.requireNonNull(storageArg, "storageArg");
-        if (storageArg.size() != 0) {
-            throw new IllegalArgumentException("storageArg: has " + storageArg.size() + " points, must be empty");
+        if (!inOrder) {
+            throw new IllegalArgumentException("inOrder: must be true");
         }
         this.storage = storageArg;
         this.comparator = comparatorArg;
         this.order = comparatorArg == null ? naturalOrder() : comparatorArg;
         this.root = this;
+        this.view = false;
         this.fromStart = true;
         this.low = null;
         this.lowInclusive = false;
@@ -113,6 +128,7 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
         this.comparator = rootArg.comparator;
         this.order = rootArg.order;
         this.root = rootArg;
+        this.view = true;
         this.fromStart = bounds.fromStart;
         this.low = bounds.low;
         this.lowInclusive = bounds.lowInclusive;
@@ -120,6 +136,36 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
         this.high = bounds.high;
         this.highInclusive = bounds.highInclusive;
         this.descending = descendingArg;
+    }
+
+    private static <K, V> SeriesStorage<K, V> requireEmpty(final SeriesStorage<K, V> storageArg) {
+        Objects.requireNonNull(storageArg, "storageArg");
+        if (storageArg.size() != 0) {
+            throw new IllegalArgumentException("storageArg: has " + storageArg.size() + " points, must be empty");
+        }
+        return storageArg;
+    }
+
+    /// Returns this series' bounds and direction on `otherRoot`: `otherRoot` itself if this is a root, and otherwise
+    /// a view of `otherRoot` with this view's bounds and direction. `otherRoot` must be a root in the same order.
+    /// The concurrent series use it to read and write a view on the current state (concurrent-series.md section
+    /// 3.3).
+    ///
+    /// @param otherRoot the root to make the view on
+    /// @return the view on `otherRoot`
+    AbstractSeries<K, V> on(final AbstractSeries<K, V> otherRoot) {
+        if (!view) {
+            return otherRoot;
+        }
+        return new View<>(otherRoot, new Bounds<>(fromStart, low, lowInclusive, toEnd, high, highInclusive),
+                descending);
+    }
+
+    /// Whether this is a root, not a view.
+    ///
+    /// @return `true` for a series made by a constructor, `false` for a view
+    boolean isRoot() {
+        return !view;
     }
 
     /// A view's bounds, in the series' ascending order.

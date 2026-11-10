@@ -8,7 +8,7 @@ Related: [soliscode-parent's dependency-management.md](https://gitlab.com/solisc
 
 Built (#1). Three places, each for its own kind of version:
 - **soliscode-parent 0.1.3** sets every third-party version: its `dependencyManagement` names each library (JUnit's through its BOM, `org.junit:junit-bom`, imported, so that the Jupiter and Platform artifacts agree), and its `pluginManagement` names each plugin. It manages no SolisCode library.
-- **The root `pom.xml`** sets this project's own versions: `revision` (`0.1-SNAPSHOT`), the parent's `0.1.3`, and, in its `dependencyManagement`, `com.soliscode:common-core` at `${revision}` and `com.soliscode:soliscode-test` at `${soliscode-test.version}`, a property set to `0.1.1`.
+- **The root `pom.xml`** sets this project's own versions: `revision` (`0.1-SNAPSHOT`), the parent's `0.1.3`, and, in its `dependencyManagement`, `com.soliscode:common-core` at `${revision}` and `com.soliscode:soliscode-test` at `${soliscode-test.version}`, a property set to `0.1.2` (`0.1.1` until #20, whose concurrent series need its `ConcurrentNavigableMapContract`).
 - **The module POMs** name their dependencies without versions, and set no plugin, plugin version or compiler level. Each sets only its `jacoco.minimum.coverage`.
 
 The parent's enforcer, at `validate`, refuses a dependency graph that does not converge (`dependencyConvergence`) and a class found in two artifacts on a module's class path (`banDuplicateClasses`). The rule sees a module's dependencies, not its own classes, so `scripts/verify.sh` also refuses a class that is in both modules' jars (build-and-test.md, "The record of a green build").
@@ -21,7 +21,7 @@ Built (#1). Each declared at the version the parent or the root sets:
 |---------|---------|---------|-------|-----|
 | JSpecify (`org.jspecify:jspecify`) | 1.0.1 | both | compile | `@NullMarked` and `@Nullable` (java-conventions.md, "Nullness"); at compile scope so that users' tools see them |
 | `com.soliscode:common-core` | `${revision}` | `common-collection` | compile | `Preconditions`, `Predicates`, `Builder`, `MutableBoolean`, `ObjectProxy` |
-| soliscode-test (`com.soliscode:soliscode-test`) | 0.1.1 | both | test | `AbstractTest`, the contracts (`IntegerContract`, `CollectionContract`), providers and `CollectionTestUtils`. It replaces soliscode-quant's `quant-test` (#1) |
+| soliscode-test (`com.soliscode:soliscode-test`) | 0.1.2 | both | test | `AbstractTest`, the contracts (`IntegerContract`, `CollectionContract`), providers and `CollectionTestUtils`. It replaces soliscode-quant's `quant-test` (#1) |
 | JUnit Jupiter (`junit-jupiter`, `junit-jupiter-api`), from `org.junit:junit-bom` | 6.1.3 | both | test | The tests; `junit-jupiter` is declared for its engine, which the tests need only at run time |
 | JUnit Jupiter Params (`junit-jupiter-params`) | 6.1.3 | `common-collection` | test | `ListCursorTest` and `MappedListCursorTest` |
 | AssertJ (`org.assertj:assertj-core`) | 3.27.7 | both | test | The tests' assertions |

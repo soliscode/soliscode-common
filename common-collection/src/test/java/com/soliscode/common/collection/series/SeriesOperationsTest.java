@@ -41,11 +41,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /// check (series.md section 11): the as-of lookup, the positional operations and index searches on an empty series,
 /// before the first point, between points, on a point and past the last; building out of order; replacing a value;
 /// the iterators' removal and fail-fast checks; write-through and snapshot entries; the views; the nulls refused.
-/// Most tests run on each series class and on a key-range view of one.
+/// Most tests run on each series class, the concurrent ones included, and on a key-range view of one.
 @DisplayName("Series operations")
 public class SeriesOperationsTest {
 
     static Stream<Arguments> series() {
+        return Stream.concat(plainSeries(), Stream.of(
+                Arguments.of("CopyOnWriteSeries", (Supplier<Series<Integer, String>>) CopyOnWriteSeries::new),
+                Arguments.of("ReadWriteLockedSeries", (Supplier<Series<Integer, String>>) ReadWriteLockedSeries::new),
+                Arguments.of("CopyOnWriteSeries.tailMap(MIN_VALUE, true)",
+                        (Supplier<Series<Integer, String>>) () ->
+                                new CopyOnWriteSeries<Integer, String>().tailMap(Integer.MIN_VALUE, true)),
+                Arguments.of("ReadWriteLockedSeries.headMap(MAX_VALUE, true)",
+                        (Supplier<Series<Integer, String>>) () ->
+                                new ReadWriteLockedSeries<Integer, String>().headMap(Integer.MAX_VALUE, true))));
+    }
+
+    /// The single-threaded series, whose iterators fail fast and whose iterator entries write through; the concurrent
+    /// series' counterparts of those two tests are in `ConcurrentSeriesTest`.
+    static Stream<Arguments> plainSeries() {
         return Stream.of(
                 Arguments.of("ParallelArraySeries", (Supplier<Series<Integer, String>>) ParallelArraySeries::new),
                 Arguments.of("SegmentedArraySeries(4)",
@@ -187,7 +201,7 @@ public class SeriesOperationsTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("series")
+    @MethodSource("plainSeries")
     @DisplayName("iterators remove through themselves, both ways, and fail fast after another change")
     void iterators(final String name, final Supplier<Series<Integer, String>> factory) {
         final Series<Integer, String> s = fill(factory, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
@@ -217,7 +231,7 @@ public class SeriesOperationsTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("series")
+    @MethodSource("plainSeries")
     @DisplayName("an iterator's entry writes through until a structural change, its own removal included")
     void iteratorEntries(final String name, final Supplier<Series<Integer, String>> factory) {
         final Series<Integer, String> s = fill(factory, 10, 20, 30);

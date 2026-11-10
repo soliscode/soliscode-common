@@ -63,7 +63,7 @@
   <properties>
     <revision>0.1-SNAPSHOT</revision>
     <!-- The released soliscode-test the tests use (dependency-management.md) -->
-    <soliscode-test.version>0.1.1</soliscode-test.version>
+    <soliscode-test.version>0.1.2</soliscode-test.version>
   </properties>
 
   <!-- This project's own modules, and the SolisCode libraries it uses; the parent manages third-party versions only -->

@@ -64,7 +64,7 @@ Recommend clearing the context (`/clear`, or a new session) in one line of the c
 
 All commands run from the repository root. Detail and pitfalls are in [`build-and-test.md`](docs/design/reference/build-and-test.md); the `gates` skill says which to run. **Never run two Maven builds at once**: they share `target/` and `~/.m2`.
 
-Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:0.1.3`, and `com.soliscode:soliscode-test:0.1.1` come from `~/.m2`.
+Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:0.1.3`, and `com.soliscode:soliscode-test:0.1.2` come from `~/.m2`.
 
 ```bash
 mvn -B -Djacoco.check.skip=true -DskipTests install   # the install gate: enforcer, licences, Checkstyle, compile with ErrorProne and NullAway, Javadoc
@@ -75,7 +75,7 @@ mvn -B -pl <module> -Dtest='Class#method' test        # one test (common-collect
 scripts/install-git-hooks.sh                          # once per clone: the pre-commit and pre-push hooks
 ```
 
-Every test passes: 1698 (28 in `common-core`, 1670 in `common-collection`). soliscode-quant at `4b76c3a` ran 87 (22 and 65); 94 more are `CollectionOpsPreventNullsTest`, which did not run there (its name ended in `TestContract`), 35 are #2's `LockedIterableViewTest` and `LockedIterableViewContractTest`, #13's `InitializerTest` has 8 where it had 2, #14 added 21 (`SortedArrayListTest`'s 17 parameterised cases and 3 tests, and `SeriesTest.outOfOrderKeysAreSorted`), #5 added 20 (`ListOpsTest`'s 11 parameterised cases and 3 tests, and `SortedArrayListSearchTest`'s 6), #15 added 9 to `SortedArrayListSearchTest`, #25 added 12 (`ReverseSortedListViewTest`'s 11 and one in `SortedArrayListSearchTest`), #18 added 11 (`SeriesKeyRangeViewTest`), #23 added 20 (`SortedArrayListNullTest`'s 16 parameterised cases and 4 tests), and #19 removed the old series' 24 tests (`SeriesTest`, `SeriesKeyRangeViewTest`, one in `StaticAnalysisFixesTest`) and added 693 (`SeriesContractTest`'s 606 contract tests, and `SeriesOperationsTest`, `SeriesDifferentialTest` and `SegmentedArrayStorageTest`), and #21 added 714 (`SeriesContractTest` runs `SeriesContract`'s 164 tests on 8 series and views, 1312 where `NavigableMapContract`'s 101 ran on 6, and `SeriesContractCoverageTest`'s 5 and `SeriesContractDependencyTest`'s 3). A failure is the branch's to fix or report. A full verify takes about 75 seconds (2026-11-09), of which the tests are about 11.
+Every test passes: 4156 (28 in `common-core`, 4128 in `common-collection`). soliscode-quant at `4b76c3a` ran 87 (22 and 65); 94 more are `CollectionOpsPreventNullsTest`, which did not run there (its name ended in `TestContract`), 35 are #2's `LockedIterableViewTest` and `LockedIterableViewContractTest`, #13's `InitializerTest` has 8 where it had 2, #14 added 21 (`SortedArrayListTest`'s 17 parameterised cases and 3 tests, and `SeriesTest.outOfOrderKeysAreSorted`), #5 added 20 (`ListOpsTest`'s 11 parameterised cases and 3 tests, and `SortedArrayListSearchTest`'s 6), #15 added 9 to `SortedArrayListSearchTest`, #25 added 12 (`ReverseSortedListViewTest`'s 11 and one in `SortedArrayListSearchTest`), #18 added 11 (`SeriesKeyRangeViewTest`), #23 added 20 (`SortedArrayListNullTest`'s 16 parameterised cases and 4 tests), and #19 removed the old series' 24 tests (`SeriesTest`, `SeriesKeyRangeViewTest`, one in `StaticAnalysisFixesTest`) and added 693 (`SeriesContractTest`'s 606 contract tests, and `SeriesOperationsTest`, `SeriesDifferentialTest` and `SegmentedArrayStorageTest`), and #21 added 714 (`SeriesContractTest` runs `SeriesContract`'s 164 tests on 8 series and views, 1312 where `NavigableMapContract`'s 101 ran on 6, and `SeriesContractCoverageTest`'s 5 and `SeriesContractDependencyTest`'s 3), and #20 added 2458 (`SeriesContractTest`'s 2362 on the concurrent series and their views, 281 on each of 8, and `SpliteratorMethodContract`'s 19 on each of 6 sets; 48 in `SeriesOperationsTest` and 2 in `SeriesDifferentialTest` on the concurrent series; `ConcurrentSeriesTest`'s 26 and `ConcurrentSeriesStressTest`'s 20). A failure is the branch's to fix or report. A full verify takes about 130 seconds (2026-11-10).
 
 The git hooks (`scripts/git-hooks/`) compile the modules a commit changes, with the modules they need and those that need them (all of them for a change to the root `pom.xml` or `.mvn/`), and refuse a push to `main` of a commit that skipped them (`--no-verify`). They start Maven, so don't commit while a background build runs.
 
@@ -125,7 +125,7 @@ Two modules; the dependency graph and the packages are in `architecture.md`.
 | `common-core` | `Preconditions`, `Predicates`, `Initializer`; builders; mutable holders; `ObjectProxy` | nothing in the project (JSpecify) |
 | `common-collection` | Sorted array lists, series, identity sets, typed and bidirectional maps, multimaps, views | `common-core` (and JSpecify) |
 
-Both test with `com.soliscode:soliscode-test:0.1.1`, at test scope only, with JUnit 6 and AssertJ.
+Both test with `com.soliscode:soliscode-test:0.1.2` (0.1.1 until #20), at test scope only, with JUnit 6 and AssertJ.
 
 ## Design constraints
 
@@ -140,7 +140,7 @@ Both test with `com.soliscode:soliscode-test:0.1.1`, at test scope only, with JU
 - **Checkstyle** (Built, #1; the rules are in `java-conventions.md`): `final` parameters; lines of at most 120 characters; no star imports; the parent's import order; declaration order; no hidden fields (a constructor parameter that would hide one ends in `Arg`); no `System.out`/`System.err`; test methods named in plain camelCase, the sentence in `@DisplayName` (soliscode/soliscode-parent#2). There is no formatter configuration: match the surrounding code.
 - **Nullness:** JSpecify (Built, #1). Every package is `@NullMarked`; mark what may be null `@Nullable` (`org.jspecify.annotations.Nullable`, a type annotation: `Map.@Nullable Entry`, `String @Nullable []`). There is no `@NonNull`; the rules are in `java-conventions.md`, "Nullness".
 - **Javadoc:** every public and protected type, method and field (the Javadoc gate). Markdown `///` comments.
-- **Licence:** Apache 2.0 (`LICENSE.txt`). 122 of the 152 Java source files carry its header; put it on new files.
+- **Licence:** Apache 2.0 (`LICENSE.txt`). 134 of the 164 Java source files carry its header; put it on new files.
 - **Mermaid:** no semicolons in diagrams (node text, edge labels, `Note over`); Mermaid reads `;` as a statement end.
 - **Commits:** stage explicitly (no `git add -A`, `git commit -a` or bare `git stash`), and end the message with the `Co-Authored-By:` trailer.
 - **Changes a user of the libraries would see** go under `## Unreleased` in `RELEASES.md`, in the task that makes them.

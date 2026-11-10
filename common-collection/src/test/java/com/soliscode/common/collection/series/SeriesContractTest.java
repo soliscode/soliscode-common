@@ -19,17 +19,18 @@ package com.soliscode.common.collection.series;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 
+import com.soliscode.common.test.contract.series.SeriesContract;
 import com.soliscode.test.AbstractTest;
-import com.soliscode.test.contract.navigablemap.NavigableMapContract;
 import com.soliscode.test.contract.sequencedmap.SequencedMapMethods;
 import com.soliscode.test.provider.IntegerProvider;
 import com.soliscode.test.provider.MapProvider;
 import com.soliscode.test.provider.MapProviders;
 import com.soliscode.test.provider.StringProvider;
 
-/// soliscode-test's `NavigableMapContract`, with `SortedMapContract`, `SequencedMapContract` and `MapContract`, on
-/// each series class and on two views of each: a `descendingMap()`, and a `tailMap` that every key the contracts put
-/// falls in. `putFirst` and `putLast` are unsupported, as on `TreeMap` (soliscode-test's own `TreeMapTest` marks them
+/// `SeriesContract` (series.md section 13), which extends soliscode-test's `NavigableMapContract` and with it
+/// `SortedMapContract`, `SequencedMapContract` and `MapContract`, on each series class and on three views of each: a
+/// `descendingMap()`, a `tailMap` that every key the contracts put falls in, and a `subSeries(0, size())`, which is
+/// unbounded. `putFirst` and `putLast` are unsupported, as on `TreeMap` (soliscode-test's own `TreeMapTest` marks them
 /// so). The segmented series uses the least segment length, 4, so that the contracts' maps span several segments.
 @DisplayName("Series contracts")
 public class SeriesContractTest {
@@ -50,7 +51,7 @@ public class SeriesContractTest {
 
     /// The contracts' set-up, shared by every nested class.
     abstract static class Base<M extends Series<Integer, String>> extends AbstractTest
-            implements NavigableMapContract<M, Integer, String> {
+            implements SeriesContract<M, Integer, String> {
         Base() {
             super();
             doesNotSupportMethod(SequencedMapMethods.PUT_FIRST);
@@ -109,6 +110,24 @@ public class SeriesContractTest {
         @Override
         public MapProvider<Integer, String, Series<Integer, String>> provider() {
             return MapProviders.wrap(segmented(), s -> s.tailMap(Integer.MIN_VALUE, true));
+        }
+    }
+
+    @Nested
+    @DisplayName("ParallelArraySeries.subSeries(0, size())")
+    class ParallelSubSeries extends Base<Series<Integer, String>> {
+        @Override
+        public MapProvider<Integer, String, Series<Integer, String>> provider() {
+            return MapProviders.wrap(parallel(), s -> s.subSeries(0, s.size()));
+        }
+    }
+
+    @Nested
+    @DisplayName("SegmentedArraySeries.subSeries(0, size())")
+    class SegmentedSubSeries extends Base<Series<Integer, String>> {
+        @Override
+        public MapProvider<Integer, String, Series<Integer, String>> provider() {
+            return MapProviders.wrap(segmented(), s -> s.subSeries(0, s.size()));
         }
     }
 }

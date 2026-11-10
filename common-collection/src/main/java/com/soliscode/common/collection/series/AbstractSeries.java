@@ -33,6 +33,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.SortedSet;
+import java.util.function.BiFunction;
 
 import org.jspecify.annotations.Nullable;
 
@@ -404,7 +405,9 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
     private int absAt(final int index) {
         final int from = absFrom();
         final int to = absTo(from);
-        Objects.checkIndex(index, to - from);
+        if (index < 0 || index >= to - from) {
+            throw new IndexOutOfBoundsException("index: " + index + ", size: " + (to - from));
+        }
         return toAbs(index, from, to);
     }
 
@@ -603,6 +606,61 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
 
     /// {@inheritDoc}
     ///
+    /// A null `key` or `value` is refused, naming it, whether or not `key` is present; otherwise as [Map]'s default.
+    @Override
+    public @Nullable V putIfAbsent(final K key, final V value) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(value, "value");
+        return Series.super.putIfAbsent(key, value);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// A null `key` or `value` is refused, naming it, whether or not `key` is present; otherwise as [Map]'s default.
+    @Override
+    public @Nullable V replace(final K key, final V value) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(value, "value");
+        return Series.super.replace(key, value);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// A null `key`, `oldValue` or `newValue` is refused, naming it, whether or not `key` is present; otherwise as
+    /// [Map]'s default.
+    @Override
+    public boolean replace(final K key, final V oldValue, final V newValue) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(oldValue, "oldValue");
+        Objects.requireNonNull(newValue, "newValue");
+        return Series.super.replace(key, oldValue, newValue);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// A null `key` or `value` is refused, naming it: a series holds no null value for `value` to match. Otherwise
+    /// as [Map]'s default.
+    @Override
+    public boolean remove(final Object key, final Object value) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(value, "value");
+        return Series.super.remove(key, value);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// A null `key` or `value` is refused, naming it; a function that returns `null` removes the point, as [Map]
+    /// documents. Otherwise as [Map]'s default.
+    @Override
+    public @Nullable V merge(final K key, final V value,
+                             final BiFunction<? super V, ? super V, ? extends @Nullable V> remappingFunction) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(value, "value");
+        return Series.super.merge(key, value, remappingFunction);
+    }
+
+    /// {@inheritDoc}
+    ///
     /// A map that holds a null key or value is refused before anything is added. Into an empty series, or an
     /// ascending view of one without bounds, the points are added in one pass: in `O(n)` from a [SortedMap] in this
     /// series' order, and otherwise sorted once, in `O(n log n)`. Two keys of `map` that this series' order finds
@@ -775,7 +833,16 @@ public abstract class AbstractSeries<K, V> extends AbstractMap<K, V> implements 
         final int from = absFrom();
         final int to = absTo(from);
         final int n = to - from;
-        Objects.checkFromToIndex(fromIndex, toIndex, n);
+        // In Objects.checkFromToIndex's order, naming the index at fault.
+        if (fromIndex < 0) {
+            throw new IndexOutOfBoundsException("fromIndex: " + fromIndex);
+        }
+        if (fromIndex > toIndex) {
+            throw new IndexOutOfBoundsException("fromIndex: " + fromIndex + " > toIndex: " + toIndex);
+        }
+        if (toIndex > n) {
+            throw new IndexOutOfBoundsException("toIndex: " + toIndex + ", size: " + n);
+        }
         @Nullable K fromKey = null;
         boolean fromInclusive = true;
         if (fromIndex == n && n > 0) {

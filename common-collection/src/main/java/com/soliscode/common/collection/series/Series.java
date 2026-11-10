@@ -37,7 +37,9 @@ import org.jspecify.annotations.Nullable;
 /// `-(insertion point) - 1`, as [java.util.Collections#binarySearch(java.util.List, Object)] does.
 ///
 /// Keys and values are never `null`: a series refuses a null key or value with a [NullPointerException] that names
-/// the argument. So a `null` result means "no such point", unambiguously.
+/// the argument, in every method, those inherited from [Map] included; a query that stores nothing,
+/// `containsValue(null)` or `getOrDefault(key, null)`, is answered. So a `null` result means "no such point",
+/// unambiguously. An index out of range is refused with an [IndexOutOfBoundsException] that names it.
 ///
 /// The complexities stated are those of the implementations in this package, where `n` is the number of points:
 /// [ParallelArraySeries] reads by index in constant time and inserts before its last point in `O(n)`;
@@ -64,7 +66,7 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     ///
     /// @param index the index of the point
     /// @return the point at `index`
-    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`, with a message naming `index`
     /// @complexity `O(1)` for [ParallelArraySeries]; `O(log m)` for [SegmentedArraySeries], `O(1)` for the first
     ///             and last points
     Map.Entry<K, V> entryAt(int index);
@@ -73,7 +75,7 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     ///
     /// @param index the index of the point
     /// @return the key at `index`
-    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`, with a message naming `index`
     /// @complexity as [#entryAt(int)]
     K keyAt(int index);
 
@@ -81,7 +83,7 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     ///
     /// @param index the index of the point
     /// @return the value at `index`
-    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`, with a message naming `index`
     /// @complexity as [#entryAt(int)]
     V valueAt(int index);
 
@@ -91,7 +93,7 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     /// @param index the index of the point
     /// @param value the new value
     /// @return the value it replaced
-    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`, with a message naming `index`
     /// @throws NullPointerException if `value` is null
     /// @complexity as [#entryAt(int)]
     V setValueAt(int index, V value);
@@ -100,7 +102,7 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     ///
     /// @param index the index of the point
     /// @return the point removed, as an immutable snapshot
-    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`
+    /// @throws IndexOutOfBoundsException if `index` is not in `[0, size())`, with a message naming `index`
     /// @complexity `O(n)` for [ParallelArraySeries], `O(1)` for the last point; `O(S + m)` for
     ///             [SegmentedArraySeries]
     Map.Entry<K, V> removeAt(int index);
@@ -191,7 +193,8 @@ public interface Series<K, V> extends NavigableMap<K, V> {
     /// @param fromIndex the index of the view's first point
     /// @param toIndex the index after the view's last point
     /// @return the view
-    /// @throws IndexOutOfBoundsException if `fromIndex < 0`, `toIndex > size()` or `fromIndex > toIndex`
+    /// @throws IndexOutOfBoundsException if `fromIndex < 0` or `fromIndex > toIndex` (naming `fromIndex`), or
+    ///         `toIndex > size()` (naming `toIndex`), checked in that order
     /// @complexity as two [#keyAt(int)]s
     Series<K, V> subSeries(int fromIndex, int toIndex);
 

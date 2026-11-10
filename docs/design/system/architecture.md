@@ -64,7 +64,7 @@ Built (#1). 21 main packages, each with a `package-info.java` marked `@NullMarke
 | | `collection.view.sync` | `SynchronizedIterableView`, `SynchronizedSortedListView` |
 | | `collection.view.unmodifiable` | `UnmodifiableIterableView`, `UnmodifiableSortedListView` |
 
-The test sources are in `core.builder`, `core.mutable`, `core.util` and the root `collection` package, which holds every `common-collection` test. No test package has a `package-info.java`.
+The test sources are in `core.builder`, `core.mutable`, `core.util`, the root `collection` package, which holds most of `common-collection`'s tests, `collection.list`, `collection.series`, `collection.view.locked`, `collection.view.reversed`, and `com.soliscode.common.test.contract.series` (#21): the contracts for `Series`, written to move unchanged into a test library of their own, and so using only the JDK, JUnit, AssertJ, JSpecify, soliscode-test and `common-collection`'s public main types, as `SeriesContractDependencyTest` checks ([series.md](series.md) section 13). No test package has a `package-info.java`.
 
 ### 3.1 What depends on what
 

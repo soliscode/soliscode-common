@@ -81,7 +81,7 @@ A finding that points at a fault is fixed, not suppressed. No new suppression wa
 | `unchecked`, once with `rawtypes` (javac) | 31 | Generic casts in the arrays, typed maps, sorted lists, series and views. 25 are left from before the rule, without a reason; the series' 6 (#19: reading `K` and `V` from `Object[]` storage, natural ordering, a key passed as `Object`) each have one |
 | `SlowListContainsAll` (an IntelliJ inspection name, read by no gate) | 2 | `UnmodifiableSortedListView.containsAll`, `SynchronizedSortedListView.containsAll`, without a reason |
 
-Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has one `@SuppressWarnings("unchecked")`, in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose. There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
+Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap`, `TypedTreeMap` and `FilteredCollectionView`; test code has three `@SuppressWarnings("unchecked")`: in `InitializerTest`'s `sneakyThrow` (#13), which throws a checked exception from a supplier on purpose, and in `SeriesContractSupport`'s `naturalOrder` (natural ordering as a comparator of `K`) and `withAnyKey` (a key of the wrong type, passed on purpose), each with its reason (#21). There is no `@SuppressWarnings("NullAway")` and no `@SuppressWarnings("checkstyle:...")`; never add one. A new ErrorProne suppression of a kind not in the table is the user's decision.
 
 ## Javadoc and comments
 
@@ -90,7 +90,7 @@ Main code also has 6 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (6 in main code); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 97 of the 127 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 81 of the 104 main files and 16 of the 23 test files (2026-11-09, #19). Put it on new files.
+- 122 of the 152 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 81 of the 104 main files and 41 of the 48 test files (2026-11-09, #21). Put it on new files.
 
 ## Imports
 
@@ -98,9 +98,9 @@ Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, 
 
 ## Tests
 
-- JUnit 6 (Jupiter), with AssertJ where it reads better (14 of the 18 test files use it). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
+- JUnit 6 (Jupiter), with AssertJ where it reads better (37 of the 48 test files use it, 2026-11-09). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
 - Built (#1): Surefire runs only `**/*Test.java`, and JUnit runs no abstract class (the parent's configuration; build-and-test.md, "Tests").
-- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `SeriesContractTest` runs `NavigableMapContract` on each series class and on two views of each (#19). `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
+- A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `SeriesContractTest` runs `SeriesContract` on each series class and on three views of each (#19, #21). Where this project defines an interface, its contract is written in soliscode-test's manner, one interface per method or group with default `@Test` methods, in a test package of its own that uses only the JDK, JUnit, AssertJ, JSpecify, soliscode-test and the library's public main types, with a coverage test that each contract fails against a broken implementation: `SeriesContract` in `com.soliscode.common.test.contract.series` (series.md section 13). `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
 - Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. No test is tagged.
 - Every test passes in both modules (#1): build-and-test.md, "Tests".
 

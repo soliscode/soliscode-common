@@ -64,7 +64,7 @@ public class SortedListProxy<E> extends ListProxy<E> implements SortedList<E> {
     /// Call the operation on the original list.
     @Override
     public @Nullable E floor(final E e) {
-        return sorted.lower(e);
+        return sorted.floor(e);
     }
 
     /// {@inheritDoc}

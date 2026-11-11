@@ -252,7 +252,18 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// @return a reverse order view of this list
     SortedList<E> descendingList();
 
-
+    /// Returns a view of the portion of this list from `fromIndex`, inclusive, to `toIndex`, exclusive, as
+    /// [List#subList] does. Changes made through the view are reflected in it: it grows with the elements added
+    /// through it, and shrinks with those removed.
+    ///
+    /// An element inserted through the view goes where it keeps this list sorted, inside the view. The view
+    /// therefore takes only an element that fits between the elements of this list just outside it (one equal to
+    /// either of them included), and throws `IllegalArgumentException` for any other, leaving both lists unchanged.
+    ///
+    /// @param fromIndex low endpoint (inclusive) of the view
+    /// @param toIndex high endpoint (exclusive) of the view
+    /// @return a view of the specified range within this list
+    /// @throws IndexOutOfBoundsException if `fromIndex < 0`, `toIndex > size()` or `fromIndex > toIndex`
     @Override
     SortedList<E> subList(int fromIndex, int toIndex);
 

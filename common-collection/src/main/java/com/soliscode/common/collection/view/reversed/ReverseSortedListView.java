@@ -119,18 +119,16 @@ public class ReverseSortedListView<E> extends ReverseListView<E> implements Sort
 
     /// {@inheritDoc}
     ///
-    /// The bounds are this view's own: the start at [#ceilingIndex] of `from` if it is inclusive and
-    /// [#higherIndex] if not, the end at [#higherIndex] of `to` if it is inclusive and [#ceilingIndex] if not,
-    /// all in this view's (reversed) order.
+    /// The result is a reversed view of the wrapped list's own element view with the bounds swapped,
+    /// `subList(to, toInclusive, from, fromInclusive)`, so it refuses an element outside its bounds as that view does.
     @Override
     public SortedList<E> subList(final E from, final boolean fromInclusive, final E to, final boolean toInclusive) {
+        Objects.requireNonNull(from, "from");
+        Objects.requireNonNull(to, "to");
         if (comparator().compare(from, to) > 0) {
             throw new IllegalArgumentException("from is after to in this list's order");
         }
-        final int fromIndex = fromInclusive ? ceilingIndex(from) : higherIndex(from);
-        final int toIndex = toInclusive ? higherIndex(to) : ceilingIndex(to);
-        // Bounds the comparator ranks equal, both exclusive, give toIndex below fromIndex: the range is empty.
-        return subList(fromIndex, Math.max(fromIndex, toIndex));
+        return new ReverseSortedListView<>(sorted.subList(to, toInclusive, from, fromInclusive));
     }
 
     /// {@inheritDoc}
@@ -140,10 +138,13 @@ public class ReverseSortedListView<E> extends ReverseListView<E> implements Sort
     }
 
     /// {@inheritDoc}
+    ///
+    /// The elements before `to` in this view's order are those after it in the wrapped list's: the result is a
+    /// reversed view of the wrapped list's `tailList(to, inclusive)`.
     @Override
     public SortedList<E> headList(final E to, final boolean inclusive) {
-        final int toIndex = inclusive ? higherIndex(to) : ceilingIndex(to);
-        return subList(0, toIndex);
+        Objects.requireNonNull(to, "to");
+        return new ReverseSortedListView<>(sorted.tailList(to, inclusive));
     }
 
     /// {@inheritDoc}
@@ -153,10 +154,13 @@ public class ReverseSortedListView<E> extends ReverseListView<E> implements Sort
     }
 
     /// {@inheritDoc}
+    ///
+    /// The elements after `from` in this view's order are those before it in the wrapped list's: the result is a
+    /// reversed view of the wrapped list's `headList(from, inclusive)`.
     @Override
     public SortedList<E> tailList(final E from, final boolean inclusive) {
-        final int fromIndex = inclusive ? ceilingIndex(from) : higherIndex(from);
-        return subList(fromIndex, size());
+        Objects.requireNonNull(from, "from");
+        return new ReverseSortedListView<>(sorted.headList(from, inclusive));
     }
 
     /// {@inheritDoc}

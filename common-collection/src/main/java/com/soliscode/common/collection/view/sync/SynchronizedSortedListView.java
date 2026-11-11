@@ -476,44 +476,62 @@ public class SynchronizedSortedListView<E> implements SortedList<E>, Serializabl
     }
 
     /// {@inheritDoc}
-    /// @implNote The returned list is synchronized on the same mutex as this list.
+    /// @implNote The returned list is synchronized on the same mutex as this list, and its bounds are found
+    /// under that mutex.
     @Override
     public SortedList<E> subList(final E from, final boolean fromInclusive, final E to, final boolean toInclusive) {
-        return new SynchronizedSortedListView<>(sorted.subList(from, fromInclusive, to, toInclusive), mutex);
+        synchronized (mutex) {
+            return new SynchronizedSortedListView<>(sorted.subList(from, fromInclusive, to, toInclusive), mutex);
+        }
     }
 
     /// {@inheritDoc}
-    /// @implNote The returned list is synchronized on the same mutex as this list.
+    /// @implNote The returned list is synchronized on the same mutex as this list, and its bounds are found
+    /// under that mutex.
     @Override
     public SortedList<E> subList(final E from, final E to) {
-        return new SynchronizedSortedListView<>(sorted.subList(from, to), mutex);
+        synchronized (mutex) {
+            return new SynchronizedSortedListView<>(sorted.subList(from, to), mutex);
+        }
     }
 
     /// {@inheritDoc}
-    /// @implNote The returned list is synchronized on the same mutex as this list.
+    /// @implNote The returned list is synchronized on the same mutex as this list, and its bounds are found
+    /// under that mutex.
     @Override
     public SortedList<E> headList(final E to, final boolean inclusive) {
-        return new SynchronizedSortedListView<>(sorted.headList(to, inclusive), mutex);
+        synchronized (mutex) {
+            return new SynchronizedSortedListView<>(sorted.headList(to, inclusive), mutex);
+        }
     }
 
     /// {@inheritDoc}
-    /// @implNote The returned list is synchronized on the same mutex as this list.
+    /// @implNote The returned list is synchronized on the same mutex as this list, and its bounds are found
+    /// under that mutex.
     @Override
     public SortedList<E> headList(final E to) {
-        return new SynchronizedSortedListView<>(sorted.headList(to), mutex);
+        synchronized (mutex) {
+            return new SynchronizedSortedListView<>(sorted.headList(to), mutex);
+        }
     }
 
     /// {@inheritDoc}
-    /// @implNote The returned list is synchronized on the same mutex as this list.
+    /// @implNote The returned list is synchronized on the same mutex as this list, and its bounds are found
+    /// under that mutex.
     @Override
     public SortedList<E> tailList(final E from, final boolean inclusive) {
-        return new SynchronizedSortedListView<>(sorted.tailList(from, inclusive), mutex);
+        synchronized (mutex) {
+            return new SynchronizedSortedListView<>(sorted.tailList(from, inclusive), mutex);
+        }
     }
 
     /// {@inheritDoc}
-    /// @implNote The returned list is synchronized on the same mutex as this list.
+    /// @implNote The returned list is synchronized on the same mutex as this list, and its bounds are found
+    /// under that mutex.
     @Override
     public SortedList<E> tailList(final E from) {
-        return new SynchronizedSortedListView<>(sorted.tailList(from), mutex);
+        synchronized (mutex) {
+            return new SynchronizedSortedListView<>(sorted.tailList(from), mutex);
+        }
     }
 }

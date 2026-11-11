@@ -173,7 +173,7 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     /// Replaces the element at the specified position in this list with the specified element if the new value of
     /// the element would not violate the sorting order. If it violates the order then the existing element at
     /// the index is removed and the new element is added at the correct position.
-    /// @complexity _constant time_ if the new element is greater than the one before the index and no greater than
+    /// @complexity _constant time_ if the new element is no smaller than the one before the index and no greater than
     ///     the one it replaces; otherwise _linear time_: the old element is removed, and the new one's position is
     ///     found by binary search, with the elements after each moved.
     /// @param index index of the element to replace
@@ -195,9 +195,10 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     }
 
     /// Adds the specified element to the list in a position that maintains the sorted ordering. The index is a hint
-    /// ([SortedList], "API Spec"): the element is inserted at the index if the element before it is smaller and the
-    /// one at it is no smaller (or the index is an end the element belongs at), and otherwise at the position a binary
-    /// search finds for it. An element equal to one already in the list goes next to it.
+    /// ([SortedList], "API Spec"): the element is inserted at the index if the element before it is no greater and
+    /// the one at it is no smaller (or the index is an end the element belongs at), so an index next to an equal
+    /// element is taken, and otherwise at the position a binary search finds for it. An element equal to one already
+    /// in the list goes next to it.
     /// #Complexity
     /// If the index is the correct location for the element, no search is made; otherwise the search takes
     /// _logarithmic time_. Either way the elements after the position are moved, as [ArrayList#add(int, Object)]
@@ -250,16 +251,5 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     @Override
     public E remove(final int index) {
         return elements.remove(index);
-    }
-
-    /// Copies the collection, refusing it if it is null or holds a null element.
-    private static <T> List<T> nonNullCopy(final Collection<? extends T> c) {
-        final List<T> copy = new ArrayList<>(Objects.requireNonNull(c, "c"));
-        for (final T e : copy) {
-            if (e == null) {
-                throw new NullPointerException("c contains a null element");
-            }
-        }
-        return copy;
     }
 }

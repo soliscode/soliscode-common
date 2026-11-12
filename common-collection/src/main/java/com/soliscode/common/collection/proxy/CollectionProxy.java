@@ -118,7 +118,7 @@ public class CollectionProxy<E> extends IterableProxy<E> implements Collection<E
     /// Call the operation on the original collection.
     @Override
     public boolean retainAll(final Collection<?> c) {
-        return collection.containsAll(c);
+        return collection.retainAll(c);
     }
 
     /// {@inheritDoc}

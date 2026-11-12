@@ -16,8 +16,12 @@
 
 package com.soliscode.common.collection;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
 import java.util.SequencedCollection;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -33,8 +37,16 @@ import com.soliscode.common.collection.set.IdentitySet;
 /// @since 1.0.0
 public final class CollectionOps {
 
-    // TODO: Need to test to see what the max scan size should be.
+    /// The largest collection [#useFastContains(Collection)] scans as it is; a larger one is copied to a
+    /// [HashSet], since scanning a few elements costs less than copying them. The threshold has not been measured.
     private static final int MAX_SCAN_SIZE = 3;
+
+    /// The class of the lists `Arrays.asList` returns, one of those [#isEqualsList(Collection)] accepts.
+    private static final Class<?> ARRAYS_AS_LIST = Arrays.asList().getClass();
+
+    /// The class of the lists `List.of` returns for more than 2 elements, and `Stream.toList` returns, one of those
+    /// [#isEqualsList(Collection)] accepts.
+    private static final Class<?> LIST_OF = List.of(1, 2, 3).getClass();
 
     private CollectionOps() {
     }
@@ -136,7 +148,7 @@ public final class CollectionOps {
     /// @throws NullPointerException if the specified element is null and this iterable does not permit null elements
     public static boolean containsByIdentity(final Iterable<?> i, final Object o) {
         if (i instanceof IdentitySet<?> identity) {
-            return identity.remove(o);
+            return identity.contains(o);
         }
         return IteratorOps.containsByIdentity(i.iterator(), o);
     }
@@ -148,7 +160,7 @@ public final class CollectionOps {
     /// @return `true` if the iterable contains every element of the collection
     public static boolean containsAll(final Iterable<?> iterable, final Collection<?> c) {
         if (iterable instanceof Collection<?> collection) {
-            return collection.containsAll(useFastContains(c));
+            return collection.containsAll(c);
         }
         return IteratorOps.containsAll(iterable.iterator(), c);
     }
@@ -187,6 +199,11 @@ public final class CollectionOps {
     /// @param c the elements to remove
     /// @return `true` if the iterable was modified
     public static boolean removeAll(final Iterable<?> iterable, final Collection<?> c) {
+        if (iterable instanceof Set<?> set) {
+            // AbstractSet.removeAll chooses how to remove by comparing the sizes, and a copy without the
+            // duplicates could change its choice, and so its answer for a set that does not compare by equals.
+            return set.removeAll(c);
+        }
         final Collection<?> elements = useFastContains(c);
         if (iterable instanceof Collection<?> collection) {
             return collection.removeAll(elements);
@@ -228,12 +245,10 @@ public final class CollectionOps {
     /// @return `true` if the iterable was modified
     public static <E> boolean retainAll(final Iterable<E> iterable,
                                         final Collection<?> c) {
-        Collection<?> elements = c;
         if (iterable instanceof Collection<E> collection) {
-            elements = useFastContains(c);
-            collection.retainAll(elements);
+            return collection.retainAll(useFastContains(c));
         }
-        return IteratorOps.retainAll(iterable.iterator(), elements);
+        return IteratorOps.retainAll(iterable.iterator(), c);
     }
 
     /// Removes every element of the iterable that does not satisfy the predicate.
@@ -334,10 +349,31 @@ public final class CollectionOps {
 
     // internal operations
 
+    /// Returns a collection with the elements of `c` whose `contains` is fast, for a caller that calls it once
+    /// for each of many elements: a [HashSet] copy of `c` if [#isEqualsList(Collection)] accepts it and it holds
+    /// more than [#MAX_SCAN_SIZE] elements, or else `c` itself. Those lists answer `contains` by `equals`, so the
+    /// copy answers as `c` would for elements whose `equals` and `hashCode` agree, but that it answers `false` for
+    /// `null` where `List.of`'s list throws `NullPointerException`.
+    ///
+    /// @param <E> the type of the elements
+    /// @param c the collection
+    /// @return `c`, or a hash set of its elements
     static <E> Collection<E> useFastContains(final Collection<E> c) {
-        if (!c.isEmpty() && !(c instanceof Set<?>) && c.size() <= MAX_SCAN_SIZE) {
+        if (c.size() > MAX_SCAN_SIZE && isEqualsList(c)) {
             return new HashSet<>(c);
         }
         return c;
+    }
+
+    /// Returns `true` if `c` is one of the JDK's lists whose `contains` is `equals`: an [ArrayList], a
+    /// [LinkedList], or a list from `Arrays.asList`, `List.of` or `Stream.toList`, of exactly that class. A list of
+    /// another class may answer `contains` by its own rule (a `SortedArrayList` by its comparator), which a hash set
+    /// would change.
+    ///
+    /// @param c the collection
+    /// @return `true` if `c`'s `contains` is known to be `equals`
+    private static boolean isEqualsList(final Collection<?> c) {
+        final Class<?> type = c.getClass();
+        return type == ArrayList.class || type == LinkedList.class || type == ARRAYS_AS_LIST || type == LIST_OF;
     }
 }

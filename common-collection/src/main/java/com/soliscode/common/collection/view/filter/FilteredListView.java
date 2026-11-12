@@ -16,12 +16,20 @@
 
 package com.soliscode.common.collection.view.filter;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Objects;
+import java.util.RandomAccess;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+
+import org.jspecify.annotations.Nullable;
 
 /// Provides a filtered view of a specified list. Query operations on the returned collection "read through"
 /// to the underlying list, automatically filtering out any elements that do not satisfy the provided filter.
@@ -37,12 +45,18 @@ import java.util.function.UnaryOperator;
 /// If the goal is to apply operations directly on the filtered list, consider using a filtered stream for
 /// better performance:
 /// ```java
-/// `underlying.stream().filter(filter).forEach(...);
+/// underlying.stream().filter(filter).forEach(...);
 /// ```
-/// Note that certain operations, such as `get`, `set`, `add(index)`, or 'remove(index) that are typically constant-time
-/// on the underlying list, may require linear time on the filtered view due to the need to apply the filter across all
-/// elements. If the filtered list is required to support `null` elements, both the underlying list must permit `null`
-/// values, and the provided filter must also allow `null` values.
+/// Note that certain operations, such as `get`, `set`, `add(index)`, or `remove(index)`, that are typically
+/// constant-time on the underlying list may require linear time on the filtered view due to the need to apply the
+/// filter across all elements. If the filtered list is required to support `null` elements, both the underlying list
+/// must permit `null` values, and the provided filter must also allow `null` values.
+///
+/// An index is a position among the elements that satisfy the filter; an index out of range throws an
+/// [IndexOutOfBoundsException] that gives the index and the view's size. A write through the view reaches only the
+/// elements that satisfy the filter: `sort`, `replaceAll`, `clear`, `removeIf` and the rest leave the other elements
+/// of the underlying list where they are. The view is equal to any list with the same elements in the same order, and
+/// its hash code is the one [List#hashCode()] defines.
 ///
 /// The returned filtered list will be serializable if both the underlying list and the filter are serializable.
 ///
@@ -65,9 +79,10 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
         this.list = listArg;
     }
 
-    /// Inserts all elements from the specified collection that satisfy the filter into this list at the specified
-    /// position. The insertion position is based on the filtered view of this list, meaning that the actual insertion
-    /// point in the underlying collection may differ due to filtering.
+    /// Inserts all elements from the specified collection into this list at the specified position. If any of them
+    /// does not satisfy the filter, it throws an [IllegalArgumentException] and inserts none of them. The elements go
+    /// into the underlying list just before the element now at that index in the view, after any elements the filter
+    /// hides before that one; at index `size()`, they go at the end of the underlying list.
     ///
     /// This method shifts the element currently at the specified position (if any) and any subsequent elements
     /// to the right. The newly inserted elements will maintain the order in which they are returned by the specified
@@ -92,19 +107,21 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _linear time_ based upon the number of elements in the list and the specified collection.
     @Override
     public boolean addAll(final int index, final Collection<? extends E> c) {
-        return list.addAll(findUnfilteredIndex(index), new FilteredCollectionView<>(c, filter));
+        final List<E> elements = acceptedCopy(c);
+        return list.addAll(position(index, true), elements);
     }
 
     /// Replaces each element of this list that satisfies the filter with the result of applying the specified operator.
     /// If any result produced by the operator does not satisfy the filter, an `IllegalArgumentException` is thrown.
     /// Any errors or runtime exceptions thrown by the operator will be relayed to the caller.
     ///
-    /// Only elements that pass the filter will be modified. If the result of applying the operator to an element
-    /// does not pass the filter, the operation will fail with an `IllegalArgumentException`, leaving the list
-    /// unchanged for that element.
+    /// Only elements that pass the filter will be modified. The operator is applied to every element first, and if a
+    /// result does not pass the filter, the operation fails with an `IllegalArgumentException` and the list is
+    /// unchanged.
     ///
     /// @param operator the [UnaryOperator] to apply to each element that satisfies the filter
-    /// @throws UnsupportedOperationException if the `replaceAll` operation is not supported by the underlying list
+    /// @throws UnsupportedOperationException if the underlying list does not support `set` (through its list iterator,
+    ///         if it is not [RandomAccess])
     /// @throws NullPointerException if the specified operator is `null`, or if the result of applying the operator
     ///         is `null` and the list does not allow `null` elements
     /// @throws IllegalArgumentException if the result of applying the operator to any element does not satisfy the
@@ -112,21 +129,31 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _linear time_ based upon the number of elements in the underlying list.
     @Override
     public void replaceAll(final UnaryOperator<E> operator) {
-        list.replaceAll(e -> {
-           if (filter.test(e)) {
-               E r = operator.apply(e);
-               if (!filter.test(e)) {
-                   throw new IllegalArgumentException();
-               }
-               return r;
-           }
-           return e;
-        });
+        Objects.requireNonNull(operator, "operator");
+        final Visible<E> visible = visible();
+        final List<E> results = new ArrayList<>(visible.elements().size());
+        for (final E e : visible.elements()) {
+            final E result = operator.apply(e);
+            requireAccepted(result);
+            results.add(result);
+        }
+        writeAt(visible.positions(), results);
     }
 
+    /// Sorts the elements of this list that satisfy the filter, according to the order the comparator gives, among
+    /// their own positions in the underlying list. The elements the filter hides stay where they are.
+    ///
+    /// @param c the comparator used to compare the elements, or `null` for their natural ordering.
+    /// @throws ClassCastException if the list contains elements that are not mutually comparable.
+    /// @throws UnsupportedOperationException if the underlying list does not support `set` (through its list iterator,
+    ///         if it is not [RandomAccess]).
+    /// @complexity _n log n_ in the number of elements in the view, and linear in the size of the underlying list.
     @Override
-    public void sort(final Comparator<? super E> c) {
-        list.sort(c);
+    public void sort(final @Nullable Comparator<? super E> c) {
+        final Visible<E> visible = visible();
+        final List<E> sorted = new ArrayList<>(visible.elements());
+        sorted.sort(c);
+        writeAt(visible.positions(), sorted);
     }
 
     /// Returns the element at the specified position in the filtered list. This will not be a _constant time_ operation
@@ -138,7 +165,7 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _linear time_ based upon the index and the size of the underlying collection.
     @Override
     public E get(final int index) {
-        return list.get(findUnfilteredIndex(index));
+        return list.get(position(index, false));
     }
 
     /// Replaces the element at the specified position in the filtered list with the specified element. If the element
@@ -151,7 +178,7 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @throws UnsupportedOperationException if the `set` operation is not supported by the underlying list
     /// @throws ClassCastException if the class of the specified element prevents it from being added to the underlying
     ///         list.
-    /// @throws NullPointerException if the specified element is null and the underling list or the filter does not
+    /// @throws NullPointerException if the specified element is null and the underlying list or the filter does not
     ///         permit null elements.
     /// @throws IllegalArgumentException if the specified element does not satisfy the filter or some other property of
     ///         the element prevents it from being added to the underlying list.
@@ -159,20 +186,24 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _linear time_ based upon the index and the size of the underlying collection.
     @Override
     public E set(final int index, final E element) {
-        return list.set(findUnfilteredIndex(index), element);
+        final int position = position(index, false);
+        requireAccepted(element);
+        return list.set(position, element);
     }
 
     /// Inserts the specified element at the specified position in the filtered list. If the element does not satisfy
     /// the filter, an `IllegalArgumentException` will be thrown. Shifts the element currently at that position and any
-    /// subsequent elements to the right (adds one to their indices). This will not be a _constant time_ operation due
-    /// to the need to search the underlying list to find the correct index mapping.
+    /// subsequent elements to the right (adds one to their indices). The element goes into the underlying list just
+    /// before the element now at that index in the view, after any elements the filter hides before that one; at index
+    /// `size()`, it goes at the end of the underlying list. This will not be a _constant time_ operation due to the
+    /// need to search the underlying list to find the correct index mapping.
     ///
     /// @param index index at which the specified element is to be inserted in the filtered list.
     /// @param element element to be inserted.
     /// @throws UnsupportedOperationException if the `add` operation is not supported by the underlying list.
     /// @throws ClassCastException if the class of the specified element prevents it from being added to the underlying
     ///         list.
-    /// @throws NullPointerException if the specified element is null and the underlying list or the filtere does not
+    /// @throws NullPointerException if the specified element is null and the underlying list or the filter does not
     ///         permit null elements.
     /// @throws IllegalArgumentException if the specified element does not satisfy the filter or some property of the
     ///         element prevents it from being added to the underlying list.
@@ -180,7 +211,9 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _linear time_ based upon the index and the size of the underlying collection.
     @Override
     public void add(final int index, final E element) {
-        list.add(findUnfilteredIndex(index), element);
+        final int position = position(index, true);
+        requireAccepted(element);
+        list.add(position, element);
     }
 
     /// Removes the element at the specified position in the filtered list. Shifts any subsequent elements to the left
@@ -194,7 +227,7 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _linear time_ based upon the index and the size of the underlying collection.
     @Override
     public E remove(final int index) {
-        return list.remove(findUnfilteredIndex(index));
+        return list.remove(position(index, false));
     }
 
     /// Returns the index of the first occurrence of the specified element in this filtered list, or -1 if this list
@@ -204,15 +237,15 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @return the index of the first occurrence of the specified element in this filtered list, or -1 if this list
     ///         does not contain the element
     /// @throws ClassCastException if the type of the specified element is incompatible with the underlying list.
-    /// @throws NullPointerException if the specified element is null and the underling list or the filter does not
+    /// @throws NullPointerException if the specified element is null and the underlying list or the filter does not
     ///         permit null elements.
     /// @complexity _linear time_ based upon the size of the underlying collection.
     @Override
-    public int indexOf(final Object o) {
+    public int indexOf(final @Nullable Object o) {
         int i = 0;
         for (final E e : list) {
-            if (applyFilter(e)) {
-                if (e.equals(o)) {
+            if (filter.test(e)) {
+                if (Objects.equals(o, e)) {
                     return i;
                 }
                 i++;
@@ -228,16 +261,16 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @return the index of the last occurrence of the specified element in this filtered list, or -1 if this list
     ///         does not contain the element
     /// @throws ClassCastException if the type of the specified element is incompatible with the underlying list.
-    /// @throws NullPointerException if the specified element is null and the underling list or the filter does not
+    /// @throws NullPointerException if the specified element is null and the underlying list or the filter does not
     ///         permit null elements.
     /// @complexity _linear time_ based upon the size of the underlying collection.
     @Override
-    public int lastIndexOf(final Object o) {
+    public int lastIndexOf(final @Nullable Object o) {
         int i = 0;
         int found = -1;
         for (final E e : list) {
-            if (applyFilter(e)) {
-                if (e.equals(o)) {
+            if (filter.test(e)) {
+                if (Objects.equals(o, e)) {
                     found = i;
                 }
                 i++;
@@ -252,7 +285,7 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @complexity _constant time_
     @Override
     public ListIterator<E> listIterator() {
-        return new FilteredListIteratorView<>(list.listIterator(), filter);
+        return new FilteredListIteratorView<>(list.listIterator(), filter, 0);
     }
 
     /// Returns a list iterator over the elements in this list that satisfy the filter (in proper sequence), starting at
@@ -263,10 +296,29 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @return a list iterator over the elements in the filtered list (in proper sequence), starting at the specified
     ///         position in the list
     /// @throws IndexOutOfBoundsException if the index is out of range
-    /// @complexity _constant time_
+    /// @complexity _linear time_ in the index and the size of the underlying list.
     @Override
     public ListIterator<E> listIterator(final int index) {
-        return new FilteredListIteratorView<>(list.listIterator(index), filter);
+        return new FilteredListIteratorView<>(list.listIterator(position(index, true)), filter, index);
+    }
+
+    /// Returns an iterator over the elements in this list that satisfy the filter: the list iterator, so `hasNext`
+    /// may be called between `next` and `remove`.
+    ///
+    /// @return an iterator over the elements in this list that satisfy the filter.
+    /// @complexity _constant time_
+    @Override
+    public Iterator<E> iterator() {
+        return listIterator();
+    }
+
+    /// Returns a spliterator over the elements in this list that satisfy the filter. It is `SIZED` and `ORDERED`,
+    /// and late-binding, as [List#spliterator()] specifies; its size is counted when it is first used.
+    ///
+    /// @return a spliterator over the elements in this list that satisfy the filter.
+    @Override
+    public Spliterator<E> spliterator() {
+        return Spliterators.spliterator(this, Spliterator.ORDERED);
     }
 
     /// Returns a view of the portion of this filtered list between the specified `fromIndex`, inclusive, and `toIndex`,
@@ -280,12 +332,15 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
     /// @param fromIndex low endpoint (inclusive) of the subList
     /// @param toIndex high endpoint (exclusive) of the subList
     /// @return a view of the specified range within this list
-    /// @throws IndexOutOfBoundsException for an illegal endpoint index value
+    /// @throws IndexOutOfBoundsException for an illegal endpoint index value (`fromIndex < 0`, `toIndex > size()` or
+    ///         `fromIndex > toIndex`)
     /// @complexity _linear time_ based upon the size of the underlying collection.
     @Override
     public List<E> subList(final int fromIndex, final int toIndex) {
-        return new FilteredListView<>(list.subList(findUnfilteredIndex(fromIndex), findUnfilteredIndex(toIndex)),
-                filter);
+        if (fromIndex > toIndex) {
+            throw new IndexOutOfBoundsException("fromIndex: " + fromIndex + " > toIndex: " + toIndex);
+        }
+        return new FilteredListView<>(list.subList(position(fromIndex, true), position(toIndex, true)), filter);
     }
 
     /// {@inheritDoc}
@@ -296,13 +351,105 @@ public class FilteredListView<E> extends FilteredSequencedCollectionView<E> impl
         return new FilteredListView<>(list.reversed(), filter);
     }
 
-    private int findUnfilteredIndex(final int i) {
-        int remaining = i;
-        for (int u = 0; u < list.size(); u++) {
-            if (filter.test(get(u)) && --remaining == 0) {
-                return u;
+    /// Compares the specified object with this list for equality, as [List#equals(Object)] defines it: `true` if it
+    /// is a list with the same elements, those that satisfy the filter, in the same order.
+    ///
+    /// @param o the object to compare with this list.
+    /// @return `true` if the object is equal to this list.
+    @Override
+    public boolean equals(final @Nullable Object o) {
+        if (o == this) {
+            return true;
+        }
+        if (!(o instanceof List<?> other)) {
+            return false;
+        }
+        final Iterator<E> mine = iterator();
+        final Iterator<?> theirs = other.iterator();
+        while (mine.hasNext() && theirs.hasNext()) {
+            if (!Objects.equals(mine.next(), theirs.next())) {
+                return false;
             }
         }
-        return list.size();
+        return !(mine.hasNext() || theirs.hasNext());
     }
+
+    /// Returns the hash code of this list, as [List#hashCode()] defines it over the elements that satisfy the filter.
+    ///
+    /// @return the hash code of this list.
+    @Override
+    public int hashCode() {
+        int hash = 1;
+        for (final E e : this) {
+            hash = 31 * hash + Objects.hashCode(e);
+        }
+        return hash;
+    }
+
+    /// Finds the position in the underlying list of the element at an index in this view, in one walk.
+    ///
+    /// @param index the index in this view.
+    /// @param allowEnd whether `index` may be `size()`, which gives the size of the underlying list.
+    /// @return the position in the underlying list.
+    /// @throws IndexOutOfBoundsException if the index is negative, or not less than the size (or greater than it,
+    ///         when `allowEnd` is set).
+    private int position(final int index, final boolean allowEnd) {
+        int count = 0;
+        int position = 0;
+        for (final E e : list) {
+            if (filter.test(e)) {
+                if (count == index) {
+                    return position;
+                }
+                count++;
+            }
+            position++;
+        }
+        if (allowEnd && index == count) {
+            return position;
+        }
+        throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + count);
+    }
+
+    /// The elements of the underlying list that satisfy the filter, with their positions, from one walk.
+    private Visible<E> visible() {
+        final List<Integer> positions = new ArrayList<>();
+        final List<E> elements = new ArrayList<>();
+        int position = 0;
+        for (final E e : list) {
+            if (filter.test(e)) {
+                positions.add(position);
+                elements.add(e);
+            }
+            position++;
+        }
+        return new Visible<>(positions, elements);
+    }
+
+    /// Writes the values at the positions in the underlying list, in order: with `set(int, E)` on a list with random
+    /// access (so a list whose iterator cannot `set`, as `CopyOnWriteArrayList`'s cannot, still takes it), and
+    /// through the list iterator's `set` otherwise, so a linked list is walked once.
+    private void writeAt(final List<Integer> positions, final List<E> values) {
+        if (list instanceof RandomAccess) {
+            for (int k = 0; k < positions.size(); k++) {
+                list.set(positions.get(k), values.get(k));
+            }
+            return;
+        }
+        final ListIterator<E> i = list.listIterator();
+        for (int k = 0; k < positions.size(); k++) {
+            final int target = positions.get(k);
+            while (i.nextIndex() <= target) {
+                i.next();
+            }
+            i.set(values.get(k));
+        }
+    }
+
+    /// The elements of the underlying list that satisfy the filter, and their positions in it.
+    ///
+    /// @param positions the positions, ascending.
+    /// @param elements the elements at those positions.
+    /// @param <E> the class of the elements.
+    private record Visible<E>(List<Integer> positions, List<E> elements) { }
 }

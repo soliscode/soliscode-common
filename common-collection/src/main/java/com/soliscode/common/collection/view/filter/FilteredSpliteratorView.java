@@ -17,9 +17,12 @@
 package com.soliscode.common.collection.view.filter;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import org.jspecify.annotations.Nullable;
 
 import com.soliscode.common.core.mutable.MutableBoolean;
 import com.soliscode.common.core.util.Preconditions;
@@ -28,16 +31,18 @@ import com.soliscode.common.core.util.Preconditions;
 /// filter. Any exceptions thrown by the filter will be relayed to the caller of the view method.
 ///
 /// A filtered spliterator will normally be created from a filtered collection view by calling the
-/// [iterator][FilteredCollectionView#spliterator] method.
-/// should be used:
+/// [spliterator][FilteredIterableView#spliterator] method:
 /// ```java
-///     Collection<T> filtered = CollectionOps.filteredCollection(underlying, filter);
+///     Iterable<E> filtered = Views.filteredIterable(underlying, filter);
 ///     Spliterator<E> i = filtered.spliterator();
 /// ```
 /// If an already existing spliterator needs to be filtered, it can be created directly:
 /// ```java
-///     Spliterator<E> filtered = CollectionOps.filteredSpliterator(underlying);
+///     Spliterator<E> filtered = Views.filteredSpliterator(underlying, filter);
 /// ```
+/// It has the underlying spliterator's characteristics but `SIZED` and `SUBSIZED`, since how many elements satisfy
+/// the filter is not known until they are traversed, and its `estimateSize` is the underlying spliterator's, an upper
+/// bound. A split is filtered too (#8).
 ///
 /// @param <E> the class of the elements being iterated over.
 /// @author evanbergstrom
@@ -69,23 +74,25 @@ public class FilteredSpliteratorView<E> implements Spliterator<E> {
     /// @throws NullPointerException if the specified action is null
     @Override
     public boolean tryAdvance(final Consumer<? super E> action) {
+        Objects.requireNonNull(action, "action");
         final MutableBoolean found = MutableBoolean.valueOf(false);
         while (!found.get()) {
-            boolean done = iterator.tryAdvance((e) -> {
+            final boolean advanced = iterator.tryAdvance((e) -> {
                 if (filter.test(e)) {
                     action.accept(e);
                     found.set(true);
                 }
             });
-            if (done) {
+            if (!advanced) {
                 return false;
             }
         }
-        return found.get();
+        return true;
     }
 
     @Override
     public void forEachRemaining(final Consumer<? super E> action) {
+        Objects.requireNonNull(action, "action");
         iterator.forEachRemaining((e) -> {
             if (filter.test(e)) {
                 action.accept(e);
@@ -94,8 +101,9 @@ public class FilteredSpliteratorView<E> implements Spliterator<E> {
     }
 
     @Override
-    public Spliterator<E> trySplit() {
-        return iterator.trySplit();
+    public @Nullable Spliterator<E> trySplit() {
+        final Spliterator<E> split = iterator.trySplit();
+        return split == null ? null : new FilteredSpliteratorView<>(split, filter);
     }
 
     @Override
@@ -105,12 +113,7 @@ public class FilteredSpliteratorView<E> implements Spliterator<E> {
 
     @Override
     public int characteristics() {
-        return iterator.characteristics();
-    }
-
-    @Override
-    public boolean hasCharacteristics(final int characteristics) {
-        return iterator.hasCharacteristics(characteristics);
+        return iterator.characteristics() & ~(Spliterator.SIZED | Spliterator.SUBSIZED);
     }
 
     @Override

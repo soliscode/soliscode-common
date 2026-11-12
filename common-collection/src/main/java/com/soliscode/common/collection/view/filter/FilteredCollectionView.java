@@ -18,14 +18,18 @@ package com.soliscode.common.collection.view.filter;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import com.soliscode.common.collection.array.ArrayOps;
-import com.soliscode.common.core.util.Preconditions;
 
 /// Returns a filtered view of the specified collection. Query operations on the returned collection "read through"
 /// to the specified collection, filtering out any elements that do not satisfy the filter. write operation will write
@@ -101,7 +105,7 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     /// @complexity _linear time_ based upon the number of elements.
     @Override
     public boolean isEmpty() {
-        return collection.isEmpty() || stream().findFirst().isEmpty();
+        return collection.isEmpty() || collection.stream().noneMatch(filter);
     }
 
     /// Returns `true` if the filtered collection contains the specified element. Note that this means that if  the
@@ -160,17 +164,13 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     /// @throws NullPointerException if the specified array is null
     @Override
     public <T> T [] toArray(final T [] a) {
-        var s = size();
-        if (a.length < s) {
-            //noinspection SimplifyStreamApiCallChains
-            return stream().toArray(ArrayOps.generator(a));
-        } else {
-            ArrayOps.fill(a, this);
-            if (a.length > s) {
-                a[s] = null;
-            }
-            return a;
+        final Object[] elements = toArray();
+        final T[] result = a.length >= elements.length ? a : ArrayOps.generator(a).apply(elements.length);
+        System.arraycopy(elements, 0, result, 0, elements.length);
+        if (result.length > elements.length) {
+            result[elements.length] = null;
         }
+        return result;
     }
 
     /// Returns an array containing all the elements in this collection that satisfy the filter, using the provided
@@ -191,8 +191,8 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     }
 
     /// Ensures that this collection contains the specified element. Returns `true` if this collection changed as a
-    /// result of the call.  Returns `false` if the specified element does not satisfy the filter or is this collection
-    /// does not permit duplicates and already contains the element.
+    /// result of the call, and `false` if the underlying collection does not permit duplicates and already contains
+    /// the element. An element that does not satisfy the filter is refused.
     ///
     /// @param e element whose presence in this filtered collection is to be ensured.
     /// @return `true` if this collection changed as a result of the call.
@@ -201,18 +201,15 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     ///         collection
     /// @throws NullPointerException if the specified element is null and the collection or the filter does not permit
     ///         null elements
-    /// @throws IllegalArgumentException if some property of the element prevents it from being added to the underlying
-    ///         collection.
+    /// @throws IllegalArgumentException if the element does not satisfy the filter, or some property of the element
+    ///         prevents it from being added to the underlying collection.
     /// @throws IllegalStateException if the element cannot be added at this time due to insertion restrictions
     /// @see    Collection#add(Object)
     /// @complexity Equal to the complexity of the `add` method of the underlying collection.
     @Override
     public boolean add(final E e) {
-        if (filter.test(e)) {
-            return collection.add(e);
-        } else {
-            throw new IllegalArgumentException();
-        }
+        requireAccepted(e);
+        return collection.add(e);
     }
 
     /// Removes a single instance of the specified element from the filtered collection, if it is present.
@@ -250,11 +247,14 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     /// @see    #contains(Object)
     @Override
     public boolean containsAll(final Collection<?> c) {
+        Objects.requireNonNull(c, "c");
         return c.stream().allMatch(this::contains);
     }
 
-    /// Adds all the elements in the specified collection to this filtered collection. Only elements that satisfy the
-    /// filter will be added to the collection.
+    /// Adds all the elements in the specified collection to this filtered collection. If any of them does not satisfy
+    /// the filter, it throws an [IllegalArgumentException] and adds none of them (#8; before, it added the elements
+    /// that satisfy the filter and dropped the others). The elements are copied first, so the filter is applied once
+    /// to each, and the collection may be this one.
     ///
     /// @param c collection containing elements to be added to this filtered collection
     /// @return `true` if this collection changed as a result of the call
@@ -263,14 +263,13 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     ///         to this collection
     /// @throws NullPointerException if the specified collection contains a null element and this collection or the
     ///         filter does not permit null elements, or if the specified collection is null
-    /// @throws IllegalArgumentException if some property of an element of the specified collection prevents it from
-    /// being added to this collection
+    /// @throws IllegalArgumentException if an element of the specified collection does not satisfy the filter, or some
+    ///         property of one prevents it from being added to this collection
     /// @throws IllegalStateException if not all the elements can be added at this time due to insertion restrictions
     /// @see Collection#addAll(Collection)
     @Override
     public boolean addAll(final Collection<? extends E> c) {
-        Preconditions.notNull(c);
-        return collection.addAll(new FilteredCollectionView<>(c, filter));
+        return collection.addAll(acceptedCopy(c));
     }
 
     /// Removes all of this filtered collection's elements that are also contained in the
@@ -281,7 +280,7 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     /// There is not a good type-safe way to apply the filter to the elements if the specified collection due to the
     /// lack of constraints on the type of element in the collection, so instead of calling `removeAll` on the
     /// underlying collection and providing a filtered version of the specified collection, the implementation will
-    /// iterate over this collection and remove ann object contained in the specified collection.
+    /// iterate over this collection and remove each element contained in the specified collection.
     ///
     /// @param c collection containing elements to be removed from this filtered collection
     /// @return `true` if this filtered collection changed as a result of the call
@@ -293,6 +292,7 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     /// @see Iterator#remove()
     @Override
     public boolean removeAll(final Collection<?> c) {
+        Objects.requireNonNull(c, "c");
         boolean modified = false;
         final Iterator<E> i = iterator();
         while(i.hasNext()) {
@@ -314,6 +314,7 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     /// @throws UnsupportedOperationException if the `removeIf` operation is not supported by the underlying collection.
     @Override
     public boolean removeIf(final Predicate<? super E> otherFilter) {
+        Objects.requireNonNull(otherFilter, "otherFilter");
         return collection.removeIf((E e) -> filter.test(e) && otherFilter.test(e));
     }
 
@@ -328,6 +329,7 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     ///        does not permit null elements or if the specified collection is null
     @Override
     public boolean retainAll(final Collection<?> c) {
+        Objects.requireNonNull(c, "c");
         boolean modified = false;
         final Iterator<E> i = iterator();
         while(i.hasNext()) {
@@ -360,5 +362,57 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
     @Override
     public Stream<E> stream() {
         return collection.stream().filter(filter);
+    }
+
+    /// Returns a spliterator over the elements that satisfy the filter, `SIZED` by [#size()] when it is first used,
+    /// as [Collection#spliterator()]'s default is.
+    ///
+    /// @return a spliterator over the elements that satisfy the filter
+    @Override
+    public Spliterator<E> spliterator() {
+        return Spliterators.spliterator(this, 0);
+    }
+
+    /// Returns the elements that satisfy the filter, as `AbstractCollection.toString` does.
+    ///
+    /// @return the elements that satisfy the filter, enclosed in square brackets and separated by `", "`.
+    @Override
+    @SuppressWarnings("ReferenceEquality") // marks the collection itself as an element, as AbstractCollection does
+    public String toString() {
+        final StringBuilder b = new StringBuilder("[");
+        boolean first = true;
+        for (final E e : this) {
+            if (!first) {
+                b.append(", ");
+            }
+            first = false;
+            b.append(e == this ? "(this Collection)" : String.valueOf(e));
+        }
+        return b.append(']').toString();
+    }
+
+    /// Refuses an element that does not satisfy the filter. A `ClassCastException` the filter throws reaches the
+    /// caller.
+    ///
+    /// @param e the element to check
+    /// @throws IllegalArgumentException if the element does not satisfy the filter
+    final void requireAccepted(final E e) {
+        if (!filter.test(e)) {
+            throw new IllegalArgumentException("element " + e + " does not satisfy the filter");
+        }
+    }
+
+    /// Copies the elements of a collection, refusing the collection if one does not satisfy the filter.
+    ///
+    /// @param c the elements to add
+    /// @return a copy of the elements, each of which satisfies the filter
+    /// @throws NullPointerException if the collection is null
+    /// @throws IllegalArgumentException if an element does not satisfy the filter
+    final List<E> acceptedCopy(final Collection<? extends E> c) {
+        final List<E> elements = new ArrayList<>(Objects.requireNonNull(c, "c"));
+        for (final E e : elements) {
+            requireAccepted(e);
+        }
+        return elements;
     }
 }

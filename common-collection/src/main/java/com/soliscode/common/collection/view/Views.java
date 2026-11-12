@@ -38,6 +38,7 @@ import com.soliscode.common.collection.view.filter.FilteredIterableView;
 import com.soliscode.common.collection.view.filter.FilteredIteratorView;
 import com.soliscode.common.collection.view.filter.FilteredListView;
 import com.soliscode.common.collection.view.filter.FilteredMapView;
+import com.soliscode.common.collection.view.filter.FilteredSequencedCollectionView;
 import com.soliscode.common.collection.view.filter.FilteredSetView;
 import com.soliscode.common.collection.view.filter.FilteredSpliteratorView;
 import com.soliscode.common.collection.view.locked.LockedIterableView;
@@ -379,11 +380,13 @@ public final class Views {
         return new MappedCollectionView<>(collection, mapper, unmapper);
     }
 
-    /// Creates a collection backed by the provided collection that does not accept null values as elements.
+    /// Creates a collection backed by the provided collection that does not accept null values as elements, and
+    /// hides any null the collection holds. `size` and `isEmpty` take linear time, since they skip the nulls.
     ///
     /// @param <E> The element type of the collection
     /// @param c The collection.
     /// @return A collection that does not accept null values.
+    /// @see PreventNullsCollection
     public static <E> Collection<E> preventNullsCollection(final Collection<E> c) {
         return new PreventNullsCollection<>(c);
     }
@@ -497,18 +500,18 @@ public final class Views {
 
     /// Constructs a filtered view of the specified sequenced collection using the provided predicate.
     ///
-    /// @param <E> the element type contained in the set.
+    /// @param <E> the element type contained in the collection.
     /// @param sequenced the sequenced collection that will be filtered
-    /// @param filter the filter that the set elements must satisfy.
-    /// @return a filtered view of the collection.
+    /// @param filter the filter that the collection's elements must satisfy.
+    /// @return a filtered view of the collection, a [FilteredSequencedCollectionView].
     /// @throws NullPointerException if the specified collection or filter is null
-    public static <E> Collection<E> filteredSequencedCollection(
+    public static <E> SequencedCollection<E> filteredSequencedCollection(
             final SequencedCollection<E> sequenced, final Predicate<? super E> filter) {
         // Prevent this method from applying the same filter multiple times.
-        if (sequenced instanceof FilteredListView<E> filtered && filtered.getFilter().equals(filter)) {
+        if (sequenced instanceof FilteredSequencedCollectionView<E> filtered && filtered.getFilter().equals(filter)) {
             return sequenced;
         }
-        return new FilteredCollectionView<>(sequenced, filter);
+        return new FilteredSequencedCollectionView<>(sequenced, filter);
     }
 
 
@@ -602,13 +605,12 @@ public final class Views {
 
     /// Constructs a filtered view of the specified list using the provided predicate.
     ///
-    /// @param <E> the element type contained in the set.
+    /// @param <E> the element type contained in the list.
     /// @param list the list that will be filtered
     /// @param filter the filter that the list elements must satisfy.
-    /// @return a filtered view of the collection.
+    /// @return a filtered view of the list, a [FilteredListView].
     /// @throws NullPointerException if the specified list or filter is null
-    public static <E> Collection<E> filteredList(final List<E> list,
-                                                          final Predicate<? super E> filter) {
+    public static <E> List<E> filteredList(final List<E> list, final Predicate<? super E> filter) {
         if (list instanceof FilteredListView<E> filtered && filtered.getFilter().equals(filter)) {
             return list;
         }
@@ -628,11 +630,14 @@ public final class Views {
         return new MappedListView<>(list, mapper);
     }
 
-    /// Constructs a view of the specified list that refuses `null` elements.
+    /// Constructs a view of the specified list that refuses `null` elements, and hides any null the list holds. Its
+    /// indexes count only the other elements, so `size`, `get`, `set`, `add(int, E)` and `remove(int)` take linear
+    /// time.
     ///
     /// @param <E> the element type of the list.
     /// @param l the list to view.
     /// @return a view of the list that does not permit `null` elements.
+    /// @see PreventNullsList
     public static <E> List<E> preventNullsList(final List<E> l) {
         return new PreventNullsList<>(l);
     }
@@ -800,15 +805,14 @@ public final class Views {
     /// @param <E> the element type contained in the set.
     /// @param set the set that will be filtered
     /// @param filter the filter that the set elements must satisfy.
-    /// @return a filtered view of the set.
+    /// @return a filtered view of the set, a [FilteredSetView].
     /// @throws NullPointerException if the specified set or filter is null
-    public static <E> Collection<E> filteredSet(final Set<E> set,
-                                                         final Predicate<? super E> filter) {
+    public static <E> Set<E> filteredSet(final Set<E> set, final Predicate<? super E> filter) {
         // Prevent this method from applying the same filter multiple times.
         if (set instanceof FilteredSetView<E> filtered && filtered.getFilter().equals(filter)) {
             return set;
         }
-        return new FilteredCollectionView<>(set, filter);
+        return new FilteredSetView<>(set, filter);
     }
 
 

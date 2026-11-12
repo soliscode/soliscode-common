@@ -17,6 +17,8 @@
 package com.soliscode.common.collection.view.filter;
 
 import java.util.SequencedCollection;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Predicate;
 
 /// Returns a filtered view of the specified sequenced collection. Query operations on the returned collection
@@ -73,11 +75,8 @@ public class FilteredSequencedCollectionView<E> extends FilteredCollectionView<E
     /// @throws IllegalArgumentException if the element does not satisfy the filter condition.
     @Override
     public void addFirst(final E e) {
-        if (filter.test(e)) {
-            sequenced.addFirst(e);
-        } else {
-            throw new IllegalArgumentException();
-        }
+        requireAccepted(e);
+        sequenced.addFirst(e);
     }
 
     /// Attempts to add the specified element to the end of this sequenced collection if it satisfies the given filter.
@@ -94,11 +93,17 @@ public class FilteredSequencedCollectionView<E> extends FilteredCollectionView<E
     /// @throws IllegalArgumentException if the element does not satisfy the filter condition.
     @Override
     public void addLast(final E e) {
-        if (filter.test(e)) {
-            sequenced.addLast(e);
-        } else {
-            throw new IllegalArgumentException();
-        }
+        requireAccepted(e);
+        sequenced.addLast(e);
+    }
+
+    /// Returns a spliterator over the elements that satisfy the filter, `ORDERED`, and `SIZED` by [#size()] when it
+    /// is first used.
+    ///
+    /// @return a spliterator over the elements that satisfy the filter
+    @Override
+    public Spliterator<E> spliterator() {
+        return Spliterators.spliterator(this, Spliterator.ORDERED);
     }
 
     /// Returns a view of this collection with its elements in reverse encounter order. The elements in the returned

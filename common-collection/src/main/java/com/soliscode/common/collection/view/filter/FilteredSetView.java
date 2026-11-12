@@ -18,8 +18,13 @@ package com.soliscode.common.collection.view.filter;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Objects;
 import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Predicate;
+
+import org.jspecify.annotations.Nullable;
 
 /// Returns a filtered view of the specified set. Query operations on the returned collection "read through"
 /// to the specified set, filtering out any elements that do not satisfy the filter. write operation will write
@@ -45,6 +50,8 @@ import java.util.function.Predicate;
 /// elements _and_ the filter will need to accept null values. The returned collection will be serializable if the
 /// specified collection and filter are both serializable.
 ///
+/// The view is equal to any set with the same elements, and its hash code is the one [Set#hashCode()] defines (#8).
+///
 /// @param <E> the class of the elements in the set being filtered.
 /// @author evanbergstrom
 /// @since 1.0
@@ -60,5 +67,49 @@ public class FilteredSetView<E> extends FilteredCollectionView<E> implements Set
     /// @throws NullPointerException if the specified set or filter is null
     public FilteredSetView(final Set<E> set, final Predicate<? super E> filter) {
         super(set, filter);
+    }
+
+    /// Returns a spliterator over the elements that satisfy the filter, `DISTINCT`, and `SIZED` by [#size()] when it
+    /// is first used.
+    ///
+    /// @return a spliterator over the elements that satisfy the filter
+    @Override
+    public Spliterator<E> spliterator() {
+        return Spliterators.spliterator(this, Spliterator.DISTINCT);
+    }
+
+    /// Compares the specified object with this set for equality, as [Set#equals(Object)] defines it: `true` if it is
+    /// a set of the same size, all of whose elements this set contains. As `AbstractSet.equals` does, it gives `false`
+    /// where asking whether this set contains an element of the other throws `ClassCastException` or
+    /// `NullPointerException`.
+    ///
+    /// @param o the object to compare with this set.
+    /// @return `true` if the object is equal to this set.
+    @Override
+    public boolean equals(final @Nullable Object o) {
+        if (o == this) {
+            return true;
+        }
+        if (!(o instanceof Set<?> other) || other.size() != size()) {
+            return false;
+        }
+        try {
+            return containsAll(other);
+        } catch (final ClassCastException | NullPointerException ignored) {
+            return false;
+        }
+    }
+
+    /// Returns the hash code of this set, as [Set#hashCode()] defines it: the sum of its elements' hash codes, `null`
+    /// counting as 0.
+    ///
+    /// @return the hash code of this set.
+    @Override
+    public int hashCode() {
+        int hash = 0;
+        for (final E e : this) {
+            hash += Objects.hashCode(e);
+        }
+        return hash;
     }
 }

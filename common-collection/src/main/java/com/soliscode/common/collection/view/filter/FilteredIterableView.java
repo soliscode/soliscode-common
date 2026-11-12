@@ -89,6 +89,7 @@ public class FilteredIterableView<E> implements Iterable<E>, Serializable {
     /// @see Iterable#forEach
     @Override
     public void forEach(final Consumer<? super E> action) {
+        Objects.requireNonNull(action, "action");
         iterable.forEach(e -> {
             if (filter.test(e)) {
                 action.accept(e);

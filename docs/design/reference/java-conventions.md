@@ -61,7 +61,7 @@ Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annota
 - Built (#1; from soliscode/soliscode-quant#5): JSpecify (`org.jspecify:jspecify` 1.0.1, at compile scope in both modules, so that users' tools see the annotations). Every main package is `@NullMarked`, so everything is non-null unless it is `@Nullable` (`org.jspecify.annotations.Nullable`). There is no `@NonNull`: non-null is the default.
 - JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Map.@Nullable Entry<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode does not check `@Nullable` on a type argument.
 - Built (#1): NullAway checks main sources at ERROR, with `AnnotatedPackages=com.soliscode,org.soliscode` (the parent's); test sources are not checked ([build-and-test.md](build-and-test.md), "Gates").
-- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (147 calls in main code, 2026-11-12, #8). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
+- Arguments that must not be null are checked with `Objects.requireNonNull` at the start (149 calls in main code, 2026-11-13, #9). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
 - A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.valueAsOf`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
 - Type parameters stand for non-null types: no `E extends @Nullable Object`.
 
@@ -91,7 +91,7 @@ Main code also has 5 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (2 in main code, 2026-11-12, #8); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 163 of the 193 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 88 of the 111 main files and 75 of the 82 test files (2026-11-12, #8). Put it on new files.
+- 166 of the 195 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 89 of the 111 main files and 77 of the 84 test files (2026-11-12, #9). Put it on new files.
 
 ## Imports
 

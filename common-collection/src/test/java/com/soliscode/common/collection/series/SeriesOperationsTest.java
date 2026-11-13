@@ -16,6 +16,8 @@
 
 package com.soliscode.common.collection.series;
 
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
@@ -463,5 +465,27 @@ public class SeriesOperationsTest {
         s.setValueAt(1, "c");
         assertThat(it.next()).isEqualTo(2);
         assertThat(s).containsExactly(Map.entry(1, "a"), Map.entry(2, "c"));
+    }
+
+    @Test
+    @DisplayName("a LocalDate series' subMap(from, from.plus(period)) is the period's sub-series, as"
+            + " DateSeries.subSeries was to be (#9)")
+    void dateSubSeriesByPeriod() {
+        final ParallelArraySeries<LocalDate, String> s = new ParallelArraySeries<>();
+        final LocalDate from = LocalDate.of(2026, 3, 1);
+        final List<LocalDate> dates = List.of(LocalDate.of(2026, 2, 28), from, LocalDate.of(2026, 3, 15),
+                LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 2));
+        for (final LocalDate d : dates) {
+            s.put(d, d.toString());
+        }
+        final Series<LocalDate, String> march = s.subMap(from, from.plus(Period.ofMonths(1)));
+        assertThat(march.navigableKeySet()).containsExactly(from, LocalDate.of(2026, 3, 15),
+                LocalDate.of(2026, 3, 31));
+        assertThat(march.valueAt(0)).isEqualTo("2026-03-01");
+        march.put(LocalDate.of(2026, 3, 20), "added");
+        assertThat(s.get(LocalDate.of(2026, 3, 20))).isEqualTo("added");
+        assertThatThrownBy(() -> march.put(LocalDate.of(2026, 4, 1), "x"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("key out of range");
+        assertThat(s.get(LocalDate.of(2026, 4, 1))).isEqualTo("2026-04-01");
     }
 }

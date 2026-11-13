@@ -17,7 +17,9 @@
 package com.soliscode.common.collection.array;
 
 import java.lang.reflect.Array;
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.Objects;
 import java.util.function.IntFunction;
 
 /// Utility class for arrays. This contains methods not available in {@link java.util.Arrays}
@@ -56,22 +58,33 @@ public final class ArrayOps {
     /// @param <T> the component type of the array
     /// @param array the array to fill
     /// @param value the value to assign
+    /// @throws NullPointerException if `array` is null
     public static <T> void fill(final T[] array, final T value) {
+        Objects.requireNonNull(array, "array");
         fill(array, 0, array.length, value);
     }
 
-    /// Assigns the value to the elements of the array before index `end`.
+    /// Assigns the value to the elements of the array from index `start` to before index `end`, and to no other.
+    ///
+    /// It refuses a range that is not one of the array before assigning anything. Where
+    /// [java.util.Arrays#fill(Object\[\], int, int, Object)] throws `IllegalArgumentException` for `start > end`, this
+    /// throws `IndexOutOfBoundsException`, as [java.util.List#subList(int, int)] and
+    /// [Objects#checkFromToIndex(int, int, int)] do.
     ///
     /// @param <T> the component type of the array
     /// @param array the array to fill
-    /// @param start the index of the first element to fill (inclusive); the current implementation does not use it
-    ///        and fills from index 0
-    /// @param end the index of the last element to fill (exclusive)
+    /// @param start the index of the first element to fill (inclusive)
+    /// @param end the index after the last element to fill (exclusive); `start == end` fills nothing
     /// @param value the value to assign
+    /// @throws NullPointerException if `array` is null
+    /// @throws IndexOutOfBoundsException if `start` is negative, `start` is greater than `end`, or `end` is greater
+    ///         than the array's length; the message names them (`start: -1, end: 3, length: 5`)
     public static <T> void fill(final T[] array, final int start, final int end, final T value) {
-        for (int i=0; i < end; i++) {
-            array[i] = value;
+        Objects.requireNonNull(array, "array");
+        if (start < 0 || start > end || end > array.length) {
+            throw new IndexOutOfBoundsException("start: " + start + ", end: " + end + ", length: " + array.length);
         }
+        Arrays.fill(array, start, end, value);
     }
 
     /// Assigns the elements returned by the iterator to the array, in order, from index 0.

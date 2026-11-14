@@ -19,6 +19,7 @@ package com.soliscode.common.collection;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.junit.jupiter.api.DisplayName;
@@ -62,6 +63,40 @@ public class EqualsHashCodeTest {
 
         assertThat(a).isEqualTo(b);
         assertThat(a.hashCode()).isEqualTo(b.hashCode()).isEqualTo(List.of(1, 2, 3).hashCode());
+    }
+
+    @Test
+    @DisplayName("a SortedArrayList equals an ArrayList with the same elements, both ways, and has its hash code")
+    public void sortedArrayListEqualsAnArrayListWithTheSameElements() {
+        final SortedArrayList<Integer> sorted = new SortedArrayList<>(List.of(3, 1, 2));
+        final List<Integer> array = new ArrayList<>(List.of(1, 2, 3));
+
+        assertThat(sorted.equals(array)).isTrue();
+        assertThat(array.equals(sorted)).isTrue();
+        assertThat(sorted.hashCode()).isEqualTo(array.hashCode());
+    }
+
+    @Test
+    @DisplayName("a SortedArrayList does not equal a list with other elements or another order, either way")
+    public void sortedArrayListDoesNotEqualADifferentList() {
+        final SortedArrayList<Integer> sorted = new SortedArrayList<>(List.of(1, 2, 3));
+
+        for (final List<Integer> other : List.of(List.of(3, 2, 1), List.of(1, 2), List.of(1, 2, 3, 4))) {
+            assertThat(sorted.equals(other)).as("%s", other).isFalse();
+            assertThat(other.equals(sorted)).as("%s", other).isFalse();
+        }
+        assertThat(sorted.equals(Set.of(1, 2, 3))).isFalse();
+    }
+
+    @Test
+    @DisplayName("a sub-list of a SortedArrayList equals an ArrayList with its elements, both ways")
+    public void sortedArrayListSubListEqualsAnArrayList() {
+        final List<Integer> sub = new SortedArrayList<>(List.of(1, 2, 3, 4)).subList(1, 3);
+        final List<Integer> array = new ArrayList<>(List.of(2, 3));
+
+        assertThat(sub.equals(array)).isTrue();
+        assertThat(array.equals(sub)).isTrue();
+        assertThat(sub.hashCode()).isEqualTo(array.hashCode());
     }
 
     @Test

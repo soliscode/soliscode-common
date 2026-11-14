@@ -128,26 +128,6 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
         this.elements.sort(comparator);
     }
 
-    // Methods for Object Interface
-
-    /// {@inheritDoc}
-    @Override
-    public boolean equals(final Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof SortedArrayList)) {
-            return false;
-        }
-        return super.equals(obj);
-    }
-
-    /// {@inheritDoc}
-    @Override
-    public int hashCode() {
-        return super.hashCode();
-    }
-
     // Methods for Collection Interface
 
     /// {@inheritDoc}

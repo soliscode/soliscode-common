@@ -76,10 +76,13 @@ public interface TypedMap<K> {
     /// @return the value the key was mapped to, or `null` if there was none
     <V> @Nullable V remove(TypedKey<K, V> key);
 
-    /// Copies all the mappings from the specified map to this map.
+    /// Copies all the mappings from the specified map to this map, one at a time, as [#put] would. A key this map
+    /// cannot hold is refused, and the mappings copied before it stay, as with [Map#putAll].
     ///
     /// @param other the map whose mappings are to be stored in this map
-    void putAll(TypedHashMap<K> other);
+    /// @throws IllegalArgumentException if this map is a view of a range of keys, and a key is outside it
+    /// @throws ClassCastException if a key cannot be compared with this map's keys
+    void putAll(TypedMap<K> other);
 
     /// Removes all the mappings from this map.
     void clear();
@@ -105,6 +108,22 @@ public interface TypedMap<K> {
     /// @param valueClass the class the values must be instances of
     /// @return a set view of the mappings whose values are instances of `valueClass`
     <V> Set<Map.Entry<TypedKey<K, ?>, V>> entrySet(Class<V> valueClass);
+
+    /// Compares the specified object with this map for equality. Returns `true` if the object is also a typed map
+    /// and the two maps hold the same mappings, that is, if their [#entrySet()]s are equal, as [Map#equals] says.
+    /// Typed maps of different classes, a [TypedHashMap] and a [TypedTreeMap] for example, may be equal.
+    ///
+    /// @param o the object to be compared for equality with this map
+    /// @return `true` if the object is equal to this map
+    @Override
+    boolean equals(@Nullable Object o);
+
+    /// Returns the hash code of this map: the sum of the hash codes of the entries in its [#entrySet()], as
+    /// [Map#hashCode] says, so equal typed maps have equal hash codes.
+    ///
+    /// @return the hash code of this map
+    @Override
+    int hashCode();
 
     /// Returns the value to which the specified key is mapped, or `defaultValue` if this map contains no mapping
     /// for the key.

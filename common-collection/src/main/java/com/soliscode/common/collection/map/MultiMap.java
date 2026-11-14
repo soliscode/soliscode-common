@@ -3,7 +3,7 @@ package com.soliscode.common.collection.map;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 
@@ -137,24 +137,29 @@ public interface MultiMap<K, V> {
         @Override
         int hashCode();
 
-        /// Returns a comparator of [Map.Entry] that compares by key in natural order.
+        /// Returns a comparator of `MultiMap.Entry` that compares by key in natural order. The comparator is
+        /// serializable.
         ///
         /// @param <K> the type of the keys, which are [Comparable]
         /// @param <V> the type of the values
         /// @return a comparator that compares entries by key
-        static <K extends Comparable<? super K>, V> Comparator<Map.Entry<K, V>> comparingByKey() {
-            return (Comparator<Map.Entry<K, V>> & Serializable)
+        static <K extends Comparable<? super K>, V> Comparator<MultiMap.Entry<K, V>> comparingByKey() {
+            return (Comparator<MultiMap.Entry<K, V>> & Serializable)
                     (c1, c2) -> c1.getKey().compareTo(c2.getKey());
         }
 
-        /// Returns a comparator of [Map.Entry] that compares by value in natural order.
+        /// Returns a comparator of `MultiMap.Entry` that compares by key with the specified comparator. The
+        /// comparator is serializable if `cmp` is.
         ///
         /// @param <K> the type of the keys
-        /// @param <V> the type of the values, which are [Comparable]
-        /// @return a comparator that compares entries by value
-        static <K, V extends Comparable<? super V>> Comparator<Map.Entry<K, V>> comparingByValue() {
-            return (Comparator<Map.Entry<K, V>> & Serializable)
-                    (c1, c2) -> c1.getValue().compareTo(c2.getValue());
+        /// @param <V> the type of the values
+        /// @param cmp the comparator for the keys
+        /// @return a comparator that compares entries by key with `cmp`
+        /// @throws NullPointerException if `cmp` is `null`
+        static <K, V> Comparator<MultiMap.Entry<K, V>> comparingByKey(final Comparator<? super K> cmp) {
+            Objects.requireNonNull(cmp, "cmp");
+            return (Comparator<MultiMap.Entry<K, V>> & Serializable)
+                    (c1, c2) -> cmp.compare(c1.getKey(), c2.getKey());
         }
     }
 

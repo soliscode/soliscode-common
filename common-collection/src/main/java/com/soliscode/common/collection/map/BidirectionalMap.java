@@ -46,12 +46,14 @@ public interface BidirectionalMap<K,V> extends Map<K,V> {
     /// @return `true` if the key was replaced
     boolean replaceKey(V value, K oldKey, K newKey);
 
-    /// If the specified value has no key, computes one with the mapping function and enters the mapping.
+    /// If the specified value has no key, computes one from the value with the mapping function and enters the
+    /// mapping. If the function returns `null`, no mapping is entered, as with [Map#computeIfAbsent].
     ///
     /// @param value           the value whose key is to be computed
-    /// @param mappingFunction the function that computes the key
+    /// @param mappingFunction the function that computes the key from the value
     /// @return the current (existing or computed) key for the value, or `null` if there is none
-    @Nullable K computeKeyIfAbsent(V value, Function<? super K, ? extends V> mappingFunction);
+    /// @throws NullPointerException if `mappingFunction` is `null`
+    @Nullable K computeKeyIfAbsent(V value, Function<? super V, ? extends K> mappingFunction);
 
     /// If the specified value has a key, computes a new key from the value and its current key.
     ///

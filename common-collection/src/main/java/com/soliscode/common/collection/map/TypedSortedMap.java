@@ -23,9 +23,10 @@ import java.util.Comparator;
 /// @param <K> the type of the keys wrapped by the typed keys
 public interface TypedSortedMap<K> extends TypedSequencedMap<K> {
 
-    /// Returns the comparator that orders the keys in this map, or `null` if it uses their natural ordering.
+    /// Returns the comparator that orders the typed keys in this map. A [TypedTreeMap] made without a comparator
+    /// has one too, which orders the keys in their natural order.
     ///
-    /// @return the comparator for the keys, or `null` for natural ordering
+    /// @return the comparator for the typed keys
     Comparator<? super TypedKey<K,?>> comparator();
 
     /// Returns a view of the portion of this map whose keys range from `fromKey`, inclusive, to `toKey`, exclusive.

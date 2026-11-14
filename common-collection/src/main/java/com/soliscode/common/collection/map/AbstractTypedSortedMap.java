@@ -61,7 +61,7 @@ public abstract class AbstractTypedSortedMap<K> extends AbstractTypedSequencedMa
 
     @Override
     public TypedSortedMap<K> tailMap(final TypedKey<K, ?> fromKey) {
-        return new TypedSortedMapView<>(internalMap().headMap(fromKey));
+        return new TypedSortedMapView<>(internalMap().tailMap(fromKey));
     }
 
     private static class TypedSortedMapView<K> extends AbstractTypedSortedMap<K> {

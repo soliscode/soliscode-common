@@ -192,8 +192,7 @@ public interface TypedNavigableMap<K> extends TypedSortedMap<K> {
      * @return a view of the portion of this map whose keys range from
      *         {@code fromKey} to {@code toKey}
      * @throws ClassCastException if {@code fromKey} and {@code toKey}
-     *         cannot be compared to one another using this map's comparator
-     *         (or, if the map has no comparator, using natural ordering).
+     *         cannot be compared to one another using this map's comparator.
      *         Implementations may, but are not required to, throw this
      *         exception if {@code fromKey} or {@code toKey}
      *         cannot be compared to keys currently in the map.
@@ -223,8 +222,7 @@ public interface TypedNavigableMap<K> extends TypedSortedMap<K> {
      * @return a view of the portion of this map whose keys are less than
      *         (or equal to, if {@code inclusive} is true) {@code toKey}
      * @throws ClassCastException if {@code toKey} is not compatible
-     *         with this map's comparator (or, if the map has no comparator,
-     *         if {@code toKey} does not implement {@link Comparable}).
+     *         with this map's comparator.
      *         Implementations may, but are not required to, throw this
      *         exception if {@code toKey} cannot be compared to keys
      *         currently in the map.
@@ -252,8 +250,7 @@ public interface TypedNavigableMap<K> extends TypedSortedMap<K> {
      * @return a view of the portion of this map whose keys are greater than
      *         (or equal to, if {@code inclusive} is true) {@code fromKey}
      * @throws ClassCastException if {@code fromKey} is not compatible
-     *         with this map's comparator (or, if the map has no comparator,
-     *         if {@code fromKey} does not implement {@link Comparable}).
+     *         with this map's comparator.
      *         Implementations may, but are not required to, throw this
      *         exception if {@code fromKey} cannot be compared to keys
      *         currently in the map.

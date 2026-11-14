@@ -104,7 +104,7 @@ public abstract class AbstractTypedNavigableMap<K> extends AbstractTypedSortedMa
 
     @Override
     public TypedNavigableMap<K> tailMap(final TypedKey<K, ?> fromKey, final boolean inclusive) {
-        return new TypedNavigableMapView<>(internalMap().headMap(fromKey, inclusive));
+        return new TypedNavigableMapView<>(internalMap().tailMap(fromKey, inclusive));
     }
 
     private static class TypedNavigableMapView<K> extends AbstractTypedNavigableMap<K> {
@@ -133,7 +133,7 @@ public abstract class AbstractTypedNavigableMap<K> extends AbstractTypedSortedMa
 
         @Override
         public TypedNavigableMap<K> tailMap(final TypedKey<K, ?> fromKey, final boolean inclusive) {
-            return new TypedNavigableMapView<>(map.headMap(fromKey, inclusive));
+            return new TypedNavigableMapView<>(map.tailMap(fromKey, inclusive));
         }
 
     }

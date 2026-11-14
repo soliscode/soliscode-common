@@ -123,8 +123,10 @@ public abstract class AbstractTypedMap<K> implements TypedMap<K> {
     ///
     /// @param other mappings to be stored in this map.
     @Override
-    public void putAll(final TypedHashMap<K> other) {
-        internalMap().putAll(other.internalMap());
+    public void putAll(final TypedMap<K> other) {
+        for (final Map.Entry<TypedKey<K, ?>, Object> entry : other.entrySet()) {
+            internalMap().put(entry.getKey(), entry.getValue());
+        }
     }
 
     /// Removes all the mappings from this map. The map will be empty after this call returns.
@@ -181,16 +183,16 @@ public abstract class AbstractTypedMap<K> implements TypedMap<K> {
     }
 
     /// Compares the specified object with this map for equality.  Returns `true` if the given object is also a
-    /// map and the two maps represent the same mappings.
+    /// typed map and the two maps represent the same mappings, that is, if their entry sets are equal.
     ///
     /// @param obj object to be compared for equality with this map
     /// @return `true` if the specified object is equal to this map
     @Override
-    public boolean equals(final Object obj) {
+    public boolean equals(final @Nullable Object obj) {
         if (this == obj) {
             return true;
-        } else if (obj instanceof TypedHashMap<?> otherMap) {
-            return internalMap().equals(otherMap.internalMap());
+        } else if (obj instanceof TypedMap<?> otherMap) {
+            return entrySet().equals(otherMap.entrySet());
         } else {
             return false;
         }

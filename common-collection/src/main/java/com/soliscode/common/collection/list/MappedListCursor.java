@@ -19,6 +19,7 @@ package com.soliscode.common.collection.list;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 import com.soliscode.common.collection.Compare;
@@ -26,7 +27,7 @@ import com.soliscode.common.core.util.Preconditions;
 
 /// Finds sublist based upon value ranges in an ordered list. This class is optimized for finding sequential sub-ranges
 /// while walking a list. It will begin the search for the sub-range starting in the location of the most recently
-/// returned sub-0range. Walking the entire list by sub-ranges will be performed in linear time. It is used where the
+/// returned sub-range. Walking the entire list by sub-ranges will be performed in linear time. It is used where the
 /// ordering of the elements is based upon a subset the fields in the element (often one field) and the sublist
 /// ranges are defined based upon that field subset.
 ///
@@ -54,7 +55,7 @@ public class MappedListCursor<E, T> {
 
     /// Creates a list cursor on a list with a starting index.
     /// @param listArg       The underlying list.
-    /// @param startIndex The starting index for the searches.
+    /// @param startIndex The starting index for the searches, clamped to the list (`0` to `size()`).
     /// @param mapperArg     the mapping function to use.
     /// @param compareArg The comparator that defines the order of the mapped values.
     public MappedListCursor(final List<E> listArg, final int startIndex, final Function<E, T> mapperArg,
@@ -123,51 +124,42 @@ public class MappedListCursor<E, T> {
     }
 
      /// Gets a sublist from the underlying list based upon the start and end values. The elements will be mapped
-     /// to the value type using the provided mapping function. This function assumes the elements are in order using
-     /// the natural ordering of the mapped value. It will begin the search using the previous value as the starting
-     /// point, so it will work best when called successively on adjacent ranges.
-     /// If it is called on the same values consecutively it will return the same sublist without performing
-     /// the search. In this case the cost of the function will be two element comparisons, to establish that
-     /// it is the same range.
+     /// to the value type using the provided mapping function. This function assumes the elements are in the order of
+     /// the cursor's comparator over the mapped value. It will begin the search for each end where that end of the
+     /// previous sublist was, so it will work best when called successively on adjacent ranges: a move of `d`
+     /// elements costs at most `d + 2` mappings and comparisons for that end.
+     /// If it is called on the same values consecutively it will return the same sublist, at a cost of at most two
+     /// mappings and comparisons per end, to establish that it is the same range.
      ///
      /// @param fromMappedValue The minimum value for the first element (inclusive).
      /// @param toMappedValue The maximum value for the last element (exclusive).
      /// @return The sublist of elements between the from and to values.
+     /// @throws NullPointerException if `fromMappedValue` or `toMappedValue` is `null`
      public List<E> subList(final T fromMappedValue, final T toMappedValue) {
-        int newFromIndex = findIndex(fromIndex, fromMappedValue, true);
-        int newToIndex = findIndex(toIndex, toMappedValue, false);
+        Objects.requireNonNull(fromMappedValue, "fromMappedValue");
+        Objects.requireNonNull(toMappedValue, "toMappedValue");
+        final int newFromIndex = findIndex(fromIndex, fromMappedValue);
+        final int newToIndex = findIndex(toIndex, toMappedValue);
 
         if (fromIndex != newFromIndex || toIndex != newToIndex) {
+            subList = list.subList(newFromIndex, newToIndex);
             fromIndex = newFromIndex;
             toIndex = newToIndex;
-            subList = list.subList(fromIndex, toIndex);
         }
         return subList;
     }
 
-    private int findIndex(final int oldIndex, final T newValue, final boolean isFrom) {
-        final int startIndex = Math.min(Math.max(oldIndex, list.size() - 1), 0);
-        final int comp = compare.compare(newValue, mapper.apply(list.get(startIndex)));
-        if (comp == 0) {  // new == old
-            return isFrom ? startIndex : oldIndex;
+    /// Finds the first index whose element's mapped value is not before `value`, or `size()` if there is none,
+    /// starting at `oldIndex` (clamped to the list) and walking back or forward from there.
+    private int findIndex(final int oldIndex, final T value) {
+        final int size = list.size();
+        int index = Math.clamp(oldIndex, 0, size);
+        while (index > 0 && compare.compare(mapper.apply(list.get(index - 1)), value) >= 0) {
+            index--;
         }
-
-        int newIndex = startIndex;
-        if (comp < 0) { // new < old
-            while (newIndex > 0) {
-                if (compare.compare(mapper.apply(list.get(newIndex)), newValue) <= 0) {
-                    return newIndex;
-                }
-                newIndex--;
-            }
-        } else { // new > old
-            while (newIndex < list.size()) {
-                if (compare.compare(mapper.apply(list.get(newIndex)), newValue) >= 0) {
-                    return newIndex;
-                }
-                newIndex++;
-            }
+        while (index < size && compare.compare(mapper.apply(list.get(index)), value) < 0) {
+            index++;
         }
-        return newIndex;
+        return index;
     }
 }

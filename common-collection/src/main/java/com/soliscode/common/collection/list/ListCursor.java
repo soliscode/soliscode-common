@@ -18,6 +18,7 @@ package com.soliscode.common.collection.list;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import com.soliscode.common.core.util.Preconditions;
 
@@ -44,7 +45,7 @@ public class ListCursor<E extends Comparable<E>> {
 
     /// Creates a list cursor on a list with a starting index.
     /// @param listArg       The underlying list.
-    /// @param startIndex The starting index for the searches.
+    /// @param startIndex The starting index for the searches, clamped to the list (`0` to `size()`).
     public ListCursor(final List<E> listArg, final int startIndex) {
         Preconditions.notNull(listArg);
         this.list = listArg;
@@ -68,58 +69,49 @@ public class ListCursor<E extends Comparable<E>> {
     ///
     /// @param <E>   the type of elements in this list
     /// @param list  the underlying list.
-    /// @return      an instance of `ListCursor` with searches starting at the first index.
+    /// @return      an instance of `ListCursor` with searches starting at the last index.
     public static <E extends Comparable<E>> ListCursor<E> fromEnd(final List<E> list) {
         return new ListCursor<>(list, list.size() - 1);
     }
 
 
     /// Gets a sublist from the underlying list based upon the start and end values. This function assumes the
-    /// elements are in order using their natural ordering. It will begin the search using the previous value
-    /// as the starting point, so it will work best when called successively on adjacent ranges.
+    /// elements are in order using their natural ordering. It will begin the search for each end where that end of
+    /// the previous sublist was, so it will work best when called successively on adjacent ranges: a move of `d`
+    /// elements costs at most `d + 2` comparisons for that end.
     ///
-    /// If it is called on the same values consecutively it will return the same sublist without performing
-    /// the search. In this case the cost of the function will be two element comparisons, to establish that
-    /// it is the same range.
+    /// If it is called on the same values consecutively it will return the same sublist, at a cost of at most two
+    /// element comparisons per end, to establish that it is the same range.
     ///
     /// @param fromElement The minimum value for the first element (inclusive).
     /// @param toElement The maximum value for the last element (exclusive).
     /// @return The sublist of elements between the from and to values.
+    /// @throws NullPointerException if `fromElement` or `toElement` is `null`
     public List<E> subList(final E fromElement, final E toElement) {
-        int newFromIndex = findIndex(fromIndex, fromElement, true);
-        int newToIndex = findIndex(toIndex, toElement, false);
+        Objects.requireNonNull(fromElement, "fromElement");
+        Objects.requireNonNull(toElement, "toElement");
+        final int newFromIndex = findIndex(fromIndex, fromElement);
+        final int newToIndex = findIndex(toIndex, toElement);
 
         if (fromIndex != newFromIndex || toIndex != newToIndex) {
+            subList = list.subList(newFromIndex, newToIndex);
             fromIndex = newFromIndex;
             toIndex = newToIndex;
-            subList = list.subList(fromIndex, toIndex);
         }
         return subList;
     }
 
-    private int findIndex(final int oldIndex, final E newElement, final boolean isFrom) {
-        final int startIndex = Math.min(Math.max(oldIndex, list.size() - 1), 0);
-        final int comp = newElement.compareTo(list.get(startIndex));
-        if (comp == 0) {  // new == old
-            return isFrom ? startIndex : oldIndex;
+    /// Finds the first index whose element is not before `element`, or `size()` if there is none, starting at
+    /// `oldIndex` (clamped to the list) and walking back or forward from there.
+    private int findIndex(final int oldIndex, final E element) {
+        final int size = list.size();
+        int index = Math.clamp(oldIndex, 0, size);
+        while (index > 0 && list.get(index - 1).compareTo(element) >= 0) {
+            index--;
         }
-
-        int newIndex = startIndex;
-        if (comp < 0) { // new < old
-            while (newIndex > 0) {
-                if (list.get(newIndex).compareTo(newElement) <= 0) {
-                    return newIndex;
-                }
-                newIndex--;
-            }
-        } else { // new > old
-            while (newIndex < list.size()) {
-                if (list.get(newIndex).compareTo(newElement) >= 0) {
-                    return newIndex;
-                }
-                newIndex++;
-            }
+        while (index < size && list.get(index).compareTo(element) < 0) {
+            index++;
         }
-        return newIndex;
+        return index;
     }
 }

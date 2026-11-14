@@ -32,6 +32,13 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+## 0.1.3 — 2026-11-14
+
+Commit `5b01447`. Full verify: Tests run: 5547, Failures: 0, Errors: 0.
+
+Install coordinates: `com.soliscode:<module>:0.1.3`, for `common-core` and `common-collection`.
+
+### Changes
 - **Built on `com.soliscode:soliscode-parent:0.1.8`, was 0.1.3, and tested with `com.soliscode:soliscode-test:0.1.3`, was 0.1.2 (T-0032).** The parent's gate guard now refuses a gate plugin's version, dependencies or deciding settings set in this project's POMs, a property that narrows a gate, and a setting the parent fixes given twice in a gate's execution. soliscode-test 0.1.3's new contract tests (`addAll` with present elements, `forEachRemaining` relaying its action's exception, the concurrent series' weakly consistent iterators) pass on every collection that runs its contracts. The libraries' API and dependencies do not change.
 - **Breaking: `SegmentedArray` works, at the length asked for, and `get` and `set` are `@Nullable` (T-0009).** The user's decision, a break of 0.1.1's and 0.1.2's API. Its segments were never allocated, so `get` and `set` threw `NullPointerException` on any index, and `length()` was 64 times the segment length whatever was asked for. Now `length()` is the `lengthArg` it was made with; a segment is allocated on the first write of a non-null element in it, the last only as long as the elements left; an element never set reads `null`, and setting `null` clears one. So `get` returns `@Nullable E`, and `set` takes and returns `@Nullable E` (they said `E`): a caller NullAway checks must handle the `null`. The constructor refuses a `segmentLengthArg` below 1 and a negative `lengthArg` with `IllegalArgumentException` naming them, and `get` and `set` refuse an index outside `[0, length())` with `IndexOutOfBoundsException("index: -1, length: 5")`.
 - **Breaking: `ArrayOps.fill(array, start, end, value)` fills only `[start, end)`, and refuses a range that is not one of the array (T-0009).** It ignored `start` and filled `[0, end)`. It now throws `IndexOutOfBoundsException` (`start: -1, end: 3, length: 5`) where `start` is negative, `start > end` or `end` is past the length, before assigning anything; before, a negative `start` or `start > end` filled from 0 without complaint. Both `fill(array, value)` and it refuse a `null` array with `NullPointerException("array")`.

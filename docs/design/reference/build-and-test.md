@@ -8,7 +8,7 @@ The gates, their switches and the flags never to use are soliscode-parent's, and
 
 - Maven 3.9 or later.
 - Built (#1): JDK 25 on the `PATH`, with no toolchains entry. No preview feature is used. The enforcer refuses an older JDK or Maven.
-- In `~/.m2`: `com.soliscode:soliscode-parent:0.1.3` with `soliscode-build-tools:0.1.3`, and `com.soliscode:soliscode-test:0.1.2`. None is on Maven Central; a release of each, made in its own clone, installs it. The root POM names the parent with an empty `<relativePath/>`, so Maven never looks for it in a sibling directory.
+- In `~/.m2`: `com.soliscode:soliscode-parent:0.1.8` with `soliscode-build-tools:0.1.8`, and `com.soliscode:soliscode-test:0.1.3` (parent and build-tools 0.1.3, soliscode-test 0.1.2, until #32). None is on Maven Central; a release of each, made in its own clone, installs it. The root POM names the parent with an empty `<relativePath/>`, so Maven never looks for it in a sibling directory.
 - Never print or change `~/.m2/settings.xml`. It holds credentials, and Maven reads it without being told to.
 
 ## Commands
@@ -31,7 +31,7 @@ The full verify takes about 120 seconds (2026-11-10, after #22): about 14 for `c
 
 ## Gates
 
-Every gate is inherited from soliscode-parent 0.1.3. This project configures none of them itself, and each passes in both modules with no finding (#1).
+Every gate is inherited from soliscode-parent 0.1.8 (0.1.3 until #32). This project configures none of them itself, and each passes in both modules with no finding (#1, and on 0.1.8 #32). Since 0.1.4 the parent's gate guard (enforcer executions at `validate`) fails the build if a child sets a gate plugin's version, dependencies or deciding settings, a property that narrows a gate, Surefire's `forkCount` 0 or an `argLine` without `@{argLine}`, or (since 0.1.6) a setting the parent fixes given twice in a gate's execution; this project's POMs set none of them. Since 0.1.5 the Javadoc gate leaves out `jmh_generated` packages, and since 0.1.6 the coverage gate leaves out `generated`, `artiogen` and `jmh_generated` packages; this project has none.
 
 | Gate | Phase | State here |
 |------|-------|------------|
@@ -48,7 +48,7 @@ A change is done only with zero findings from every gate. The flags never to use
 ## What this project adds
 
 Built (#1). The seven things the parent's "What a child adds" asks for, and what a multi-module child adds:
-1. The parent, `com.soliscode:soliscode-parent:0.1.3`, with `<relativePath/>`, in the root POM; each module's parent is the root, `com.soliscode:soliscode-common`.
+1. The parent, `com.soliscode:soliscode-parent:0.1.8` (0.1.3 until #32), with `<relativePath/>`, in the root POM; each module's parent is the root, `com.soliscode:soliscode-common`.
 2. `revision` `0.1-SNAPSHOT` in the root `pom.xml`; the root's and the modules' version is `${revision}`.
 3. `.mvn/jvm.config`, exactly the parent's ten `--add-exports` and `--add-opens` lines for ErrorProne.
 4. An empty `.errorprone` file in each module: `common-core/.errorprone` and `common-collection/.errorprone`. The root has none, since it has no sources.

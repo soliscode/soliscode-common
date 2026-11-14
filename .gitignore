@@ -42,3 +42,7 @@ Thumbs.db
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 .mcp.json
+
+# Codex: local agent and skill copies, not part of the project
+.agents/
+.codex/

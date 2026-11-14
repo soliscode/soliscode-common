@@ -4,7 +4,7 @@ The modules, the packages, what each holds, what each may depend on, and how the
 
 ## 1. Overview
 
-Built (#1). Two Maven modules, each a jar, under the root `com.soliscode:soliscode-common` (packaging `pom`), whose parent is `com.soliscode:soliscode-parent:0.1.3`; each module's parent is the root. There is no `module-info.java`: the jars are on the class path, with every package open to their users.
+Built (#1). Two Maven modules, each a jar, under the root `com.soliscode:soliscode-common` (packaging `pom`), whose parent is `com.soliscode:soliscode-parent:0.1.8` (0.1.3 until #32); each module's parent is the root. There is no `module-info.java`: the jars are on the class path, with every package open to their users.
 
 The libraries start no threads and hold no global state: no main class has a static field that is not `final`, and no `static final` collection or counter. A caller builds values and collections and calls methods on them.
 
@@ -16,7 +16,7 @@ Built (#1). The graph as the POMs declare it:
 graph LR
   core[common-core]
   coll[common-collection]
-  test[soliscode-test 0.1.2]
+  test[soliscode-test 0.1.3]
   coll --> core
   core -. test scope .-> test
   coll -. test scope .-> test

@@ -91,7 +91,7 @@ Main code also has 4 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (2 in main code, 2026-11-12, #8); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 170 of the 199 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 89 of the 111 main files and 81 of the 88 test files (2026-11-13, #10). Put it on new files.
+- 171 of the 200 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 89 of the 111 main files and 82 of the 89 test files (2026-11-14, #30). Put it on new files.
 
 ## Imports
 

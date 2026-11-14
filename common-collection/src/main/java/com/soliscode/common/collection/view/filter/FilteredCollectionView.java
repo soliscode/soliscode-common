@@ -77,6 +77,13 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
         this.collection = collectionArg;
     }
 
+    /// Returns the underlying collection that this view filters.
+    ///
+    /// @return the underlying collection
+    Collection<E> collection() {
+        return collection;
+    }
+
     /// Returns the number of elements in this collection that pass the filter.  If this collection
     /// contains more than `Integer.MAX_VALUE` elements, returns `Integer.MAX_VALUE`.
     /// ```java

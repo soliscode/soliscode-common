@@ -69,13 +69,15 @@ public class FilteredSetView<E> extends FilteredCollectionView<E> implements Set
         super(set, filter);
     }
 
-    /// Returns a spliterator over the elements that satisfy the filter, `DISTINCT`, and `SIZED` by [#size()] when it
-    /// is first used.
+    /// Returns a spliterator over the elements that satisfy the filter, `DISTINCT`, `ORDERED` when the underlying
+    /// set's spliterator is (#30), and `SIZED` by [#size()] when it is first used. It is never `SORTED`, even over a
+    /// sorted set: it walks this view's iterator, in the set's order, but does not know the set's comparator.
     ///
     /// @return a spliterator over the elements that satisfy the filter
     @Override
     public Spliterator<E> spliterator() {
-        return Spliterators.spliterator(this, Spliterator.DISTINCT);
+        final int ordered = collection().spliterator().characteristics() & Spliterator.ORDERED;
+        return Spliterators.spliterator(this, Spliterator.DISTINCT | ordered);
     }
 
     /// Compares the specified object with this set for equality, as [Set#equals(Object)] defines it: `true` if it is

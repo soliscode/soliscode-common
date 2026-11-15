@@ -371,13 +371,17 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
         return collection.stream().filter(filter);
     }
 
-    /// Returns a spliterator over the elements that satisfy the filter, `SIZED` by [#size()] when it is first used,
-    /// as [Collection#spliterator()]'s default is.
+    /// Returns a spliterator over the elements that satisfy the filter, `ORDERED` when the underlying collection's
+    /// spliterator is (#33), and `SIZED` by [#size()] when it is first used, as [Collection#spliterator()]'s default
+    /// is. It reports no other characteristic of the underlying spliterator, even over a sorted or distinct
+    /// collection: not `SORTED`, since it does not know the collection's comparator, nor `DISTINCT`, which only a
+    /// [FilteredSetView] reports.
     ///
     /// @return a spliterator over the elements that satisfy the filter
     @Override
     public Spliterator<E> spliterator() {
-        return Spliterators.spliterator(this, 0);
+        final int ordered = collection.spliterator().characteristics() & Spliterator.ORDERED;
+        return Spliterators.spliterator(this, ordered);
     }
 
     /// Returns the elements that satisfy the filter, as `AbstractCollection.toString` does.

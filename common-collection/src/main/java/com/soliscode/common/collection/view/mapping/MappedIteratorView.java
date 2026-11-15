@@ -47,5 +47,14 @@ public class MappedIteratorView<E, R> implements Iterator<R> {
         return mapper.apply(iterator.next());
     }
 
-
+    /// Removes from the underlying collection the last element the underlying iterator returned, through that
+    /// iterator's `remove` (#33).
+    ///
+    /// @throws UnsupportedOperationException if the underlying iterator does not support `remove`
+    /// @throws IllegalStateException if `next` has not been called, or `remove` has already been called after the
+    ///         last call to `next`
+    @Override
+    public void remove() {
+        iterator.remove();
+    }
 }

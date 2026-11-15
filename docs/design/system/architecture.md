@@ -16,7 +16,7 @@ Built (#1). The graph as the POMs declare it:
 graph LR
   core[common-core]
   coll[common-collection]
-  test[soliscode-test 0.1.3]
+  test[soliscode-test 0.1.4]
   coll --> core
   core -. test scope .-> test
   coll -. test scope .-> test

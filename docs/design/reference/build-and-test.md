@@ -8,7 +8,7 @@ The gates, their switches and the flags never to use are soliscode-parent's, and
 
 - Maven 3.9 or later.
 - Built (#1): JDK 25 on the `PATH`, with no toolchains entry. No preview feature is used. The enforcer refuses an older JDK or Maven.
-- In `~/.m2`: `com.soliscode:soliscode-parent:0.1.8` with `soliscode-build-tools:0.1.8`, and `com.soliscode:soliscode-test:0.1.3` (parent and build-tools 0.1.3, soliscode-test 0.1.2, until #32). None is on Maven Central; a release of each, made in its own clone, installs it. The root POM names the parent with an empty `<relativePath/>`, so Maven never looks for it in a sibling directory.
+- In `~/.m2`: `com.soliscode:soliscode-parent:0.1.8` with `soliscode-build-tools:0.1.8`, and `com.soliscode:soliscode-test:0.1.4` (parent and build-tools 0.1.3, soliscode-test 0.1.2, until #32, and soliscode-test 0.1.3 until #29). None is on Maven Central; a release of each, made in its own clone, installs it. The root POM names the parent with an empty `<relativePath/>`, so Maven never looks for it in a sibling directory.
 - Never print or change `~/.m2/settings.xml`. It holds credentials, and Maven reads it without being told to.
 
 ## Commands
@@ -27,7 +27,7 @@ scripts/install-git-hooks.sh                     # once per clone
 
 **Never run two Maven builds at once.** They share `target/` and `~/.m2`.
 
-The full verify takes about 120 seconds (2026-11-10, after #22): about 14 for `common-core` and 100 for `common-collection`, of which its tests are about 45, most of them the concurrent series' contracts (#20, #22). The time of the thread-safety contracts varies with the machine's load, by as much as a factor of two between runs. `common-collection` resolves `common-core` from the reactor; a build of it alone (`-pl common-collection` without `-am`) uses the `common-core` last installed in `~/.m2`. Since soliscode-parent 0.1.2 the licence gate resolves a module's dependencies at `validate`, so `mvn validate` alone fails in `common-collection` when `common-core` is not installed; a build that reaches `compile` is not affected.
+The full verify takes 30 to 35 seconds (2026-11-15, after #29, on an Apple machine with 18 cores): about 3 for `common-core` and 25 to 30 for `common-collection`, of which its tests are about 16, most of them `SeriesContractTest` (about 10) and `ConcurrentSeriesContractCoverageTest` (about 5) (#20, #22). It took about 120 seconds on 2026-11-10, after #22, on a machine with 12 cores, with soliscode-test 0.1.2, whose `ContentionCoordinator` yielded on half of all calls (soliscode/soliscode-test#12, fixed in 0.1.4). The time of the thread-safety contracts varies with the machine's load. `common-collection` resolves `common-core` from the reactor; a build of it alone (`-pl common-collection` without `-am`) uses the `common-core` last installed in `~/.m2`. Since soliscode-parent 0.1.2 the licence gate resolves a module's dependencies at `validate`, so `mvn validate` alone fails in `common-collection` when `common-core` is not installed; a build that reaches `compile` is not affected.
 
 ## Gates
 

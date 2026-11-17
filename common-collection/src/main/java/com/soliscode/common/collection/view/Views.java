@@ -32,6 +32,7 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import com.soliscode.common.collection.list.ReverseSortedListView;
 import com.soliscode.common.collection.list.SortedList;
 import com.soliscode.common.collection.view.filter.FilteredCollectionView;
 import com.soliscode.common.collection.view.filter.FilteredIterableView;
@@ -50,7 +51,6 @@ import com.soliscode.common.collection.view.mapping.MappedSortedListView;
 import com.soliscode.common.collection.view.nulls.PreventNullsCollection;
 import com.soliscode.common.collection.view.nulls.PreventNullsList;
 import com.soliscode.common.collection.view.reversed.ReverseListView;
-import com.soliscode.common.collection.view.reversed.ReverseSortedListView;
 import com.soliscode.common.collection.view.sync.SynchronizedSortedListView;
 import com.soliscode.common.collection.view.unmodifiable.UnmodifiableIterableView;
 import com.soliscode.common.collection.view.unmodifiable.UnmodifiableSortedListView;

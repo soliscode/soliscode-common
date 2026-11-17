@@ -1,11 +1,11 @@
-package com.soliscode.common.collection.view.reversed;
+package com.soliscode.common.collection.list;
 
 import java.util.Comparator;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
-import com.soliscode.common.collection.list.SortedList;
+import com.soliscode.common.collection.view.reversed.ReverseListView;
 
 /// A view of an underlying sorted list in reverse order.
 ///

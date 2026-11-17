@@ -17,7 +17,6 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 import com.soliscode.common.collection.list.SortedList;
-import com.soliscode.common.collection.view.Views;
 
 /// A wrapper class for sorted list objects that synchronizes all of the operations on the wrapped instance.
 /// @param <E> the element type
@@ -287,7 +286,7 @@ public class SynchronizedSortedListView<E> implements SortedList<E>, Serializabl
     @Override
     public SortedList<E> subList(final int fromIndex, final int toIndex) {
         synchronized (mutex) {
-            return Views.synchronizedSortedList(sorted.subList(fromIndex, toIndex), mutex);
+            return new SynchronizedSortedListView<>(sorted.subList(fromIndex, toIndex), mutex);
         }
     }
 

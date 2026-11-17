@@ -18,6 +18,7 @@ package com.soliscode.common.collection.series;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.ConcurrentModificationException;
@@ -26,6 +27,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -487,5 +489,18 @@ public class SeriesOperationsTest {
         assertThatThrownBy(() -> march.put(LocalDate.of(2026, 4, 1), "x"))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("key out of range");
         assertThat(s.get(LocalDate.of(2026, 4, 1))).isEqualTo("2026-04-01");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("plainSeries")
+    @DisplayName("the entry set contains an entry only if the series maps its key to its value")
+    void entrySetContains(final String name, final Supplier<Series<Integer, String>> factory) {
+        final Series<Integer, String> s = fill(factory, 1);
+        final Set<?> entries = s.entrySet();
+        assertThat(entries.contains(Map.entry(1, "v1"))).isTrue();
+        assertThat(entries.contains(Map.entry(1, "other"))).isFalse();
+        assertThat(entries.contains(Map.entry(2, "other"))).isFalse();
+        assertThat(entries.contains(new AbstractMap.SimpleEntry<Integer, String>(null, "other"))).isFalse();
+        assertThat(entries.contains("not an entry")).isFalse();
     }
 }

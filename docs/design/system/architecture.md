@@ -4,7 +4,7 @@ The modules, the packages, what each holds, what each may depend on, and how the
 
 ## 1. Overview
 
-Built (#1). Two Maven modules, each a jar, under the root `com.soliscode:soliscode-common` (packaging `pom`), whose parent is `com.soliscode:soliscode-parent:0.1.8` (0.1.3 until #32); each module's parent is the root. There is no `module-info.java`: the jars are on the class path, with every package open to their users.
+Built (#1). Two Maven modules, each a jar, under the root `com.soliscode:soliscode-common` (packaging `pom`), whose parent is `com.soliscode:soliscode-parent:0.1.9` (0.1.8 until #34, 0.1.3 until #32); each module's parent is the root. There is no `module-info.java`: the jars are on the class path, with every package open to their users.
 
 The libraries start no threads and hold no global state: no main class has a static field that is not `final`, and no `static final` collection or counter. A caller builds values and collections and calls methods on them.
 
@@ -16,7 +16,7 @@ Built (#1). The graph as the POMs declare it:
 graph LR
   core[common-core]
   coll[common-collection]
-  test[soliscode-test 0.1.4]
+  test[soliscode-test 0.1.5]
   coll --> core
   core -. test scope .-> test
   coll -. test scope .-> test
@@ -49,9 +49,9 @@ Built (#1). 21 main packages, each with a `package-info.java` marked `@NullMarke
 | | `core.util` | `Preconditions` (argument checks), `Predicates`, `Initializer` (a thread-safe lazy initializer, on the JDK) |
 | `common-collection` | `collection` | `Sorted` (a marker for lists that search fast), `Compare` (comparators), `CollectionOps`, `IterableOps`, `IteratorOps` |
 | | `collection.array` | `ArrayOps`, and `SegmentedArray`, a fixed-length array stored in segments allocated on first write (#9) |
-| | `collection.list` | `SortedList`, `AbstractSortedList`, `SortedArrayList`; `ListCursor` and `MappedListCursor`, which walk an ordered list by value ranges; `ListOps` |
+| | `collection.list` | `SortedList`, `AbstractSortedList`, `SortedArrayList`; `ReverseSortedListView`, a sorted list's reversed view, and `SortedListProxy`, a `SortedList` passing every call to the one it wraps, moved here from `view.reversed` and `proxy` by #34; `ListCursor` and `MappedListCursor`, which walk an ordered list by value ranges; `ListOps` |
 | | `collection.map` | `TypedMap` and its sorted, sequenced and navigable forms, their abstract bases, `TypedHashMap`, `TypedTreeMap` and `TypedKey`; the interfaces `BidirectionalMap` and `MultiMap`, which have no implementation here |
-| | `collection.proxy` | Wrappers that pass every call to the object they wrap: `IterableProxy`, `CollectionProxy`, `SequencedCollectionProxy`, `ListProxy`, `ListIteratorProxy`, `SortedListProxy` |
+| | `collection.proxy` | Wrappers that pass every call to the object they wrap: `IterableProxy`, `CollectionProxy`, `SequencedCollectionProxy`, `ListProxy`, `ListIteratorProxy` (and `SortedListProxy` until #34) |
 | | `collection.series` | Built (#19, [series.md](series.md)): `Series` (a `NavigableMap` read by position too), `AbstractSeries` (its skeleton on a `SeriesStorage`), the storages `ParallelArrayStorage` and `SegmentedArrayStorage`, and `ParallelArraySeries` and `SegmentedArraySeries` on them |
 | | `collection.set` | `IdentitySet` (on an `IdentityHashMap`), `SetOps` |
 | | `collection.view` | `Views`, the factory of every view, with its builders (`IterableViewBuilder`, `CollectionViewBuilder`, `ListViewBuilder`, `SortedListViewBuilder`) |
@@ -60,15 +60,15 @@ Built (#1). 21 main packages, each with a `package-info.java` marked `@NullMarke
 | | `collection.view.locked` | `LockedIterableView`, behind a `ReadWriteLock` |
 | | `collection.view.mapping` | Views that map each element through a function |
 | | `collection.view.nulls` | `PreventNullsCollection`, `PreventNullsList`, `PreventNullsIterator`, which refuse null and hide the nulls of what they view (#8) |
-| | `collection.view.reversed` | Reversed views of lists, sorted lists and list iterators |
+| | `collection.view.reversed` | `ReverseListView` and `ReverseListIteratorView`, reversed views of lists and list iterators (and `ReverseSortedListView` until #34) |
 | | `collection.view.sync` | `SynchronizedIterableView`, `SynchronizedSortedListView` |
 | | `collection.view.unmodifiable` | `UnmodifiableIterableView`, `UnmodifiableSortedListView` |
 
-The test sources are in `core.builder`, `core.mutable`, `core.util`, the root `collection` package, which holds most of `common-collection`'s tests, `collection.array` (#9), `collection.list`, `collection.series`, `collection.view` (#8), `collection.view.filter` (#8), `collection.view.locked`, `collection.view.nulls` (#8), `collection.view.reversed`, and `com.soliscode.common.test.contract.series` (#21, #22): the contracts for `Series` and `ConcurrentSeries`, written to move unchanged into a test library of their own, and so using only the JDK, JUnit, AssertJ, JSpecify, soliscode-test and `common-collection`'s public main types, as `SeriesContractDependencyTest` checks ([series.md](series.md) section 13). No test package has a `package-info.java`.
+The test sources are in `core.builder`, `core.mutable`, `core.util`, the root `collection` package, which holds most of `common-collection`'s tests, `collection.array` (#9), `collection.list` (with `ReverseSortedListViewTest` and `SortedListProxyTest`, moved with their classes by #34), `collection.map`, `collection.proxy`, `collection.series`, `collection.view` (#8), `collection.view.filter` (#8), `collection.view.locked`, `collection.view.nulls` (#8), `collection.view.reversed`, and `com.soliscode.common.test.contract.series` (#21, #22): the contracts for `Series` and `ConcurrentSeries`, written to move unchanged into a test library of their own, and so using only the JDK, JUnit, AssertJ, JSpecify, soliscode-test and `common-collection`'s public main types, as `SeriesContractDependencyTest` checks ([series.md](series.md) section 13). No test package has a `package-info.java`.
 
 ### 3.1 What depends on what
 
-Built. The imports between main packages (references written only in doc comments left out):
+Built (#34). The dependencies between main packages as the compiled classes have them (`jdeps -verbose:package`), which is what the architecture gate checks (section 7): a class named only in a doc comment is not one. #34 dropped main's `set` → `collection`, `proxy` → `list`, `list` → `view`, `view.reversed` → `list` and `view.sync` → `view`, and added `list` → `view.reversed`. It also corrected one edge the graph had wrong before #34, from its imports: `view.nulls` depends on `view.filter`, not on `view`, so there was no `view` ↔ `nulls` cycle.
 
 ```mermaid
 graph LR
@@ -95,16 +95,14 @@ graph LR
   cbuilder --> cutil
   root --> array
   root --> set
-  set --> root
   list --> root
   list --> proxy
-  list --> view
+  list --> reversed
   list --> cutil
   map --> view
   map --> filter
   map --> mapping
   map --> cutil
-  proxy --> list
   proxy --> cproxy
   view --> list
   view --> filter
@@ -124,21 +122,23 @@ graph LR
   filter --> cutil
   mapping --> list
   mapping --> cutil
-  nulls --> view
+  nulls --> filter
   reversed --> array
-  reversed --> list
   reversed --> proxy
   sync --> list
-  sync --> view
   unmod --> list
   unmod --> proxy
 ```
 
 - `common-core`'s packages depend on none of `common-collection`'s; within it only `core.builder` depends on another package (`core.util`, for `Preconditions`).
 - `common-collection` uses `core.util` (`Preconditions`, `Predicates`), `core.builder` (`Views`' builders), `core.mutable` (`view.filter`) and `core.proxy` (`collection.proxy`).
+- **No cycles** (Built, #34; the architecture gate refuses one). Until #34 the graph had four: `collection` ↔ `set` (`SetOps` called `IterableOps.asCollection`), `list` ↔ `proxy` (`SortedListProxy` implements `SortedList`), `list` ↔ `view` (`AbstractSortedList.descendingList()` called `Views.reverseSortedList`, and `ReverseSortedListView` in `view.reversed` implements `SortedList`) and `view` ↔ `sync` (`SynchronizedSortedListView.subList` called `Views.synchronizedSortedList`). #34 broke them:
+  - `SetOps.ofIdentity` fills its `IdentitySet` itself rather than through `IterableOps.asCollection`;
+  - `ReverseSortedListView` and `SortedListProxy` moved to `list` (the user's decision on #34, a break recorded in RELEASES.md), so that `proxy` and `view.reversed` depend on nothing in `list`, and `AbstractSortedList.descendingList()` makes its `ReverseSortedListView` itself. `list` then depends on `proxy` (`AbstractSortedList`'s iterator on `ListIteratorProxy`, `SortedListProxy` on `ListProxy`) and on `view.reversed` (`ReverseSortedListView` on `ReverseListView`), neither of which depends on `list`. Moving `ReverseSortedListView` alone would have left `list` → `view.reversed` → `proxy` → `list`;
+  - `SynchronizedSortedListView.subList` makes its sub-list's view itself.
+- Doc comments still name classes in other packages (`FilteredListView`'s example links to `com.soliscode.common.collection.view.Views#filteredList`, for instance); the gate does not see them, and they are left as they are.
 
 Packages that are odd today:
-- The graph has cycles: `collection` ↔ `set`, `list` ↔ `proxy`, `list` ↔ `view`, `view` ↔ `nulls` and `view` ↔ `sync`. No task is filed to break them.
 - `series` imports no other package of either module (#19): it is built on the JDK alone.
 - `core`'s `package-info.java` calls it the "Root package for all SolisCode libraries", though no other library's packages are under `com.soliscode.common.core`.
 
@@ -149,7 +149,7 @@ Built (#1). How the parts fit:
 - **Interfaces that extend `java.util`'s.** `SortedList` is a `List` kept in a total order (natural, or a `Comparator`), with `lower`, `floor`, `ceiling` and `higher`; `Sorted` marks the lists that search in logarithmic time, so that an algorithm can take a faster path; no code checks for it today. `Series<K, V>` (Built, #19; [series.md](series.md)) is a `NavigableMap<K, V>`, one point per key, whose `get` is an exact match and whose as-of lookup is `valueAsOf(key)`, with positional reads (`entryAt`, `keyAt`, `valueAt`, `indexOfKey`, `floorIndex` and the like), views by key or index range, and storage chosen by a `SeriesStorage` strategy. `TypedMap<K>` holds values of different types, each `TypedKey` carrying its value's class, so that a value is checked on the way in and comes out without a cast. `BidirectionalMap` (a `Map` looked up from value to key too) and `MultiMap` (a key to a collection of values) are interfaces only.
 - **Implementations.** `SortedArrayList` (on `AbstractSortedList`, `RandomAccess`, refusing null), `ParallelArraySeries` and `SegmentedArraySeries` (on `AbstractSeries`, with a `ParallelArrayStorage` and a `SegmentedArrayStorage`; #19), `IdentitySet`, `TypedHashMap` and `TypedTreeMap`. Each is mutable, and none is thread safe (section 5). `CopyOnWriteSeries` and `ReadWriteLockedSeries` (Built, #20) are `ConcurrentSeries`, mutable and safe to share between threads.
 - **Views.** A view wraps a collection and reads through to it, so that a change to the wrapped collection shows in the view, and a change through the view (where it allows one) reaches the collection. `Views` makes them: static factories (`filteredList`, `mappedCollection`, `reverseList`, `preventNullsList`, `unmodifiableSortedList`, `synchronizedSortedList` and the others) and builders that stack several views on one collection. The collection and list builders also apply the JDK's own wrappers (`Collections.unmodifiableCollection`, `synchronizedCollection`, `checkedCollection`, and their `List` forms).
-- **Proxies.** `collection.proxy`'s classes pass every call to the object they wrap, so that a wrapper overrides only what it changes; `IterableProxy`, and through it the collection proxies, extends `core.proxy.ObjectProxy`. `ReverseListView` (on `ListProxy`), `UnmodifiableIterableView` (on `IterableProxy`) and `AbstractSortedList`'s list iterator (on `ListIteratorProxy`) are built on them.
+- **Proxies.** `collection.proxy`'s classes pass every call to the object they wrap, so that a wrapper overrides only what it changes; `IterableProxy`, and through it the collection proxies, extends `core.proxy.ObjectProxy`. `ReverseListView` (on `ListProxy`), `UnmodifiableIterableView` (on `IterableProxy`) and `AbstractSortedList`'s list iterator (on `ListIteratorProxy`) are built on them. `SortedListProxy`, on `ListProxy`, and `ReverseSortedListView`, on `ReverseListView`, are in `collection.list` (#34), so that `collection.proxy` and `view.reversed` use nothing in `collection.list`.
 - **Operations.** `ArrayOps`, `CollectionOps`, `IterableOps`, `IteratorOps`, `ListOps` and `SetOps` are `final` classes of static methods; `Compare` makes comparators.
 
 Known faults, filed in soliscode-quant and moved here (constitution, section 4.2), still open: none. Fixed: `MappedListCursor.findIndex` and `ListCursor.findIndex`, which always searched from the start, threw on an empty list and could return the wrong end of a range (#12, from soliscode/soliscode-quant#25); the maps (#10, soliscode/soliscode-quant#17): `BidirectionalMap.computeKeyIfAbsent`'s reversed types, `MultiMap.Entry`'s comparators of `Map.Entry`, `TypedTreeMap`'s keys that collided when they differed only in their value class and its no-argument constructor that refused every key, `tailMap` that returned the head, and typed-map `equals` and `putAll` that took only a `TypedHashMap`; `SegmentedArray`, whose segments were never allocated, and `ArrayOps.fill`, which ignored `start` (#9, soliscode/soliscode-quant#16); the binary searches' indexes (#5), `IteratorOps`' contains checks that removed elements and searches that looked only at the first element (#6), and `CollectionOps`' `containsByIdentity` that removed from an `IdentitySet`, `retainAll` that answered wrongly and `useFastContains` that copied the wrong collections (#7), and the filtered and null-refusing views (#8, from soliscode/soliscode-quant#15): `FilteredListView`'s recursion and index mapping, its list iterator, `replaceAll`'s check, the `Views` factories' return types, `PreventNullsIterator`'s nulls, and the faults the list, set and collection contracts found in the filtered iterator, spliterator, `toArray`, `addAll` and equality. #19 removed `DateSeries` and `ArraySeries`, which closed #11 (`ArraySeries.get`); #9 meets its `DateSeries.subSeries` part with a test of the replacement, `subMap(from, from.plus(period))` on a `ParallelArraySeries<LocalDate, T>`.
@@ -171,4 +171,4 @@ Built (#1; from soliscode/soliscode-quant#5). Every main package is `@NullMarked
 
 ## 7. Build
 
-Built (#1). The parent holds the build: every third-party version, Java 25, the enforcer, the licence gate, Checkstyle, Javadoc, ErrorProne and NullAway, the coverage check and the flatten plugin. This project adds the root POM (the modules, `revision`, the `dependencyManagement` of section 2), `.mvn/jvm.config`, an empty `.errorprone` in each module, and each module's `jacoco.minimum.coverage`. Every gate passes in both modules. [build-and-test.md](../reference/build-and-test.md) says what runs and how; releases are local to `~/.m2` ([RELEASES.md](../../../RELEASES.md)).
+Built (#1). The parent holds the build: every third-party version, Java 25, the enforcer, the licence gate, Checkstyle, Javadoc, ErrorProne and NullAway, the coverage check and the flatten plugin. Built (#34), from soliscode-parent 0.1.9: the architecture gate (eight ArchUnit rules on each module's main classes, among them no package cycles, section 3.1), Checkstyle's limits on a method's complexity and length, and a second coverage rule, on each method's missed complexity. This project adds the root POM (the modules, `revision`, the `dependencyManagement` of section 2), `.mvn/jvm.config`, an empty `.errorprone` in each module, and each module's `jacoco.minimum.coverage`. Every gate passes in both modules. [build-and-test.md](../reference/build-and-test.md) says what runs and how; releases are local to `~/.m2` ([RELEASES.md](../../../RELEASES.md)).

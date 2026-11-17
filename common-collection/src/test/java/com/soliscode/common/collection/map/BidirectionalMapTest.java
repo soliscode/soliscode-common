@@ -20,6 +20,11 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +33,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /// `BidirectionalMap.computeKeyIfAbsent` computes a key from a value, so its function goes from value to key (#10).
-/// `BidirectionalMap` has no implementation here, so the tests check the signature.
+/// `BidirectionalMap` has no implementation here, so the tests check the signature, and run the default
+/// `computeKey` on a minimal map of the tests' own.
 @DisplayName("BidirectionalMap")
 public class BidirectionalMapTest {
 
@@ -64,5 +70,73 @@ public class BidirectionalMapTest {
     private static String typeVariableName(final Type type) {
         assertThat(type).isInstanceOf(TypeVariable.class);
         return ((TypeVariable<?>) type).getName();
+    }
+
+    /// A minimal bidirectional map on a [HashMap], for the default methods: a value has at most one key.
+    private static final class HashBidirectionalMap<K, V> extends HashMap<K, V> implements BidirectionalMap<K, V> {
+        @Override
+        public V put(final K key, final V value) {
+            removeValue(value);
+            return super.put(key, value);
+        }
+
+        @Override
+        public K getKey(final Object value) {
+            return getKeyOrDefault(value, null);
+        }
+
+        @Override
+        public void removeValue(final Object value) {
+            entrySet().removeIf(e -> Objects.equals(e.getValue(), value));
+        }
+
+        @Override
+        public Set<V> valueSet() {
+            return Set.copyOf(values());
+        }
+
+        @Override
+        public K getKeyOrDefault(final Object value, final K defaultKey) {
+            for (final Map.Entry<K, V> e : entrySet()) {
+                if (Objects.equals(e.getValue(), value)) {
+                    return e.getKey();
+                }
+            }
+            return defaultKey;
+        }
+
+        @Override
+        public boolean replaceKey(final V value, final K oldKey, final K newKey) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public K computeKeyIfAbsent(final V value, final Function<? super V, ? extends K> mappingFunction) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public K computeKeyIfPresent(final V value,
+                                     final BiFunction<? super V, ? super K, ? extends K> remappingFunction) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    @Test
+    @DisplayName("computeKey maps the value to the key computed, and removes its mapping when it computes null")
+    public void computeKeyMapsOrRemovesTheValue() {
+        final BidirectionalMap<String, Integer> map = new HashBidirectionalMap<>();
+        map.put("one", 1);
+
+        assertThat(map.computeKey(1, (v, k) -> k + "!")).isEqualTo("one!");
+        assertThat(map).containsExactly(Map.entry("one!", 1));
+        assertThat(map.computeKey(2, (v, k) -> k == null ? "two" : "unexpected")).isEqualTo("two");
+        assertThat(map.computeKey(1, (v, k) -> null)).isNull();
+        assertThat(map).containsOnlyKeys("two");
+        assertThat(map.computeKey(3, (v, k) -> null)).isNull();
+        assertThat(map).containsOnlyKeys("two");
+        map.put(null, 4);
+        assertThat(map.computeKey(4, (v, k) -> null)).isNull();
+        assertThat(map).containsOnlyKeys("two");
     }
 }

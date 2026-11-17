@@ -29,7 +29,6 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 import com.soliscode.common.collection.proxy.ListIteratorProxy;
-import com.soliscode.common.collection.view.Views;
 
 /// This class provides a skeletal implementation of the [SortedList] interface to minimize the effort required
 /// to implement this interface.
@@ -473,7 +472,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     /// {@inheritDoc}
     @Override
     public SortedList<E> descendingList() {
-        return Views.reverseSortedList(this);
+        return new ReverseSortedListView<>(this);
     }
 
     /// {@inheritDoc}

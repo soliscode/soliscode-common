@@ -14,13 +14,10 @@
  * limitations under the License.
  */
 
-package com.soliscode.common.collection.proxy;
+package com.soliscode.common.collection.list;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import com.soliscode.common.collection.list.SortedArrayList;
-import com.soliscode.common.collection.list.SortedList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

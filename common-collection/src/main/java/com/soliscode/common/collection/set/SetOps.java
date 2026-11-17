@@ -19,8 +19,6 @@ package com.soliscode.common.collection.set;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.soliscode.common.collection.IterableOps;
-
 /// Utility class for operations on sets.
 ///
 /// @author evanbergstrom
@@ -47,6 +45,8 @@ public final class SetOps {
     /// @param c the iterable
     /// @return a new set of the elements, compared by identity
     public static <E> Set<E> ofIdentity(final Iterable<? extends E> c) {
-        return new IdentitySet<>(IterableOps.asCollection(c));
+        final Set<E> s = new IdentitySet<>();
+        c.forEach(s::add);
+        return s;
     }
 }

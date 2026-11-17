@@ -118,4 +118,17 @@ public class ListOpsTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("e");
     }
+
+    @Test
+    @DisplayName("binarySearch over a range finds a key in it, and gives the insertion point of one that is not")
+    void binarySearchOverRange() {
+        final List<Integer> l = List.of(10, 20, 30, 40, 50);
+        final Comparator<Integer> c = Comparator.naturalOrder();
+        assertThat(ListOps.binarySearch(l, 20, c, 1, 4)).isEqualTo(1);
+        assertThat(ListOps.binarySearch(l, 40, c, 1, 4)).isEqualTo(3);
+        assertThat(ListOps.binarySearch(l, 35, c, 1, 4)).isEqualTo(-4);
+        assertThat(ListOps.binarySearch(l, 10, c, 1, 4)).isEqualTo(-2);
+        assertThat(ListOps.binarySearch(l, 50, c, 1, 4)).isEqualTo(-5);
+        assertThat(ListOps.binarySearch(l, 30, c, 2, 2)).isEqualTo(-3);
+    }
 }

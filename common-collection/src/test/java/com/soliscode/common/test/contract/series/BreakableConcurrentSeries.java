@@ -197,12 +197,20 @@ public final class BreakableConcurrentSeries {
             final String name = method.getName();
             final int n = args == null ? 0 : args.length;
             final Object[] a = args == null ? new Object[0] : args;
+            @Nullable Object result = write(name, n, a);
+            if (result == NOT_BROKEN) {
+                result = brokenAtomicity(name, n, a);
+            }
+            if (result == NOT_BROKEN) {
+                result = readOrView(name, n, a, proxy, method);
+            }
+            // Every other method, and every method whose break is off, is the copy-on-write series'.
+            return result == NOT_BROKEN ? call(delegate, method, a) : result;
+        }
+
+        /// Handles the writes, counting them, and the breaks of the compound writes; [#NOT_BROKEN] for any other call.
+        private @Nullable Object write(final String name, final int n, final Object[] a) throws Throwable {
             switch (name) {
-                case "size", "snapshot" -> {
-                    if (n == 0) {
-                        return read(proxy, method, a);
-                    }
-                }
                 case "put" -> {
                     if (n == 2) {
                         return written(delegate.put(a[0], a[1]));
@@ -246,6 +254,17 @@ public final class BreakableConcurrentSeries {
                         return result;
                     }
                 }
+                default -> {
+                    // Not one of these methods.
+                }
+            }
+            return NOT_BROKEN;
+        }
+
+        /// Handles the breaks that make a positional or polling write, or `hashCode`, see two states; [#NOT_BROKEN]
+        /// for any other call.
+        private @Nullable Object brokenAtomicity(final String name, final int n, final Object[] a) throws Throwable {
+            switch (name) {
                 case "setValueAt" -> {
                     if (has(SET_VALUE_AT_NOT_ATOMIC)) {
                         final int index = (Integer) a[0];
@@ -283,6 +302,27 @@ public final class BreakableConcurrentSeries {
                         return removedLater(e);
                     }
                 }
+                case "hashCode" -> {
+                    if (n == 0 && has(HASH_CODE_TORN)) {
+                        return tornHashCode();
+                    }
+                }
+                default -> {
+                    // Not one of these methods.
+                }
+            }
+            return NOT_BROKEN;
+        }
+
+        /// Handles the reads that are counted and the breaks of the views; [#NOT_BROKEN] for any other call.
+        private @Nullable Object readOrView(final String name, final int n, final Object[] a, final Object proxy,
+                final Method method) throws Throwable {
+            switch (name) {
+                case "size", "snapshot" -> {
+                    if (n == 0) {
+                        return read(proxy, method, a);
+                    }
+                }
                 case "subMap", "headMap", "tailMap", "descendingMap", "reversed" -> {
                     if (has(copyBreak(name, n))) {
                         @SuppressWarnings("unchecked") // a view method of the series returns a series of its types
@@ -315,16 +355,11 @@ public final class BreakableConcurrentSeries {
                         return new AbstractMap.SimpleImmutableEntry<>(key, delegate.valueAt(index));
                     }
                 }
-                case "hashCode" -> {
-                    if (n == 0 && has(HASH_CODE_TORN)) {
-                        return tornHashCode();
-                    }
-                }
                 default -> {
-                    // Every other method is the copy-on-write series'.
+                    // Not one of these methods.
                 }
             }
-            return call(delegate, method, a);
+            return NOT_BROKEN;
         }
 
         /// Calls a read (`size`, `snapshot`), counting it when it starts and when it is done; `snapshot` returns the

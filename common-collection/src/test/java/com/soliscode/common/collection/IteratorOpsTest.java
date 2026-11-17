@@ -23,6 +23,8 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.soliscode.common.collection.set.IdentitySet;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /// Tests [IteratorOps]' contains checks, which leave the elements in place, and its searches, which look past the
@@ -106,5 +108,26 @@ class IteratorOpsTest {
         List<Integer> viaOps = list(1, 3, 4, 5, 6);
         assertThat(CollectionOps.removeFirst(plain(viaOps), EVEN)).isEqualTo(4);
         assertThat(viaOps).containsExactly(1, 3, 5, 6);
+    }
+
+    /// A value with value equality, so that equal and identical elements differ.
+    private record Value(int n) { }
+
+    @Test
+    @DisplayName("removeAllByIdentity removes the elements that are the collection's, and not those equal to them")
+    void removeAllByIdentityComparesByIdentity() {
+        final Value a = new Value(1);
+        final Value b = new Value(2);
+        final Value equalToA = new Value(1);
+        final List<Value> l = new ArrayList<>(List.of(a, b, equalToA));
+        assertThat(IteratorOps.removeAllByIdentity(l.iterator(), List.of(new Value(2)))).isFalse();
+        assertThat(l).hasSize(3);
+        assertThat(IteratorOps.removeAllByIdentity(l.iterator(), List.of(a))).isTrue();
+        assertThat(l).hasSize(2);
+        assertThat(l.get(0)).isSameAs(b);
+        assertThat(l.get(1)).isSameAs(equalToA);
+        assertThat(IteratorOps.removeAllByIdentity(l.iterator(), new IdentitySet<>(List.of(b)))).isTrue();
+        assertThat(l).hasSize(1);
+        assertThat(l.get(0)).isSameAs(equalToA);
     }
 }

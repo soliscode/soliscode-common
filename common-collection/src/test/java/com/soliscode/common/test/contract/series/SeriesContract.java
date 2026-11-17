@@ -29,7 +29,7 @@ import com.soliscode.test.contract.navigablemap.NavigableMapContract;
 ///
 /// A test class implements it with a provider of the series under test, and marks the optional methods it does
 /// not support with `doesNotSupportMethod`: a series that refuses `putFirst` and `putLast`, as `SortedMap`
-/// documents, marks [com.soliscode.test.contract.sequencedmap.SequencedMapMethods#PUT_FIRST] and `PUT_LAST`.
+/// documents, marks [com.soliscode.test.methods.SequencedMapMethods#PUT_FIRST] and `PUT_LAST`.
 ///
 /// ```java
 /// class MySeriesContractTest extends AbstractTest

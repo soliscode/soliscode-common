@@ -42,7 +42,7 @@ import com.soliscode.test.annotations.ConcurrencyTest;
 import com.soliscode.test.breakable.Break;
 import com.soliscode.test.contract.concurrentmap.ThreadSafeConcurrentMapContract;
 import com.soliscode.test.contract.concurrentnavigablemap.ConcurrentNavigableMapContract;
-import com.soliscode.test.contract.sequencedmap.SequencedMapMethods;
+import com.soliscode.test.methods.SequencedMapMethods;
 import com.soliscode.test.provider.IntegerProvider;
 import com.soliscode.test.provider.MapProvider;
 import com.soliscode.test.provider.MapProviders;

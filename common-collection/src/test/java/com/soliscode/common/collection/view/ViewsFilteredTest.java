@@ -30,6 +30,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.soliscode.common.collection.view.filter.FilteredListView;
+import com.soliscode.common.collection.view.filter.FilteredMapView;
 import com.soliscode.common.collection.view.filter.FilteredSequencedCollectionView;
 import com.soliscode.common.collection.view.filter.FilteredSetView;
 
@@ -84,5 +85,17 @@ public class ViewsFilteredTest {
         assertThat(filtered).isInstanceOf(FilteredSequencedCollectionView.class).containsExactly("a", "b");
         assertThat(filtered.reversed()).containsExactly("b", "a");
         assertThat(Views.filteredSequencedCollection(filtered, NOT_EMPTY)).isSameAs(filtered);
+    }
+
+    @Test
+    @DisplayName("filteredMap returns a filtered map with the same filters itself, and wraps any other")
+    void filteredMapDoesNotFilterTwice() {
+        final Predicate<String> keys = k -> !k.isEmpty();
+        final Predicate<Integer> values = v -> v > 0;
+        final Map<String, Integer> filtered = Views.filteredMap(new HashMap<>(Map.of("a", 1, "b", -1)), keys, values);
+        assertThat(filtered).isInstanceOf(FilteredMapView.class).containsOnlyKeys("a");
+        assertThat(Views.filteredMap(filtered, keys, values)).isSameAs(filtered);
+        assertThat(Views.filteredMap(filtered, k -> true, values)).isNotSameAs(filtered).containsOnlyKeys("a");
+        assertThat(Views.filteredMap(filtered, keys, v -> true)).isNotSameAs(filtered).containsOnlyKeys("a");
     }
 }

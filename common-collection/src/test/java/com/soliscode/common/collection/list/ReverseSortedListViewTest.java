@@ -14,15 +14,12 @@
  * limitations under the License.
  */
 
-package com.soliscode.common.collection.view.reversed;
+package com.soliscode.common.collection.list;
 
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import com.soliscode.common.collection.list.SortedArrayList;
-import com.soliscode.common.collection.list.SortedList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

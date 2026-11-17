@@ -144,22 +144,14 @@ public class SeriesContractDependencyTest {
         if (!name.startsWith(LIBRARY)) {
             return "not in an allowed package";
         }
-        final String[] segments = name.split("\\.");
-        int u = 0;
-        while (u < segments.length && !Character.isUpperCase(segments[u].charAt(0))) {
-            u++;
-        }
-        if (u == segments.length) {
-            return "names no class";
-        }
-        Class<?> type;
+        final Class<?> type;
         try {
-            type = Class.forName(String.join(".", List.of(segments).subList(0, u + 1)));
-            for (int k = u + 1; k < segments.length && Character.isUpperCase(segments[k].charAt(0)); k++) {
-                type = Class.forName(type.getName() + "$" + segments[k]);
-            }
+            type = namedClass(name);
         } catch (final ClassNotFoundException e) {
             return "does not load";
+        }
+        if (type == null) {
+            return "names no class";
         }
         if (!Modifier.isPublic(type.getModifiers())) {
             return "not public";
@@ -170,6 +162,24 @@ public class SeriesContractDependencyTest {
             return "not in common-collection's main code";
         }
         return null;
+    }
+
+    /// The class a qualified name names, a nested class's segments included, or `null` if it names none: its
+    /// first segment that starts with an upper-case letter is the top-level class.
+    private static Class<?> namedClass(final String name) throws ClassNotFoundException {
+        final String[] segments = name.split("\\.");
+        int u = 0;
+        while (u < segments.length && !Character.isUpperCase(segments[u].charAt(0))) {
+            u++;
+        }
+        if (u == segments.length) {
+            return null;
+        }
+        Class<?> type = Class.forName(String.join(".", List.of(segments).subList(0, u + 1)));
+        for (int k = u + 1; k < segments.length && Character.isUpperCase(segments[k].charAt(0)); k++) {
+            type = Class.forName(type.getName() + "$" + segments[k]);
+        }
+        return type;
     }
 
     /// The directory of the contract package's sources, found from where [SeriesContract] was compiled to.

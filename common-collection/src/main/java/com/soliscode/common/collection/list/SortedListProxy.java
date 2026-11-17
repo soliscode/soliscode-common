@@ -1,10 +1,10 @@
-package com.soliscode.common.collection.proxy;
+package com.soliscode.common.collection.list;
 
 import java.util.Comparator;
 
 import org.jspecify.annotations.Nullable;
 
-import com.soliscode.common.collection.list.SortedList;
+import com.soliscode.common.collection.proxy.ListProxy;
 
 /// This class proxies an original sorted List and passes all of the method calls through to the original object.
 /// It is used to provide default a implementations when creating a wrapper class for SortedList objects, to avoid

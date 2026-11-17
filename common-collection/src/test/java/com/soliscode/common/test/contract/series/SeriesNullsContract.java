@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.soliscode.common.collection.series.Series;
 import com.soliscode.test.InterfaceMethod;
-import com.soliscode.test.contract.map.MapMethods;
+import com.soliscode.test.methods.MapMethods;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

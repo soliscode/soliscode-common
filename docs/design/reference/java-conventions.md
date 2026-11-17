@@ -30,8 +30,8 @@ Built (#1). Every package is under `com.soliscode.common.core` or `com.soliscode
 | Methods, parameters, locals, fields | camelCase |
 | Constants | `UPPER_SNAKE_CASE` |
 | Accessors | The code uses JavaBean getters (26 public `getX()` methods in main code, 2026-11-09) beside record-style names where a JDK interface or a proxy sets them (`comparator()`, `ObjectProxy.original()`). New code follows the class and package it is in; a change of accessor style across public API is the user's decision |
-| Views | `<Kind><Interface>View`, in `collection.view.<kind>` (`FilteredListView`, `ReverseSortedListView`, `SynchronizedSortedListView`); the null-refusing ones are `PreventNulls<Interface>`. `Views` makes them |
-| Proxies | `<Interface>Proxy`, in `collection.proxy` (`ListProxy`, `SortedListProxy`) |
+| Views | `<Kind><Interface>View`, in `collection.view.<kind>` (`FilteredListView`, `ReverseListView`, `SynchronizedSortedListView`); the null-refusing ones are `PreventNulls<Interface>`. `Views` makes them. A view `collection.list`'s own classes make goes in `collection.list` instead (`ReverseSortedListView`, which `AbstractSortedList.descendingList()` returns; #34), and must not use the `collection.view` package itself (`Views`; `view.reversed`'s `ReverseListView`, which uses nothing in `collection.list`, it may): the package graph has no cycle (architecture.md section 3.1) |
+| Proxies | `<Interface>Proxy`, in `collection.proxy` (`ListProxy`, `ListIteratorProxy`), which uses nothing in `collection.list`; a proxy of a `collection.list` interface goes in `collection.list` (`SortedListProxy`; #34) |
 | Static operations | `<Subject>Ops`, a `final` class (`ArrayOps`, `CollectionOps`, `IterableOps`, `IteratorOps`, `ListOps`, `SetOps`) |
 | Exceptions | `<Subject>Exception`, unchecked. The two there are (`IncompleteBuilderException`, `InvalidBuilderException`) have no `serialVersionUID`; give a new one one |
 | Test classes | `*Test`; an abstract base class of tests `Abstract*Test`; a helper that is not a test does not end in `Test` |

@@ -9,7 +9,7 @@
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.8</version>
+    <version>0.1.9</version>
     <relativePath/>
   </parent>
 
@@ -63,7 +63,7 @@
   <properties>
     <revision>0.1-SNAPSHOT</revision>
     <!-- The released soliscode-test the tests use (dependency-management.md) -->
-    <soliscode-test.version>0.1.4</soliscode-test.version>
+    <soliscode-test.version>0.1.5</soliscode-test.version>
   </properties>
 
   <!-- This project's own modules, and the SolisCode libraries it uses; the parent manages third-party versions only -->

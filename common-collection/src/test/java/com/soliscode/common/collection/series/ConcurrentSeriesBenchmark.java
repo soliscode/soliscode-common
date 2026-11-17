@@ -72,6 +72,12 @@ public class ConcurrentSeriesBenchmark {
         Double read(Map<LocalDate, Double> map, LocalDate key);
     }
 
+    /// A timed run on several threads, which waits for them.
+    @FunctionalInterface
+    private interface Threaded {
+        double run() throws InterruptedException;
+    }
+
     private static List<Subject> subjects() {
         return List.of(
                 new Subject("CopyOnWriteSeries", CopyOnWriteSeries::new,
@@ -129,6 +135,17 @@ public class ConcurrentSeriesBenchmark {
             m.put(keys[i], (double) i);
         }
         return m;
+    }
+
+    /// A threaded run as a [Supplier] for [#median], an interrupt rethrown unchecked.
+    private static Supplier<Double> uninterrupted(final Threaded run) {
+        return () -> {
+            try {
+                return run.run();
+            } catch (final InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        };
     }
 
     /// The median, in milliseconds, of [#RUNS] runs after one warm-up.
@@ -318,25 +335,13 @@ public class ConcurrentSeriesBenchmark {
             }
             final Map<LocalDate, Double> m = built(s, POINTS);
             final double asOf1 = median(() -> lookups(s, m, oneThread));
-            final double asOf4 = median(() -> {
-                try {
-                    return contended(s, m, READERS, null);
-                } catch (final InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
+            final double asOf4 = median(uninterrupted(() -> contended(s, m, READERS, null)));
             final LocalDate[] next = {BASE.plusDays(2L * POINTS)};
             final Map<LocalDate, Double> appended = built(s, POINTS);
-            final double asOf4w = median(() -> {
-                try {
-                    return contended(s, appended, READERS, () -> {
-                        appended.put(next[0], 1.0);
-                        next[0] = next[0].plusDays(2);
-                    });
-                } catch (final InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
+            final double asOf4w = median(uninterrupted(() -> contended(s, appended, READERS, () -> {
+                appended.put(next[0], 1.0);
+                next[0] = next[0].plusDays(2);
+            })));
             final double build = median(() -> {
                 built(s, POINTS);
                 return 0.0;
@@ -348,20 +353,8 @@ public class ConcurrentSeriesBenchmark {
                 }
                 return 0.0;
             });
-            final double put4 = median(() -> {
-                try {
-                    return writers(s, built(s, SMALL), RANDOM_PUTS / READERS);
-                } catch (final InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
-            final double writer = median(() -> {
-                try {
-                    return writerUnderReads(s, built(s, POINTS), CONTENDED_PUTS);
-                } catch (final InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
-            });
+            final double put4 = median(uninterrupted(() -> writers(s, built(s, SMALL), RANDOM_PUTS / READERS)));
+            final double writer = median(uninterrupted(() -> writerUnderReads(s, built(s, POINTS), CONTENDED_PUTS)));
             lines.add(String.format("%-26s %10.1f %10.1f %10.1f %10.1f %10.1f %10.1f %10.1f", s, asOf1, asOf4,
                     asOf4w, build, put1, put4, writer));
         }

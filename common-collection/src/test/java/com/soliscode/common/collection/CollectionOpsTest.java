@@ -151,4 +151,18 @@ class CollectionOpsTest {
         Collection<String> values = identity.values();
         assertThat(CollectionOps.useFastContains(values)).isSameAs(values);
     }
+
+    @Test
+    @DisplayName("toArray of an iterable fills the array if it is large enough, else a new one, as Collection's does")
+    void toArrayOfIterable() {
+        final List<String> l = List.of("a", "b");
+        final Iterable<String> plain = l::iterator;
+        final String[] small = new String[1];
+        assertThat(CollectionOps.toArray(plain, small)).isNotSameAs(small).containsExactly("a", "b");
+        final String[] exact = new String[2];
+        assertThat(CollectionOps.toArray(plain, exact)).isSameAs(exact).containsExactly("a", "b");
+        final String[] large = {"x", "x", "x", "x"};
+        assertThat(CollectionOps.toArray(plain, large)).isSameAs(large).containsExactly("a", "b", null, "x");
+        assertThat(CollectionOps.toArray(l, new String[0])).containsExactly("a", "b");
+    }
 }

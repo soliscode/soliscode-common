@@ -15,7 +15,7 @@ When a document and the code disagree, the code says what exists. A change that 
 
 ## 2. What the system is
 
-Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.8` (0.1.3 until #32) as its parent:
+Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.9` (0.1.8 until #34, 0.1.3 until #32) as its parent:
 
 | Module | Packages | What |
 |--------|----------|------|
@@ -72,10 +72,11 @@ Built by #13: the `common-core` part of soliscode/soliscode-quant#30, Commons La
 ## 7. Gates
 
 Gates fail the build like a compile error; "the tests pass" is no substitute. They come from soliscode-parent; `CLAUDE.md` lists them with the flags never to use, and [build-and-test.md](../reference/build-and-test.md) says how they run. In short, each Built (#1) and passing in both modules:
-- **Checkstyle**, on main and test sources, with the parent's rules from soliscode-build-tools, test-method names included (soliscode/soliscode-parent#2).
+- **Checkstyle**, on main and test sources, with the parent's rules from soliscode-build-tools, test-method names included (soliscode/soliscode-parent#2), and, since 0.1.9 (#34), a method's cyclomatic complexity at most 15, NPath complexity at most 500 and length at most 200 lines.
 - **Javadoc** with `doclint` all, failing on warnings.
 - **ErrorProne and NullAway** at ERROR, on main sources, with JSpecify nullness.
-- **JaCoCo line coverage**, one minimum per module: 0.60 for `common-core`, 0.05 for `common-collection`, soliscode-quant's figures.
+- **JaCoCo line coverage**, one minimum per module: 0.60 for `common-core`, 0.05 for `common-collection`, soliscode-quant's figures; and, since 0.1.9 (#34), each method's missed complexity at most 3.
+- **Architecture** (Built, #34): soliscode-parent 0.1.9's eight ArchUnit rules on each module's main classes, no package cycles among them.
 - **Maven enforcer**.
 - **Licences**: every dependency under an OSI-approved licence, and none at `system` scope (soliscode/soliscode-parent#3).
 
@@ -94,7 +95,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 5725 on 2026-11-14 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
+| Every test passes, as many as in soliscode-quant | Yes: 5760 on 2026-11-16 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: `0.1.1` installed into `~/.m2` from a tag | Not yet (#1) |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |

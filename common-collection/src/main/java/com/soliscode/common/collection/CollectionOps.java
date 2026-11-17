@@ -218,7 +218,12 @@ public final class CollectionOps {
     public static boolean removeAllByIdentity(final Iterable<?> iterable,
                                               final Collection<?> c) {
         if (iterable instanceof IdentitySet<?> identity) {
-            return identity.removeAll(c);
+            // IdentitySet.removeAll asks c's contains, which compares by equals.
+            boolean modified = false;
+            for (final Object o : c) {
+                modified |= identity.remove(o);
+            }
+            return modified;
         }
         return IteratorOps.removeAllByIdentity(iterable.iterator(), c);
     }

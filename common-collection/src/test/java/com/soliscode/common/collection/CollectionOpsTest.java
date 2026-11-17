@@ -37,7 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /// Tests [CollectionOps]' identity check, which leaves an [IdentitySet] unchanged, `retainAll`, which says whether
 /// the collection changed, and `useFastContains`, which copies a large JDK list to a hash set and leaves a small
-/// one, and any collection whose `contains` may not be `equals` (#7).
+/// one, and any collection whose `contains` may not be `equals` (#7); and `removeAllByIdentity` on an [IdentitySet],
+/// which removes by identity (#35).
 class CollectionOpsTest {
 
     @Test
@@ -164,5 +165,23 @@ class CollectionOpsTest {
         final String[] large = {"x", "x", "x", "x"};
         assertThat(CollectionOps.toArray(plain, large)).isSameAs(large).containsExactly("a", "b", null, "x");
         assertThat(CollectionOps.toArray(l, new String[0])).containsExactly("a", "b");
+    }
+
+    @Test
+    @DisplayName("removeAllByIdentity on an IdentitySet removes by identity, whether the set is larger or not")
+    void removeAllByIdentityOnAnIdentitySetComparesByIdentity() {
+        final String a = new String("a");
+        final IdentitySet<String> larger = new IdentitySet<>(List.of(a, "b"));
+        assertThat(CollectionOps.removeAllByIdentity(larger, List.of(new String("a")))).isFalse();
+        assertThat(larger).hasSize(2);
+        assertThat(CollectionOps.removeAllByIdentity(larger, List.of(a))).isTrue();
+        assertThat(larger).containsExactly("b");
+
+        final String c = new String("c");
+        final IdentitySet<String> smaller = new IdentitySet<>(List.of(c));
+        assertThat(CollectionOps.removeAllByIdentity(smaller, List.of(new String("c"), "d"))).isFalse();
+        assertThat(smaller).hasSize(1);
+        assertThat(CollectionOps.removeAllByIdentity(smaller, List.of(c, "d"))).isTrue();
+        assertThat(smaller).isEmpty();
     }
 }

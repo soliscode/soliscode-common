@@ -32,6 +32,8 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **A synchronized sorted list's descending and reversed views are synchronized too (T-0036).** On a list from `Views.synchronizedSortedList` (a `SynchronizedSortedListView`), `descendingList()` returned the wrapped list's descending view itself, and `reversed()` the wrapped list's reversed view, so calls through either took no lock and raced the threads using the synchronized list. Now `descendingList()` returns a `SynchronizedSortedListView` on the same mutex, as `subList`, `headList` and `tailList` already did, and `reversed()` returns that same synchronized descending list. As with the list itself, iterating either view must be done holding the mutex. `SynchronizedSortedListView` now has `equals`, `hashCode` and `toString`, synchronized on the mutex, that are the wrapped list's, so the list and its views equal any list of the same elements in the same order, as `List` specifies; before, they were `Object`'s.
+
 ## 0.1.4 — 2026-11-18
 
 Commit `9d6e05e`. Full verify: Tests run: 6571, Failures: 0, Errors: 0.

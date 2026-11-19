@@ -283,6 +283,8 @@ public class SynchronizedSortedListView<E> implements SortedList<E>, Serializabl
         return sorted.listIterator(index); // Must be manually synchronized by the user
     }
 
+    /// {@inheritDoc}
+    /// @implNote The returned list is synchronized on the same mutex as this list.
     @Override
     public SortedList<E> subList(final int fromIndex, final int toIndex) {
         synchronized (mutex) {
@@ -358,8 +360,6 @@ public class SynchronizedSortedListView<E> implements SortedList<E>, Serializabl
 
     /// {@inheritDoc}
     /// @implSpec This method is synchronized on this object or an external mutex.
-    /// {@inheritDoc}
-    /// @implSpec This method is synchronized on this object or an external mutex.
     @Override
     public E removeLast() {
         synchronized (mutex) {
@@ -367,11 +367,11 @@ public class SynchronizedSortedListView<E> implements SortedList<E>, Serializabl
         }
     }
 
+    /// {@inheritDoc}
+    /// @implNote The returned list is [#descendingList()]: it is synchronized on the same mutex as this list.
     @Override
     public List<E> reversed() {
-        synchronized (mutex) {
-            return sorted.reversed();
-        }
+        return descendingList();
     }
 
     /// {@inheritDoc}
@@ -466,11 +466,41 @@ public class SynchronizedSortedListView<E> implements SortedList<E>, Serializabl
     }
 
     /// {@inheritDoc}
-    /// @implSpec This method is synchronized on this object or an external mutex.
+    /// @implNote The returned list is synchronized on the same mutex as this list, as `subList`'s is.
     @Override
     public SortedList<E> descendingList() {
         synchronized (mutex) {
-            return sorted.descendingList();
+            return new SynchronizedSortedListView<>(sorted.descendingList(), mutex);
+        }
+    }
+
+    /// {@inheritDoc}
+    /// @implSpec This method is synchronized on this object or an external mutex.
+    @Override
+    public boolean equals(final @Nullable Object o) {
+        if (this == o) {
+            return true;
+        }
+        synchronized (mutex) {
+            return sorted.equals(o);
+        }
+    }
+
+    /// {@inheritDoc}
+    /// @implSpec This method is synchronized on this object or an external mutex.
+    @Override
+    public int hashCode() {
+        synchronized (mutex) {
+            return sorted.hashCode();
+        }
+    }
+
+    /// {@inheritDoc}
+    /// @implSpec This method is synchronized on this object or an external mutex.
+    @Override
+    public String toString() {
+        synchronized (mutex) {
+            return sorted.toString();
         }
     }
 

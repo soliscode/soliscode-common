@@ -1,6 +1,6 @@
 ---
 name: gates
-description: Run the build and quality gates for what the current branch changed — the install gate (enforcer, licences, Checkstyle, compile with ErrorProne and NullAway, Javadoc) with its ErrorProne count, the touched modules' tests, and the full verify through scripts/verify.sh (every test, the coverage checks, Javadoc) — one Maven build at a time, and report green or the failures. Use before saying a task is done or before "commit and merge".
+description: Run the build and quality gates for what the current branch changed — the install gate (enforcer, licences, Checkstyle, compile with ErrorProne and NullAway, Javadoc) with its ErrorProne count, the touched modules' tests, and the full verify through scripts/verify.sh (every test, the coverage checks, Javadoc, the jars' module names) — one Maven build at a time, and report green or the failures. Use before saying a task is done or before "commit and merge".
 argument-hint: "[install | verify | <module>… | <TestClass>…]"
 ---
 

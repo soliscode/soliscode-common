@@ -17,10 +17,10 @@ Built (#1). Every package is under `com.soliscode.common.core` or `com.soliscode
 
 ## Public API
 
-- There is no `module-info.java`, so every public type in `com.soliscode.common.*` is public API.
+- There is no `module-info.java`, so every public type in `com.soliscode.common.*` is public API. Built (#44): the jars' module names, `com.soliscode.common.core` and `com.soliscode.common.collection` ([architecture.md](../system/architecture.md) section 1), are public API too: renaming one breaks a dependent's `requires`.
 - Until the first release, `0.1.1`, public API may be broken, without asking first, by a task whose acceptance criteria call for the break (the user's decision, soliscode/soliscode-quant#23). A task does not break API outside what it is for. Once `0.1.1` is released, a change that breaks callers is the user's decision.
 - A change that breaks callers (a type, method or signature removed, renamed or changed, a result that changes) is recorded under `## Unreleased` in [RELEASES.md](../../../RELEASES.md) by the task that makes it. #1's renames of the coordinates and packages are recorded there.
-- Designed: a `module-info.java` per module that exports only its API, when a task redesigns the module ([architecture.md](../system/architecture.md) section 2). None is filed.
+- Designed: a `module-info.java` per module that exports only its API, when a task redesigns the module, keeping #44's module names ([architecture.md](../system/architecture.md) section 2). None is filed.
 
 ## Naming
 

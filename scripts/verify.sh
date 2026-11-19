@@ -75,6 +75,20 @@ dups=$(for jar in common-*/target/common-*.jar; do unzip -Z1 "$jar" | grep '\.cl
     | sort | uniq -d)
 [[ -z "$dups" ]] || die "classes in more than one module: $dups; nothing recorded"
 
+# Each module's jar has its stable module name, Automatic-Module-Name in its manifest (#44): common-core's is
+# com.soliscode.common.core. jar --describe-module exits 0 on a missing or invalid name, so its line
+# '<name>[@<version>] automatic' is read instead.
+for main in common-*/src/main/java; do
+    module=${main%%/*}
+    expected="com.soliscode.${module//-/.}"
+    jars=("$module"/target/"$module"-*.jar)
+    [[ ${#jars[@]} -eq 1 && -f "${jars[0]}" ]] || die "$module has no jar, or more than one, in $module/target; nothing recorded"
+    name=$(jar --describe-module --file "${jars[0]}" | sed -n 's/^\([^@ ]*\)\(@[^ ]*\)\{0,1\} automatic$/\1/p')
+    [[ "$name" == "$expected" ]] \
+        || die "${jars[0]} has module name '${name}', not $expected (Automatic-Module-Name in its manifest); nothing recorded"
+    echo "verify.sh: ${jars[0]} is module $name"
+done
+
 after=$(working_tree)
 [[ "$after" == "$tree" ]] || die "the working copy changed while the build ran ($tree, now $after); nothing recorded"
 

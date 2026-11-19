@@ -24,14 +24,14 @@ Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:
 
 It is a library: there is no application, server or command line. Its users are soliscode-quant and the other SolisCode projects. It is part of the split of the quant libraries (the user's decisions of 2026-11-05, soliscode/soliscode-quant#6): the code is soliscode-quant's `quant-core` and `quant-collection` at commit `4b76c3a`, with the packages renamed from `com.soliscode.quant.core` and `com.soliscode.quant.collection`; its history stays in soliscode-quant. soliscode-quant moves to these libraries in soliscode/soliscode-quant#40.
 
-The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, installed into `~/.m2` only. No release has been made yet; the first, `0.1.1`, is #1's. [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
+The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, installed into `~/.m2` only. Releases 0.1.1 to 0.1.4 have been made, with `v0.1.2` to `v0.1.4` tagged. [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
 
 ## 3. Goals
 
 Each goal has a "strong means" criterion: a test or a measurement that shows it met. Section 9 gives each criterion's state.
 
 1. **Usable by any SolisCode library.**
-   Strong means: `common-core`'s only compile-scope dependency is JSpecify (Apache Commons Lang 3 until #13); `common-collection`'s are `common-core` and JSpecify, at the parent's versions; no main source depends on soliscode-test or on any other SolisCode library; and a release is installed into `~/.m2` as `com.soliscode:common-core:0.1.N` and `com.soliscode:common-collection:0.1.N`. The dependencies: Built (#1, #13). The release: Designed (#1, `0.1.1`, made by `release.sh`).
+   Strong means: `common-core`'s only compile-scope dependency is JSpecify (Apache Commons Lang 3 until #13); `common-collection`'s are `common-core` and JSpecify, at the parent's versions; no main source depends on soliscode-test or on any other SolisCode library; and a release is installed into `~/.m2` as `com.soliscode:common-core:0.1.N` and `com.soliscode:common-collection:0.1.N`; and each jar has a stable module name, `com.soliscode.common.core` and `com.soliscode.common.collection`, so that a modular dependent can `requires` it. The dependencies: Built (#1, #13). The releases: Built (#1, made by `release.sh`; 0.1.1 to 0.1.4, with `v0.1.2` to `v0.1.4` tagged). The module names: Built (#44, checked by `scripts/verify.sh`).
 2. **The same gates as every SolisCode library.**
    Strong means: every gate the parent gives (section 7) runs and passes in both modules, with no gate turned off or lowered, and no finding. Built (#1).
 
@@ -44,10 +44,11 @@ Built by #1: the `com.soliscode` coordinates and packages; the shared parent; JS
 
 Built by #13: the `common-core` part of soliscode/soliscode-quant#30, Commons Lang replaced with the JDK, and `Initializer` no longer wrapping `Error`s.
 
+Built by #44: each jar's stable module name, `com.soliscode.common.core` and `com.soliscode.common.collection` (architecture.md section 1), checked by `scripts/verify.sh`.
+
 ### 4.2 Designed
-- The first release, `0.1.1` (#1).
 - The faults and unfinished parts soliscode-quant filed against `quant-collection` and `quant-core`: they move here, as tasks of this project, in soliscode/soliscode-quant#40. They are, in soliscode/soliscode-quant: #10 (8 methods of `SeriesTest` lack `@Test`, so they do not run), #12 (`ListOps` and `AbstractSortedList` binary searches), #13 (`IteratorOps`), #14 (`CollectionOps`), #15 (the filtered and null-refusing views, `Views`' return types), #16 (`DateSeries.subSeries`, `SegmentedArray`, `ArrayOps.fill`), #17 (the maps), #22 (`ArraySeries.get`), and the collection part of #25. Its #7 (`SegmentedList`) moves too, though the class was removed before the import (RELEASES.md).
-- A `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), when a task redesigns the module. None is filed.
+- A `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), when a task redesigns the module, keeping #44's module names. None is filed.
 
 ### 4.3 Not goals
 - A test library: that is soliscode-test. This project's tests use it; its main code never does.
@@ -97,6 +98,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 |-----------|-------|
 | Every test passes, as many as in soliscode-quant | Yes: 6571 on 2026-11-18 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
-| Goal 1: `0.1.1` installed into `~/.m2` from a tag | Not yet (#1) |
+| Goal 1: a release installed into `~/.m2` | Yes: 0.1.1 to 0.1.4, with `v0.1.2` to `v0.1.4` tagged (RELEASES.md) |
+| Goal 1: each jar has a stable module name | Yes (#44): `scripts/verify.sh` refuses to record a build whose jars lack `com.soliscode.common.core` and `com.soliscode.common.collection` |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |
 | Section 6: every collection shown to keep its contract by soliscode-test's contract tests | Partly: the series are (#19), against `SeriesContract` (#21), and the concurrent series against `ConcurrentSeriesContract` (#20); the filtered list and set views and the null-preventing collection and list against soliscode-test's contracts (#8); `ConcurrentIntObjectArrayMap` against `ConcurrentIntObjectMapContract`, this project's contract for `IntObjectMap` and `ConcurrentIntObjectMap`, and soliscode-test's `ThreadSafeConcurrentMapContract` (#37); the other collections are not run against a contract |

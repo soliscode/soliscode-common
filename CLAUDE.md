@@ -68,7 +68,7 @@ Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforce
 
 ```bash
 mvn -B -Djacoco.check.skip=true -DskipTests install   # the install gate: enforcer, licences, Checkstyle, compile with ErrorProne and NullAway, Javadoc
-scripts/verify.sh                                     # the full verify from clean (every test, the coverage checks), recorded for release.sh
+scripts/verify.sh                                     # the full verify from clean (every test, the coverage checks, the jars' module names), recorded for release.sh
 mvn -B verify                                         # the same build, unrecorded
 mvn -B -pl <module> -am install                       # one module and the modules it needs, with tests
 mvn -B -pl <module> -Dtest='Class#method' test        # one test (common-collection needs common-core installed)
@@ -123,8 +123,8 @@ Two modules; the dependency graph and the packages are in `architecture.md`.
 
 | Module | What | Depends on |
 |--------|------|------------|
-| `common-core` | `Preconditions`, `Predicates`, `Initializer`; builders; mutable holders; `ObjectProxy` | nothing in the project (JSpecify) |
-| `common-collection` | Sorted array lists, series, identity sets, typed and bidirectional maps, multimaps, views | `common-core` (and JSpecify) |
+| `common-core` | `Preconditions`, `Predicates`, `Initializer`; builders; mutable holders; `ObjectProxy`. Module `com.soliscode.common.core` (#44) | nothing in the project (JSpecify) |
+| `common-collection` | Sorted array lists, series, identity sets, typed and bidirectional maps, multimaps, views. Module `com.soliscode.common.collection` (#44) | `common-core` (and JSpecify) |
 
 Both test with `com.soliscode:soliscode-test:0.1.5` (0.1.1 until #20, 0.1.2 until #32, 0.1.3 until #29, 0.1.4 until #34), at test scope only, with JUnit 6 and AssertJ.
 

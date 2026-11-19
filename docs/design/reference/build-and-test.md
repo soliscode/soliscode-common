@@ -16,7 +16,7 @@ The gates, their switches and the flags never to use are soliscode-parent's, and
 Built (#1):
 
 ```bash
-scripts/verify.sh                                # the full verify from clean, recorded for releases
+scripts/verify.sh                                # the full verify from clean, with the jars' module names checked, recorded for releases
 mvn -B clean verify                              # the same build, unrecorded: every gate, every test
 mvn -B install                                   # build, test and install both modules (0.1-SNAPSHOT) into ~/.m2
 mvn -B -pl common-collection -am install         # one module and the modules it needs
@@ -57,8 +57,10 @@ Built (#1). The seven things the parent's "What a child adds" asks for, and what
 6. Their dependencies, without versions; the root's `dependencyManagement` names `common-core` and soliscode-test, with `soliscode-test.version` (dependency-management.md).
 7. `.flattened-pom.xml` in `.gitignore`.
 8. The root's `<modules>`, `common-core` before `common-collection`.
+9. Built (#44): `automatic.module.name` in each module, `com.soliscode.common.core` and `com.soliscode.common.collection`, which the root's `pluginManagement` of `maven-jar-plugin` writes as `Automatic-Module-Name` in the jar's manifest (architecture.md section 1).
+10. Built (#44, the user's decision): `legacyMode` `true` for `maven-javadoc-plugin`, in the root's `pluginManagement`. With a module name in the jar, the plugin otherwise runs javadoc in module mode, with `common-core`'s jar patched into `common-collection`'s module (`--patch-module`), where an `{@inheritDoc}` on a method that overrides one `common-core` declares (`Views.CollectionViewBuilder.self()`, over `Builder.self()`) fails the gate. In legacy mode javadoc runs on the class path, with the parent's doclint options, on every source file. Two things differ from before #44: the plugin passes no `-sourcepath`, only the list of files, and it leaves any `module-info.java` out of what javadoc documents and checks. There is none today; the task that adds one (architecture.md section 2) removes `legacyMode`.
 
-It adds no Surefire, Javadoc, JaCoCo or Checkstyle configuration, and no plugin.
+It adds no Surefire, JaCoCo or Checkstyle configuration, and no plugin of its own.
 
 ## Tests
 
@@ -83,7 +85,7 @@ A task that raises a module's coverage may raise its minimum; none lowers one wi
 
 ## Releases
 
-The version scheme and the release history are in [RELEASES.md](../../../RELEASES.md). The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, installed in the local Maven repository only, and the parent's flatten plugin writes each installed POM (the root's and the modules') with the version resolved. No release has been made yet; the first, `0.1.1`, is #1's.
+The version scheme and the release history are in [RELEASES.md](../../../RELEASES.md). The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, installed in the local Maven repository only, and the parent's flatten plugin writes each installed POM (the root's and the modules') with the version resolved. Releases 0.1.1 to 0.1.4 have been made, with `v0.1.2` to `v0.1.4` tagged.
 
 ### The record of a green build
 
@@ -91,7 +93,7 @@ Built (#1), as in soliscode-quant. `scripts/verify.sh` takes no arguments. It re
 - **Key:** the tree of the working copy when the build started: every tracked file, and every untracked file `.gitignore` does not exclude. The script names it with `git write-tree` from a temporary index (`git read-tree HEAD`, then `git add -A`), so the real index is not touched.
 - **Where:** `$(git rev-parse --git-common-dir)/soliscode/verified/<tree>`, inside `.git`: local to the clone, shared by its worktrees, never committed.
 - **What:** the date, the commit `HEAD` was at, the tree, and the test totals summed from every module's `common-*/target/surefire-reports/TEST-*.xml`.
-- A build is recorded only if it ran tests and none failed or errored; if as many modules met their coverage check (`All coverage checks have been met.` in the log) as have `src/main/java`, and no JaCoCo goal was skipped (`Skipping JaCoCo execution`); and if no class is in both modules' jars (`common-*/target/common-*.jar`, `module-info` aside).
+- A build is recorded only if it ran tests and none failed or errored; if as many modules met their coverage check (`All coverage checks have been met.` in the log) as have `src/main/java`, and no JaCoCo goal was skipped (`Skipping JaCoCo execution`); if no class is in both modules' jars (`common-*/target/common-*.jar`, `module-info` aside); and, since #44, if each module with `src/main/java` has exactly one jar, `common-<x>/target/common-<x>-*.jar`, whose module name is `com.soliscode.common.<x>`. The script reads the name from the `<name>[@<version>] automatic` line `jar --describe-module` prints, not from its exit status, which is 0 for a name derived from the file (`common.core`) and for an invalid one, and prints each jar's name.
 - If the tree changed while the build ran, nothing is recorded, and the script says so.
 
 A branch's green verify counts for its squash merge on `main` when the merge's tree is the branch's working copy. Otherwise there is no record for the merge (never a wrong one), and the `release` skill runs the verify once on `main`.
@@ -123,3 +125,4 @@ Inherited, not run here since #1: `mvn site` would produce the project reports, 
 - No CI pipeline: the gates run locally.
 - No deployment to a remote repository: releases are installed in `~/.m2` only.
 - No benchmarks.
+- No module-name check in a plain `mvn verify`: `scripts/verify.sh` makes it (#44), and the `gates` skill runs that before every merge of a change to Java, a POM, `.mvn/` or `scripts/`. An enforcer `requireProperty` on `automatic.module.name` was considered and turned down: it would check the property, not the manifest.

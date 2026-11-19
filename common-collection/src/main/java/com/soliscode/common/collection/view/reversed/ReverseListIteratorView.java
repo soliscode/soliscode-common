@@ -61,7 +61,7 @@ public class ReverseListIteratorView<E> implements ListIterator<E> {
 
     @Override
     public int previousIndex() {
-        return original.nextIndex() - 1;
+        return nextIndex() - 1;
     }
 
     @Override

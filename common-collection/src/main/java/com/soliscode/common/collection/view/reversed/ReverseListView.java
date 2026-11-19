@@ -2,6 +2,7 @@ package com.soliscode.common.collection.view.reversed;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.function.IntFunction;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+import org.jspecify.annotations.Nullable;
 
 import com.soliscode.common.collection.array.ArrayOps;
 import com.soliscode.common.collection.proxy.ListProxy;
@@ -103,8 +105,18 @@ public class ReverseListView<E> extends ListProxy<E> {
     }
 
     @Override
+    @SuppressWarnings("unchecked") // As ArrayList.toArray(T[]): the copy has a's runtime type, so it is a T[].
     public <T> T [] toArray(final T [] a) {
-        return ArrayOps.reverse(origin().toArray(a));
+        // One snapshot of the list, exactly sized, so that a list another thread changes is reversed whole.
+        final Object[] elements = ArrayOps.reverse(origin().toArray());
+        if (a.length < elements.length) {
+            return (T[]) Arrays.copyOf(elements, elements.length, a.getClass());
+        }
+        System.arraycopy(elements, 0, a, 0, elements.length);
+        if (a.length > elements.length) {
+            a[elements.length] = null;
+        }
+        return a;
     }
 
     @Override
@@ -143,8 +155,9 @@ public class ReverseListView<E> extends ListProxy<E> {
     }
 
     @Override
-    public void sort(final Comparator<? super E> c) {
-        origin().sort(c.reversed());
+    public void sort(final @Nullable Comparator<? super E> c) {
+        // A null comparator is the elements' natural ordering, as List.sort specifies.
+        origin().sort(c == null ? Collections.reverseOrder() : c.reversed());
     }
 
     @Override

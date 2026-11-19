@@ -20,10 +20,14 @@ import com.soliscode.common.collection.list.SortedList;
 
 /// A view of a [SortedList] object that does not allow any modifications.
 ///
-/// To create an unmodifiable iew of an SortedList, use the `unmodifiableSortedlist` method in the
-/// [View][com.soliscode.common.collection.view.Views] utility class:
+/// The lists it returns (its sub-lists, element views, descending list and reversed list) and its iterators are
+/// unmodifiable too: each method that would change the list throws `UnsupportedOperationException`. The view and the
+/// lists it returns equal, hash and print as the wrapped list does, as [List#equals] and [List#hashCode] specify.
+///
+/// To create an unmodifiable view of a SortedList, use the `unmodifiableSortedList` method in the
+/// [Views][com.soliscode.common.collection.view.Views] utility class:
 /// ```java
-/// SortedList<Integer> view = Views.unmodifiableSortedList(iterator);
+/// SortedList<Integer> view = Views.unmodifiableSortedList(sortedList);
 ///```
 /// @param <E> the element type.
 /// @author evanbergstrom
@@ -36,8 +40,8 @@ public class UnmodifiableSortedListView<E> implements SortedList<E>, Serializabl
     /// The underlying sorted list that this view presents.
     final SortedList<E> sorted;
 
-    /// Creates an instance of `UnmodifiableSortedList` tat provides a view on the specified sorted list that does not
-    /// allow modification.
+    /// Creates an instance of `UnmodifiableSortedListView` that provides a view on the specified sorted list that does
+    /// not allow modification.
     ///
     /// @param sortedArg The sorted list to create the view on.
     public UnmodifiableSortedListView(final SortedList<E> sortedArg) {
@@ -311,11 +315,15 @@ public class UnmodifiableSortedListView<E> implements SortedList<E>, Serializabl
         return sorted.higherIndex(e);
     }
 
+    /// {@inheritDoc}
+    /// @implNote The returned list is unmodifiable, as `subList`'s is.
     @Override
     public SortedList<E> descendingList() {
-        return sorted.descendingList();
+        return new UnmodifiableSortedListView<>(sorted.descendingList());
     }
 
+    /// {@inheritDoc}
+    /// @implNote The returned list is unmodifiable.
     @Override
     public SortedList<E> subList(final int fromIndex, final int toIndex) {
         return new UnmodifiableSortedListView<>(sorted.subList(fromIndex, toIndex));
@@ -366,9 +374,11 @@ public class UnmodifiableSortedListView<E> implements SortedList<E>, Serializabl
         throw new UnsupportedOperationException();
     }
 
+    /// {@inheritDoc}
+    /// @implNote The returned list is [#descendingList()]: it is unmodifiable.
     @Override
     public List<E> reversed() {
-        return SortedList.super.reversed();
+        return descendingList();
     }
 
     @Override
@@ -399,5 +409,26 @@ public class UnmodifiableSortedListView<E> implements SortedList<E>, Serializabl
     @Override
     public SortedList<E> tailList(final E from) {
         return new UnmodifiableSortedListView<>(sorted.tailList(from));
+    }
+
+    /// {@inheritDoc}
+    /// @implSpec This method returns the wrapped list's `equals`.
+    @Override
+    public boolean equals(final @Nullable Object o) {
+        return this == o || sorted.equals(o);
+    }
+
+    /// {@inheritDoc}
+    /// @implSpec This method returns the wrapped list's `hashCode`.
+    @Override
+    public int hashCode() {
+        return sorted.hashCode();
+    }
+
+    /// {@inheritDoc}
+    /// @implSpec This method returns the wrapped list's `toString`.
+    @Override
+    public String toString() {
+        return sorted.toString();
     }
 }

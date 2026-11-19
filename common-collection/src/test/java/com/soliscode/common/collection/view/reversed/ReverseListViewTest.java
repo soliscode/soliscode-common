@@ -18,6 +18,7 @@ package com.soliscode.common.collection.view.reversed;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ListIterator;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,66 @@ public class ReverseListViewTest {
         assertThat(view).isNotEqualTo(List.of("c", "b"));
         assertThat(view).isNotEqualTo(List.of("c", "b", "a", "z"));
         assertThat(view.equals((Object) "cba")).isFalse();
+    }
+
+    @Test
+    @DisplayName("toArray into a larger array reverses only the elements, and leaves the null after them and the rest")
+    public void toArrayIntoLargerArray() {
+        final ReverseListView<Integer> view = new ReverseListView<>(new ArrayList<>(List.of(10, 20, 30)));
+        final Integer[] larger = {-1, -1, -1, -1, -1};
+
+        assertThat(view.toArray(larger)).isSameAs(larger).containsExactly(30, 20, 10, null, -1);
+        assertThat(view.toArray(new Integer[0])).containsExactly(30, 20, 10);
+        assertThat(view.toArray(new Integer[3])).containsExactly(30, 20, 10);
+    }
+
+    @Test
+    @DisplayName("toArray into an array reverses one snapshot of the list, though the list grows as it is copied")
+    public void toArrayReversesOneSnapshot() {
+        final List<Integer> growing = new ArrayList<>(List.of(10, 20, 30)) {
+            @Override
+            public Object[] toArray() {
+                final Object[] snapshot = super.toArray();
+                add(40);
+                return snapshot;
+            }
+
+            @Override
+            public <T> T[] toArray(final T[] a) {
+                final T[] snapshot = super.toArray(a);
+                add(40);
+                return snapshot;
+            }
+        };
+        final ReverseListView<Integer> view = new ReverseListView<>(growing);
+
+        final Integer[] larger = {-1, -1, -1, -1, -1};
+
+        assertThat(view.toArray(larger)).isSameAs(larger).containsExactly(30, 20, 10, null, -1);
+    }
+
+    @Test
+    @DisplayName("A reverse view's list iterator gives each position's indices in the view's order")
+    public void listIteratorIndicesInItsOrder() {
+        final ReverseListView<Integer> view = new ReverseListView<>(new ArrayList<>(List.of(10, 20, 30)));
+
+        for (int start = 0; start <= view.size(); start++) {
+            final ListIterator<Integer> it = view.listIterator(start);
+            for (int position = start; ; position++) {
+                assertThat(it.nextIndex()).as("nextIndex at %d", position).isEqualTo(position);
+                assertThat(it.previousIndex()).as("previousIndex at %d", position).isEqualTo(position - 1);
+                if (!it.hasNext()) {
+                    break;
+                }
+                it.next();
+            }
+        }
+        final ListIterator<Integer> it = view.listIterator();
+        assertThat(it.previousIndex()).isEqualTo(-1);
+        assertThat(it.next()).isEqualTo(30);
+        assertThat(it.previousIndex()).isZero();
+        assertThat(it.previous()).isEqualTo(30);
+        assertThat(it.previousIndex()).isEqualTo(-1);
     }
 
     @Test

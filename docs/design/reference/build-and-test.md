@@ -8,7 +8,7 @@ The gates, their switches and the flags never to use are soliscode-parent's, and
 
 - Maven 3.9 or later.
 - Built (#1): JDK 25 on the `PATH`, with no toolchains entry. No preview feature is used. The enforcer refuses an older JDK or Maven.
-- In `~/.m2`: `com.soliscode:soliscode-parent:0.1.9` with `soliscode-build-tools:0.1.9` and `soliscode-architecture:0.1.9`, and `com.soliscode:soliscode-test:0.1.5` (parent and build-tools 0.1.8 and soliscode-test 0.1.4 until #34; parent and build-tools 0.1.3, soliscode-test 0.1.2, until #32; and soliscode-test 0.1.3 until #29). None is on Maven Central; a release of each, made in its own clone, installs it. The root POM names the parent with an empty `<relativePath/>`, so Maven never looks for it in a sibling directory.
+- In `~/.m2`: `com.soliscode:soliscode-parent:0.1.10` with `soliscode-build-tools:0.1.10` and `soliscode-architecture:0.1.10`, and `com.soliscode:soliscode-test:0.1.5` (parent, build-tools and soliscode-architecture 0.1.9 until #42; parent and build-tools 0.1.8 and soliscode-test 0.1.4 until #34; parent and build-tools 0.1.3, soliscode-test 0.1.2, until #32; and soliscode-test 0.1.3 until #29). None is on Maven Central; a release of each, made in its own clone, installs it. The root POM names the parent with an empty `<relativePath/>`, so Maven never looks for it in a sibling directory.
 - Never print or change `~/.m2/settings.xml`. It holds credentials, and Maven reads it without being told to.
 
 ## Commands
@@ -31,7 +31,7 @@ The full verify takes 30 to 35 seconds (2026-11-15, after #29, on an Apple machi
 
 ## Gates
 
-Every gate is inherited from soliscode-parent 0.1.9 (0.1.8 until #34, 0.1.3 until #32). This project configures none of them itself, and each passes in both modules with no finding (#1, on 0.1.8 #32, and on 0.1.9 #34). 0.1.9 adds the architecture gate, three Checkstyle limits and a second coverage rule; on moving to it (#34) they found two tangles of packages in `common-collection`, four cycles between pairs of packages (architecture.md section 3.1 says how they were broken), three test methods over the Checkstyle limits, split, and 13 main methods over the coverage rule, now tested. Since 0.1.4 the parent's gate guard (enforcer executions at `validate`) fails the build if a child sets a gate plugin's version, dependencies or deciding settings, a property that narrows a gate, Surefire's `forkCount` 0 or an `argLine` without `@{argLine}`, or (since 0.1.6) a setting the parent fixes given twice in a gate's execution; this project's POMs set none of them. Since 0.1.5 the Javadoc gate leaves out `jmh_generated` packages, and since 0.1.6 the coverage gate leaves out `generated`, `artiogen` and `jmh_generated` packages; this project has none.
+Every gate is inherited from soliscode-parent 0.1.10 (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32). This project configures none of them itself, and each passes in both modules with no finding (#1, on 0.1.8 #32, on 0.1.9 #34, and on 0.1.10 #42). 0.1.10 changes no gate: it adds the management of JMH and the `soliscode-benchmark` execution ("Benchmarks"). 0.1.9 adds the architecture gate, three Checkstyle limits and a second coverage rule; on moving to it (#34) they found two tangles of packages in `common-collection`, four cycles between pairs of packages (architecture.md section 3.1 says how they were broken), three test methods over the Checkstyle limits, split, and 13 main methods over the coverage rule, now tested. Since 0.1.4 the parent's gate guard (enforcer executions at `validate`) fails the build if a child sets a gate plugin's version, dependencies or deciding settings, a property that narrows a gate, Surefire's `forkCount` 0 or an `argLine` without `@{argLine}`, or (since 0.1.6) a setting the parent fixes given twice in a gate's execution; this project's POMs set none of them. Since 0.1.5 the Javadoc gate leaves out `jmh_generated` packages, and since 0.1.6 the coverage gate leaves out `generated`, `artiogen` and `jmh_generated` packages; this project has none.
 
 | Gate | Phase | State here |
 |------|-------|------------|
@@ -49,7 +49,7 @@ A change is done only with zero findings from every gate. The flags never to use
 ## What this project adds
 
 Built (#1). The seven things the parent's "What a child adds" asks for, and what a multi-module child adds:
-1. The parent, `com.soliscode:soliscode-parent:0.1.9` (0.1.8 until #34, 0.1.3 until #32), with `<relativePath/>`, in the root POM; each module's parent is the root, `com.soliscode:soliscode-common`.
+1. The parent, `com.soliscode:soliscode-parent:0.1.10` (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32), with `<relativePath/>`, in the root POM; each module's parent is the root, `com.soliscode:soliscode-common`.
 2. `revision` `0.1-SNAPSHOT` in the root `pom.xml`; the root's and the modules' version is `${revision}`.
 3. `.mvn/jvm.config`, exactly the parent's ten `--add-exports` and `--add-opens` lines for ErrorProne.
 4. An empty `.errorprone` file in each module: `common-core/.errorprone` and `common-collection/.errorprone`. The root has none, since it has no sources.
@@ -59,6 +59,7 @@ Built (#1). The seven things the parent's "What a child adds" asks for, and what
 8. The root's `<modules>`, `common-core` before `common-collection`.
 9. Built (#44): `automatic.module.name` in each module, `com.soliscode.common.core` and `com.soliscode.common.collection`, which the root's `pluginManagement` of `maven-jar-plugin` writes as `Automatic-Module-Name` in the jar's manifest (architecture.md section 1).
 10. Built (#44, the user's decision): `legacyMode` `true` for `maven-javadoc-plugin`, in the root's `pluginManagement`. With a module name in the jar, the plugin otherwise runs javadoc in module mode, with `common-core`'s jar patched into `common-collection`'s module (`--patch-module`), where an `{@inheritDoc}` on a method that overrides one `common-core` declares (`Views.CollectionViewBuilder.self()`, over `Builder.self()`) fails the gate. In legacy mode javadoc runs on the class path, with the parent's doclint options, on every source file. Two things differ from before #44: the plugin passes no `-sourcepath`, only the list of files, and it leaves any `module-info.java` out of what javadoc documents and checks. There is none today; the task that adds one (architecture.md section 2) removes `legacyMode`.
+11. Built (#42): in `common-collection`, `jmh-core` at test scope and JMH's annotation processor, `jmh-generator-annprocess`, on `maven-compiler-plugin`'s `default-testCompile` `annotationProcessorPaths`, both without a version, as soliscode-parent's "Benchmarks in a child" says ("Benchmarks"). The test compile alone; the main compile, with ErrorProne's processor path, is the parent's.
 
 It adds no Surefire, JaCoCo or Checkstyle configuration, and no plugin of its own.
 
@@ -82,6 +83,24 @@ Built (#1). The parent's `coverage` profile, which a module's `src/main/java` tu
 | `common-collection` | 326 | 2,196 | 14.8% | 0.05 |
 
 A task that raises a module's coverage may raise its minimum; none lowers one without the user's word. `-Djacoco.check.skip=true` skips the check alone, for a build that runs no tests (`release.sh` uses it); the full verify never passes it. Measure test time with `-Djacoco.skip=true`, since the coverage agent slows the tests; never in a full verify.
+
+## Benchmarks
+
+Built (#42), on soliscode-parent 0.1.10's support for JMH benchmarks in a child's test sources (soliscode-parent's build-and-test.md, "Benchmarks in a child"). `common-collection` declares `org.openjdk.jmh:jmh-core` at `test` scope and names JMH's annotation processor, `jmh-generator-annprocess`, on `default-testCompile`'s `annotationProcessorPaths`, both at the parent's `jmh.version` (1.37). Its one JMH benchmark is `ConcurrentIntObjectArrayMapBenchmark`, in `com.soliscode.common.collection.map`'s test sources ([int-object-map.md](../system/int-object-map.md) section 6, which records the results):
+
+```bash
+mvn -B -Djacoco.check.skip=true -DskipTests install       # the install gate: common-core installed, the benchmark compiled
+mvn -B -pl common-collection test-compile exec:exec@soliscode-benchmark \
+    -Djmh.args='-foe true -prof gc ConcurrentIntObjectArrayMapBenchmark'
+```
+
+- **No gate runs it.** It is a JMH `@Benchmark` class, not a JUnit test: Surefire hands JUnit the classes JMH generates (`*_jmhTest`, in `jmh_generated` packages), and JUnit finds no test in them, so the test count does not change. The `soliscode-benchmark` execution of `exec-maven-plugin` runs only on its own command.
+- **No coverage agent.** The execution runs `org.openjdk.jmh.Main` in a JVM of its own on the module's test class path, with no `argLine`, so neither it nor JMH's forks have JaCoCo's agent: JMH prints `# VM options: <none>`.
+- **Its settings** are the class's annotations (3 forks, 5 warm-up and 5 measurement iterations of 1 s, average time in ns). `-foe true` makes a case that throws fail the run; `-prof gc` adds each case's allocation per operation. `jmh.args` is JMH's own command line: a regular expression after the options picks the cases (`ConcurrentIntObjectArrayMapBenchmark.mapGet`), and `-f 1 -wi 1 -i 1` makes a quick run, not one to record.
+- **`-pl common-collection`, after the install.** Without `-pl` the execution runs in `common-core` and the root too, where JMH is not on the class path, and fails; with `-pl`, `common-collection` resolves `common-core` from the local repository, hence the install first.
+- **On a quiet machine.** Nothing else should run meanwhile, a Maven build least of all.
+
+`SeriesBenchmark` and `ConcurrentSeriesBenchmark` are older and of another kind: JUnit test classes that time their own loops and run only with `-Dseries.benchmark=true` ([series.md](../system/series.md), [concurrent-series.md](../system/concurrent-series.md)).
 
 ## Releases
 
@@ -124,5 +143,5 @@ Inherited, not run here since #1: `mvn site` would produce the project reports, 
 
 - No CI pipeline: the gates run locally.
 - No deployment to a remote repository: releases are installed in `~/.m2` only.
-- No benchmarks.
+- No benchmark in a gate: the JMH benchmark ("Benchmarks") and the JUnit `SeriesBenchmark` and `ConcurrentSeriesBenchmark` run only on their own commands, and no gate compares their results with a baseline.
 - No module-name check in a plain `mvn verify`: `scripts/verify.sh` makes it (#44), and the `gates` skill runs that before every merge of a change to Java, a POM, `.mvn/` or `scripts/`. An enforcer `requireProperty` on `automatic.module.name` was considered and turned down: it would check the property, not the manifest.

@@ -15,7 +15,7 @@ When a document and the code disagree, the code says what exists. A change that 
 
 ## 2. What the system is
 
-Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.9` (0.1.8 until #34, 0.1.3 until #32) as its parent:
+Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.10` (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32) as its parent:
 
 | Module | Packages | What |
 |--------|----------|------|

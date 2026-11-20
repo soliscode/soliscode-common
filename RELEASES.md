@@ -32,6 +32,9 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **`ConcurrentIntObjectArrayMap.get(int)` takes about 30% less time per call (0.78 to 0.53 ns in #42's benchmark), within about 10% of a bare `AtomicReferenceArray.getAcquire` (T-0042).** Its range test is now the array's own bounds test, an unsigned comparison of `key - minKey` with the array's length, made in one branch, so the compiler drops the `VarHandle`'s bounds check; `containsKey`, `getOrDefault` and the writes use the same test. No change in behaviour. Measured by #42's benchmark ([int-object-map.md](docs/design/system/int-object-map.md) section 6.1).
+- **Built on `com.soliscode:soliscode-parent:0.1.10`, was 0.1.9 (T-0042).** The parent adds the management of JMH and a command that runs a module's JMH benchmarks; it changes no gate, and nothing a user of the libraries gets. `common-collection`'s tests gain JMH at test scope, for `ConcurrentIntObjectArrayMapBenchmark`, a benchmark of `ConcurrentIntObjectArrayMap.get` against a bare `AtomicReferenceArray` ([int-object-map.md](docs/design/system/int-object-map.md) section 6).
+
 ## 0.1.5 — 2026-11-19
 
 Commit `33f7587`. Full verify: Tests run: 6727, Failures: 0, Errors: 0.

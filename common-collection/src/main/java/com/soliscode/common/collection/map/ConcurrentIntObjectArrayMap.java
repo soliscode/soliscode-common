@@ -76,8 +76,6 @@ public final class ConcurrentIntObjectArrayMap<V> extends AbstractIntObjectMap<V
 
     private final @Nullable Object[] slots;
     private final int minKey;
-    /// `maxKey - minKey`, compared unsigned with `key - minKey` to test a key's range.
-    private final int span;
     private final AtomicInteger size = new AtomicInteger();
 
     /// Makes an empty map of the keys from `minKey` to `maxKey`, both included.
@@ -98,7 +96,6 @@ public final class ConcurrentIntObjectArrayMap<V> extends AbstractIntObjectMap<V
         }
         this.slots = new Object[(int) count];
         this.minKey = minKeyArg;
-        this.span = maxKeyArg - minKeyArg;
     }
 
     /// The least key the map holds.
@@ -112,13 +109,14 @@ public final class ConcurrentIntObjectArrayMap<V> extends AbstractIntObjectMap<V
     ///
     /// @return the greatest key
     public int maxKey() {
-        return minKey + span;
+        return minKey + slots.length - 1;
     }
 
-    /// The slot of a key, or `-1` if the key is outside the range.
+    /// The slot of a key, or `-1` if the key is outside the range. The test is the array's own bounds test, unsigned
+    /// against its length, so that the compiler can drop the `VarHandle`'s (int-object-map.md section 6).
     private int index(final int key) {
         final int i = key - minKey;
-        return Integer.compareUnsigned(i, span) <= 0 ? i : -1;
+        return Integer.compareUnsigned(i, slots.length) < 0 ? i : -1;
     }
 
     /// The slot of a key that is to be stored, refusing a key outside the range.
@@ -170,8 +168,8 @@ public final class ConcurrentIntObjectArrayMap<V> extends AbstractIntObjectMap<V
     /// @return the value, or `null` if the key is absent or outside the range
     @Override
     public @Nullable V get(final int key) {
-        final int i = index(key);
-        return i < 0 ? null : slot(i);
+        final int i = key - minKey;
+        return Integer.compareUnsigned(i, slots.length) < 0 ? slot(i) : null;
     }
 
     /// Puts a value for a key: one atomic swap; allocates nothing.

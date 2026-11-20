@@ -64,7 +64,7 @@ Recommend clearing the context (`/clear`, or a new session) in one line of the c
 
 All commands run from the repository root. Detail and pitfalls are in [`build-and-test.md`](docs/design/reference/build-and-test.md); the `gates` skill says which to run. **Never run two Maven builds at once**: they share `target/` and `~/.m2`.
 
-Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:0.1.9` (0.1.8 until #34, 0.1.3 until #32), and `com.soliscode:soliscode-test:0.1.5` (0.1.4 until #34, 0.1.2 until #32, 0.1.3 until #29) come from `~/.m2`.
+Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:0.1.10` (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32), and `com.soliscode:soliscode-test:0.1.5` (0.1.4 until #34, 0.1.2 until #32, 0.1.3 until #29) come from `~/.m2`.
 
 ```bash
 mvn -B -Djacoco.check.skip=true -DskipTests install   # the install gate: enforcer, licences, Checkstyle, compile with ErrorProne and NullAway, Javadoc
@@ -141,7 +141,7 @@ Both test with `com.soliscode:soliscode-test:0.1.5` (0.1.1 until #20, 0.1.2 unti
 - **Checkstyle** (Built, #1; the rules are in `java-conventions.md`): `final` parameters; lines of at most 120 characters; no star imports; the parent's import order; declaration order; no hidden fields (a constructor parameter that would hide one ends in `Arg`); no `System.out`/`System.err`; test methods named in plain camelCase, the sentence in `@DisplayName` (soliscode/soliscode-parent#2). There is no formatter configuration: match the surrounding code.
 - **Nullness:** JSpecify (Built, #1). Every package is `@NullMarked`; mark what may be null `@Nullable` (`org.jspecify.annotations.Nullable`, a type annotation: `Map.@Nullable Entry`, `String @Nullable []`). There is no `@NonNull`; the rules are in `java-conventions.md`, "Nullness".
 - **Javadoc:** every public and protected type, method and field (the Javadoc gate). Markdown `///` comments.
-- **Licence:** Apache 2.0 (`LICENSE.txt`). 222 of the 251 Java source files carry its header; put it on new files.
+- **Licence:** Apache 2.0 (`LICENSE.txt`). 223 of the 252 Java source files carry its header; put it on new files.
 - **Mermaid:** no semicolons in diagrams (node text, edge labels, `Note over`); Mermaid reads `;` as a statement end.
 - **Commits:** stage explicitly (no `git add -A`, `git commit -a` or bare `git stash`), and end the message with the `Co-Authored-By:` trailer.
 - **Changes a user of the libraries would see** go under `## Unreleased` in `RELEASES.md`, in the task that makes them.

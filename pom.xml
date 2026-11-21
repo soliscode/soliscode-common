@@ -9,7 +9,7 @@
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.12</version>
+    <version>0.1.13</version>
     <relativePath/>
   </parent>
 
@@ -22,7 +22,7 @@
   <name>SolisCode Common</name>
   <description>Common idioms and collection classes used by the SolisCode libraries</description>
   <url>https://soliscode.org</url>
-  <inceptionYear>2020</inceptionYear>
+  <inceptionYear>2025</inceptionYear>
 
   <licenses>
     <license>

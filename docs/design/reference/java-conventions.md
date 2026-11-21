@@ -91,7 +91,16 @@ Main code also has 4 `//noinspection` comments, IntelliJ's, in `AbstractTypedMap
 - Checkstyle cannot read `///` comments, so it counts an import that only a `///` comment uses as unused. Write such a reference fully qualified (`[SynchronizedIterableView][com.soliscode.common.collection.view.sync.SynchronizedIterableView]`).
 - Habit: a public class's comment has a summary sentence, a description and, where they apply, a usage example (a ```` ```java ```` block), its thread safety, and `@implSpec` or `@implNote` for what a subclass or caller must know. `@param` and `@throws` name each argument's constraint and each exception's cause.
 - Inline comments say why, not what. Built (#1): `TODO` is allowed (2 in main code, 2026-11-12, #8); `FIXME:`, `HACK:` and `XXX:` fail Checkstyle; empty blocks need a comment.
-- 219 of the 248 Java files carry the Apache 2.0 licence header (`LICENSE.txt` at the root): 96 of the 118 main files and 123 of the 130 test files (2026-11-18, #37). Put it on new files.
+- Built (#46): every Java file, main and test, starts with the copyright header, before the `package` line and before a `package-info.java`'s doc comment, and Checkstyle's `CopyrightHeader` (parent 0.1.13) fails a file without it. It is exactly this, the licence `LICENSE.txt` at the root, and the year the project's, never changed:
+
+  ```java
+  /*
+   * Copyright 2025 Evan Bergstrom
+   * SPDX-License-Identifier: Apache-2.0
+   */
+  ```
+
+  Until #46, 223 of the 252 files carried the 15-line Apache 2.0 header, with a 2024 or 2026 year, which #46 replaced. Put the header on new files.
 
 ## Imports
 

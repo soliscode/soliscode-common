@@ -15,7 +15,7 @@ When a document and the code disagree, the code says what exists. A change that 
 
 ## 2. What the system is
 
-Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.12` (0.1.10 until #45, 0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32) as its parent:
+Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.13` (0.1.12 until #46, 0.1.10 until #45, 0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32) as its parent:
 
 | Module | Packages | What |
 |--------|----------|------|
@@ -73,7 +73,7 @@ Built by #44: each jar's stable module name, `com.soliscode.common.core` and `co
 ## 7. Gates
 
 Gates fail the build like a compile error; "the tests pass" is no substitute. They come from soliscode-parent; `CLAUDE.md` lists them with the flags never to use, and [build-and-test.md](../reference/build-and-test.md) says how they run. In short, each Built (#1) and passing in both modules:
-- **Checkstyle**, on main and test sources, with the parent's rules from soliscode-build-tools, test-method names included (soliscode/soliscode-parent#2), and, since 0.1.9 (#34), a method's cyclomatic complexity at most 15, NPath complexity at most 500 and length at most 200 lines.
+- **Checkstyle**, on main and test sources, with the parent's rules from soliscode-build-tools, test-method names included (soliscode/soliscode-parent#2), and, since 0.1.9 (#34), a method's cyclomatic complexity at most 15, NPath complexity at most 500 and length at most 200 lines, and, since 0.1.13 (#46), the copyright header in every file (`CopyrightHeader`).
 - **Javadoc** with `doclint` all, failing on warnings.
 - **ErrorProne and NullAway** at ERROR, on main sources, with JSpecify nullness.
 - **JaCoCo line coverage**, one minimum per module: 0.60 for `common-core`, 0.05 for `common-collection`, soliscode-quant's figures; and, since 0.1.9 (#34), each method's missed complexity at most 3.

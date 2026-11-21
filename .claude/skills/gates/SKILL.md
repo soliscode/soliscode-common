@@ -20,12 +20,12 @@ Checkstyle, Javadoc, ErrorProne, NullAway, the JaCoCo coverage check and the arc
    | Markdown, `.claude/**` only | Nothing from Maven; check links, and that the commands CLAUDE.md and build-and-test.md give still exist |
    | Java in a few classes of one module, while working | The install gate (it installs `common-core`, which `common-collection` needs), then the tests of those classes and of what tests them (`mvn -B -pl <module> -Dtest='Class1Test,Class2Test' test`), or all of the module's (`mvn -B -pl <module> test`) |
    | Any Java, before "commit and merge"; any of `common-core` (`common-collection` depends on it); a `pom.xml`, `.mvn/**`, an `.errorprone` file, `scripts/**` | The install gate, then the full verify |
-   | Code a benchmark measures, or a benchmark, before "commit and merge" (#45) | After the full verify, the performance gate on a commit of the branch (the user's word to commit), on a quiet machine, filtered to the benchmark classes that measure the change, or the full suite for a change to `common-core` or to code those classes call elsewhere (build-and-test.md, "When it runs"). It must end `PASSED`; report a `FAILED` or `NOT CHECKED` run, and never change a baseline or a `@Tolerance` without the user |
+   | A change to performance, while working (#45; since parent 0.1.13, #46, no merge needs it) | Optionally, after the full verify, the performance gate on a commit of the branch (the user's word to commit), on a quiet machine, filtered to the benchmark classes that measure the change (build-and-test.md, "When it runs"); report its outcome. It is not a gate of "commit and merge". Never change a baseline or a `@Tolerance` without the user |
 
 3. **Commands**:
 
    ```bash
-   # The performance gate, on a clean, committed tree: the series package's benchmarks, say; the module's last line is its outcome
+   # The performance gate, optional, on a clean, committed tree: the series package's benchmarks, say; the module's last line is its outcome
    mvn -B -pl common-collection -am soliscode-performance:run -Dsoliscode.performance.include='.*\.(Concurrent)?SeriesBenchmark\..*' > <log> 2>&1; echo "exit $?"
    grep 'soliscode-performance: common-collection:' <log> | tail -15
 

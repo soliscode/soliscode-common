@@ -16,259 +16,418 @@
 
 package com.soliscode.common.collection.series;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Random;
 import java.util.TreeMap;
-import java.util.function.Supplier;
+import java.util.concurrent.TimeUnit;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.openjdk.jmh.annotations.Benchmark;
+import org.openjdk.jmh.annotations.BenchmarkMode;
+import org.openjdk.jmh.annotations.Fork;
+import org.openjdk.jmh.annotations.Level;
+import org.openjdk.jmh.annotations.Measurement;
+import org.openjdk.jmh.annotations.Mode;
+import org.openjdk.jmh.annotations.OperationsPerInvocation;
+import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Scope;
+import org.openjdk.jmh.annotations.Setup;
+import org.openjdk.jmh.annotations.State;
+import org.openjdk.jmh.annotations.Warmup;
+import org.openjdk.jmh.infra.Blackhole;
 
-/// Measures building, the as-of lookup, the end points and reading by index (#19, series.md section 11). It runs only
-/// with `-Dseries.benchmark=true`, so that the gates' test runs skip it, and writes its results to
-/// `target/series-benchmark.txt`. Run it with `-Djacoco.skip=true`. Each implementation is behind a [Subject], so
-/// that the same harness measured the old `ArraySeries` on `main` (with an adapter for its API in place of
-/// [SeriesSubject]), and measures the new classes here.
+import com.soliscode.performance.AllocationBound;
+import com.soliscode.performance.Factor;
+import com.soliscode.performance.Tolerance;
+
+/// The benchmark of building, the as-of lookup, the end points and reading by index (#19, series.md section 11), on
+/// [ParallelArraySeries], [SegmentedArraySeries] and [TreeMap], measured by the performance gate (#45;
+/// build-and-test.md, "Performance").
 ///
-/// The implementations share call sites, so the JIT compiles each more slowly once it has seen another: run each in
-/// a JVM of its own, naming it with `-Dseries.benchmark.only=<name>` (the name in the results' first column, with
-/// its spaces as hyphens in the file name).
-@DisplayName("Series benchmark")
-@EnabledIfSystemProperty(named = "series.benchmark", matches = "true")
+/// Each measurement of each implementation is a method of its own, so that JMH runs it in a fork of its own and no
+/// call site sees two classes: measured in one JVM, the implementation measured second ran up to 4 times slower.
+/// Each implementation's state holds its concrete type, and JMH builds only the states a method uses. The reads walk
+/// [#BLOCK] of a million random queries from a cursor, so that they land anywhere in the 1M-point structure, as #19's
+/// did, and are not cache-resident. The factors are section 11's targets that compare two measurements; the
+/// allocation bounds are on the series' reads that allocated under 0.01 B/op in #45's first measurement (the
+/// segmented series' ends allocated 0.04, and have none).
+///
+/// Each case runs in 3 forks of 3 measurement iterations (#45): with one fork, a run sees one JVM, and the
+/// memory-heavy cases scored about 30% slower in some JVMs than in others (asOfTreeMap 343 and 443 ns), which
+/// read as a regression.
+@BenchmarkMode(Mode.AverageTime)
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
+@Fork(3)
+@Warmup(iterations = 2, time = 500, timeUnit = TimeUnit.MILLISECONDS)
+@Measurement(iterations = 3, time = 500, timeUnit = TimeUnit.MILLISECONDS)
 public class SeriesBenchmark {
+
+    /// The reads each invocation of a read case makes.
+    static final int BLOCK = 1024;
 
     private static final int LARGE = 1_000_000;
     private static final int RANDOM_BUILD = 100_000;
     private static final int SMALL = 1_000;
     private static final int READS = 1_000_000;
-    private static final int RUNS = 5;
     private static final LocalDate BASE = LocalDate.of(1900, 1, 1);
     private static final long SEED = 19L;
 
-    /// One implementation under measurement.
-    interface Subject {
-        /// Starts again with an empty series.
-        void reset();
+    /// The keys, the shuffled keys and the queries, shared and read only.
+    @State(Scope.Benchmark)
+    public static class Keys {
+        LocalDate[] large;
+        LocalDate[] randomBuild;
+        LocalDate[] small;
+        LocalDate[] queries;
+        int[] indexes;
 
-        void put(LocalDate key, Double value);
-
-        Double asOf(LocalDate key);
-
-        Double first();
-
-        Double last();
-
-        /// The value at an index, or `null` if the implementation cannot read by index.
-        Double at(int index);
-    }
-
-    private static List<Subject> subjects() {
-        return List.of(new SeriesSubject("ParallelArraySeries", ParallelArraySeries::new),
-                new SeriesSubject("SegmentedArraySeries", SegmentedArraySeries::new), new TreeMapSubject());
-    }
-
-    private static final class SeriesSubject implements Subject {
-        private final String name;
-        private final Supplier<Series<LocalDate, Double>> factory;
-        private Series<LocalDate, Double> series;
-
-        SeriesSubject(final String nameArg, final Supplier<Series<LocalDate, Double>> factoryArg) {
-            this.name = nameArg;
-            this.factory = factoryArg;
-            this.series = factoryArg.get();
-        }
-
-        @Override
-        public void reset() {
-            series = factory.get();
-        }
-
-        @Override
-        public void put(final LocalDate key, final Double value) {
-            series.put(key, value);
-        }
-
-        @Override
-        public Double asOf(final LocalDate key) {
-            return series.valueAsOf(key);
-        }
-
-        @Override
-        public Double first() {
-            return series.firstEntry().getValue();
-        }
-
-        @Override
-        public Double last() {
-            return series.lastEntry().getValue();
-        }
-
-        @Override
-        public Double at(final int index) {
-            return series.valueAt(index);
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-
-    private static final class TreeMapSubject implements Subject {
-        private TreeMap<LocalDate, Double> map = new TreeMap<>();
-
-        @Override
-        public void reset() {
-            map = new TreeMap<>();
-        }
-
-        @Override
-        public void put(final LocalDate key, final Double value) {
-            map.put(key, value);
-        }
-
-        @Override
-        public Double asOf(final LocalDate key) {
-            return map.floorEntry(key).getValue();
-        }
-
-        @Override
-        public Double first() {
-            return map.firstEntry().getValue();
-        }
-
-        @Override
-        public Double last() {
-            return map.lastEntry().getValue();
-        }
-
-        @Override
-        public Double at(final int index) {
-            return null;
-        }
-
-        @Override
-        public String toString() {
-            return "TreeMap";
-        }
-    }
-
-    /// The keys every other day from [#BASE], so that a lookup between them is an as-of lookup.
-    private static LocalDate[] keys(final int n) {
-        final LocalDate[] keys = new LocalDate[n];
-        for (int i = 0; i < n; i++) {
-            keys[i] = BASE.plusDays(2L * i);
-        }
-        return keys;
-    }
-
-    private static LocalDate[] shuffled(final LocalDate[] keys) {
-        final LocalDate[] copy = keys.clone();
-        final Random random = new Random(SEED);
-        for (int i = copy.length - 1; i > 0; i--) {
-            final int j = random.nextInt(i + 1);
-            final LocalDate t = copy[i];
-            copy[i] = copy[j];
-            copy[j] = t;
-        }
-        return copy;
-    }
-
-    private static void build(final Subject s, final LocalDate[] keys) {
-        s.reset();
-        for (int i = 0; i < keys.length; i++) {
-            s.put(keys[i], (double) i);
-        }
-    }
-
-    /// The median, in milliseconds, of [#RUNS] runs after one warm-up.
-    private static double median(final Supplier<Double> run) {
-        run.get();
-        final double[] times = new double[RUNS];
-        double sink = 0;
-        for (int r = 0; r < RUNS; r++) {
-            final long start = System.nanoTime();
-            sink += run.get();
-            times[r] = (System.nanoTime() - start) / 1e6;
-        }
-        Arrays.sort(times);
-        if (Double.isNaN(sink)) {
-            throw new AssertionError("unreachable: keeps the results live");
-        }
-        return times[RUNS / 2];
-    }
-
-    @Test
-    @DisplayName("Measures each implementation and writes the results")
-    void measure() throws IOException {
-        final LocalDate[] large = keys(LARGE);
-        final LocalDate[] randomBuild = shuffled(keys(RANDOM_BUILD));
-        final LocalDate[] small = keys(SMALL);
-        final Random random = new Random(SEED);
-        final LocalDate[] queries = new LocalDate[READS];
-        final int[] indexes = new int[READS];
-        for (int i = 0; i < READS; i++) {
-            queries[i] = BASE.plusDays(random.nextInt(2 * LARGE));
-            indexes[i] = random.nextInt(LARGE);
-        }
-
-        final List<String> lines = new ArrayList<>();
-        lines.add(String.format("%-24s %12s %12s %12s %12s %12s %12s", "implementation (ms)", "build 1M",
-                "random 100k", "as-of 1M", "ends 1k", "ends 1M", "index 1M"));
-        final String only = System.getProperty("series.benchmark.only", "");
-        for (final Subject s : subjects()) {
-            if (!only.isEmpty() && !only.equals(s.toString())) {
-                continue;
+        /// Makes the keys every other day from [#BASE], the first [#RANDOM_BUILD] of them shuffled, and the queries:
+        /// any day of the large series' span, and any of its indexes.
+        @Setup(Level.Trial)
+        public void setUp() {
+            large = keys(LARGE);
+            small = keys(SMALL);
+            randomBuild = keys(RANDOM_BUILD);
+            final Random random = new Random(SEED);
+            for (int i = randomBuild.length - 1; i > 0; i--) {
+                final int j = random.nextInt(i + 1);
+                final LocalDate t = randomBuild[i];
+                randomBuild[i] = randomBuild[j];
+                randomBuild[j] = t;
             }
-            final double buildOrdered = median(() -> {
-                build(s, large);
-                return 0.0;
-            });
-            final double buildRandom = median(() -> {
-                build(s, randomBuild);
-                return 0.0;
-            });
-            build(s, small);
-            final double endsSmall = median(() -> ends(s));
-            build(s, large);
-            final double endsLarge = median(() -> ends(s));
-            final double asOf = median(() -> {
-                double sum = 0;
-                for (final LocalDate q : queries) {
-                    sum += s.asOf(q);
-                }
-                return sum;
-            });
-            final double index = s.at(0) == null ? Double.NaN : median(() -> {
-                double sum = 0;
-                for (final int i : indexes) {
-                    sum += s.at(i);
-                }
-                return sum;
-            });
-            lines.add(String.format("%-24s %12.1f %12.1f %12.1f %12.1f %12.1f %12.1f", s, buildOrdered,
-                    buildRandom, asOf, endsSmall, endsLarge, index));
+            queries = new LocalDate[READS];
+            indexes = new int[READS];
+            for (int i = 0; i < READS; i++) {
+                queries[i] = BASE.plusDays(random.nextInt(2 * LARGE));
+                indexes[i] = random.nextInt(LARGE);
+            }
         }
-        lines.add("Java " + Runtime.version() + ", " + Runtime.getRuntime().availableProcessors() + " processors, "
-                + "median of " + RUNS + " runs after a warm-up; ends: " + READS + " reads of first and last");
-        final String file = only.isEmpty() ? "series-benchmark.txt" : "series-benchmark-" + only.replace(' ', '-')
-                + ".txt";
-        Files.write(Path.of("target", file), lines, StandardCharsets.UTF_8);
+
+        private static LocalDate[] keys(final int n) {
+            final LocalDate[] keys = new LocalDate[n];
+            for (int i = 0; i < n; i++) {
+                keys[i] = BASE.plusDays(2L * i);
+            }
+            return keys;
+        }
     }
 
-    private static double ends(final Subject s) {
-        double sum = 0;
-        for (int i = 0; i < READS / 2; i++) {
-            sum += s.first() + s.last();
+    /// A thread's position in the queries.
+    @State(Scope.Thread)
+    public static class Cursor {
+        int next;
+
+        /// The start of the next block, moving the cursor past it; back to the start where a whole block no longer
+        /// fits.
+        int block() {
+            if (next + BLOCK > READS) {
+                next = 0;
+            }
+            final int start = next;
+            next = start + BLOCK;
+            return start;
         }
-        return sum;
+    }
+
+    /// A [ParallelArraySeries] of the 1M keys and one of the 1k keys.
+    @State(Scope.Benchmark)
+    public static class Parallel {
+        ParallelArraySeries<LocalDate, Double> large;
+        ParallelArraySeries<LocalDate, Double> small;
+
+        /// Builds both.
+        ///
+        /// @param keys the keys
+        @Setup(Level.Trial)
+        public void setUp(final Keys keys) {
+            large = new ParallelArraySeries<>();
+            fill(large, keys.large);
+            small = new ParallelArraySeries<>();
+            fill(small, keys.small);
+        }
+    }
+
+    /// A [SegmentedArraySeries] of the 1M keys and one of the 1k keys.
+    @State(Scope.Benchmark)
+    public static class Segmented {
+        SegmentedArraySeries<LocalDate, Double> large;
+        SegmentedArraySeries<LocalDate, Double> small;
+
+        /// Builds both.
+        ///
+        /// @param keys the keys
+        @Setup(Level.Trial)
+        public void setUp(final Keys keys) {
+            large = new SegmentedArraySeries<>();
+            fill(large, keys.large);
+            small = new SegmentedArraySeries<>();
+            fill(small, keys.small);
+        }
+    }
+
+    /// A [TreeMap] of the 1M keys.
+    @State(Scope.Benchmark)
+    public static class Tree {
+        TreeMap<LocalDate, Double> large;
+
+        /// Builds it.
+        ///
+        /// @param keys the keys
+        @Setup(Level.Trial)
+        public void setUp(final Keys keys) {
+            large = new TreeMap<>();
+            for (int i = 0; i < keys.large.length; i++) {
+                large.put(keys.large[i], (double) i);
+            }
+        }
+    }
+
+    private static void fill(final Series<LocalDate, Double> series, final LocalDate[] keys) {
+        for (int i = 0; i < keys.length; i++) {
+            series.put(keys[i], (double) i);
+        }
+    }
+
+    /// Builds a [ParallelArraySeries] of the 1M keys in order.
+    ///
+    /// Its tolerance is 15%, by the user's decision on #45: it scored 9.8% at 10 samples, too near 10%.
+    ///
+    /// @param keys the keys
+    /// @return the series
+    @Benchmark
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    @Factor(reference = "buildOrderedTreeMap", max = 1.0)
+    @Tolerance(time = 0.15)
+    public ParallelArraySeries<LocalDate, Double> buildOrderedParallel(final Keys keys) {
+        final ParallelArraySeries<LocalDate, Double> series = new ParallelArraySeries<>();
+        final LocalDate[] k = keys.large;
+        for (int i = 0; i < k.length; i++) {
+            series.put(k[i], (double) i);
+        }
+        return series;
+    }
+
+    /// Builds a [SegmentedArraySeries] of the 1M keys in order.
+    ///
+    /// @param keys the keys
+    /// @return the series
+    @Benchmark
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    @Factor(reference = "buildOrderedTreeMap", max = 1.0)
+    public SegmentedArraySeries<LocalDate, Double> buildOrderedSegmented(final Keys keys) {
+        final SegmentedArraySeries<LocalDate, Double> series = new SegmentedArraySeries<>();
+        final LocalDate[] k = keys.large;
+        for (int i = 0; i < k.length; i++) {
+            series.put(k[i], (double) i);
+        }
+        return series;
+    }
+
+    /// Builds a [TreeMap] of the 1M keys in order: the reference of the series' build.
+    ///
+    /// @param keys the keys
+    /// @return the map
+    @Benchmark
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    public TreeMap<LocalDate, Double> buildOrderedTreeMap(final Keys keys) {
+        final TreeMap<LocalDate, Double> map = new TreeMap<>();
+        final LocalDate[] k = keys.large;
+        for (int i = 0; i < k.length; i++) {
+            map.put(k[i], (double) i);
+        }
+        return map;
+    }
+
+    /// Builds a [ParallelArraySeries] of the 100k shuffled keys: recorded, with no factor, since its insertion is
+    /// `O(n)` by design.
+    ///
+    /// @param keys the keys
+    /// @return the series
+    @Benchmark
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    public ParallelArraySeries<LocalDate, Double> buildRandomParallel(final Keys keys) {
+        final ParallelArraySeries<LocalDate, Double> series = new ParallelArraySeries<>();
+        final LocalDate[] k = keys.randomBuild;
+        for (int i = 0; i < k.length; i++) {
+            series.put(k[i], (double) i);
+        }
+        return series;
+    }
+
+    /// Builds a [SegmentedArraySeries] of the 100k shuffled keys.
+    ///
+    /// @param keys the keys
+    /// @return the series
+    @Benchmark
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    @Factor(reference = "buildRandomTreeMap", max = 3.0)
+    public SegmentedArraySeries<LocalDate, Double> buildRandomSegmented(final Keys keys) {
+        final SegmentedArraySeries<LocalDate, Double> series = new SegmentedArraySeries<>();
+        final LocalDate[] k = keys.randomBuild;
+        for (int i = 0; i < k.length; i++) {
+            series.put(k[i], (double) i);
+        }
+        return series;
+    }
+
+    /// Builds a [TreeMap] of the 100k shuffled keys: the reference of the series' build.
+    ///
+    /// @param keys the keys
+    /// @return the map
+    @Benchmark
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    public TreeMap<LocalDate, Double> buildRandomTreeMap(final Keys keys) {
+        final TreeMap<LocalDate, Double> map = new TreeMap<>();
+        final LocalDate[] k = keys.randomBuild;
+        for (int i = 0; i < k.length; i++) {
+            map.put(k[i], (double) i);
+        }
+        return map;
+    }
+
+    /// An as-of lookup on the 1M-point [ParallelArraySeries].
+    ///
+    /// @param keys the queries
+    /// @param cursor the position in them
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    @Factor(reference = "asOfTreeMap", max = 1.0)
+    @AllocationBound(bytesPerOp = 0.5)
+    public void asOfParallel(final Keys keys, final Cursor cursor, final Parallel state, final Blackhole blackhole) {
+        final ParallelArraySeries<LocalDate, Double> series = state.large;
+        final LocalDate[] q = keys.queries;
+        final int start = cursor.block();
+        for (int i = start; i < start + BLOCK; i++) {
+            blackhole.consume(series.valueAsOf(q[i]));
+        }
+    }
+
+    /// An as-of lookup on the 1M-point [SegmentedArraySeries].
+    ///
+    /// @param keys the queries
+    /// @param cursor the position in them
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    @Factor(reference = "asOfTreeMap", max = 1.0)
+    @AllocationBound(bytesPerOp = 0.5)
+    public void asOfSegmented(final Keys keys, final Cursor cursor, final Segmented state, final Blackhole blackhole) {
+        final SegmentedArraySeries<LocalDate, Double> series = state.large;
+        final LocalDate[] q = keys.queries;
+        final int start = cursor.block();
+        for (int i = start; i < start + BLOCK; i++) {
+            blackhole.consume(series.valueAsOf(q[i]));
+        }
+    }
+
+    /// `floorEntry(key).getValue()` on the 1M-point [TreeMap]: the reference of the series' as-of lookup.
+    ///
+    /// Its tolerance is the ceiling, 25%, by the user's decision on #45: it scored 343 and 443 ns in different
+    /// JVMs, and 20.4% at 3 forks. A slow JVM here only loosens the two series' factors.
+    ///
+    /// @param keys the queries
+    /// @param cursor the position in them
+    /// @param state the map
+    /// @param blackhole takes each value
+    @Benchmark
+    @Tolerance(time = 0.25)
+    @OperationsPerInvocation(BLOCK)
+    public void asOfTreeMap(final Keys keys, final Cursor cursor, final Tree state, final Blackhole blackhole) {
+        final TreeMap<LocalDate, Double> map = state.large;
+        final LocalDate[] q = keys.queries;
+        final int start = cursor.block();
+        for (int i = start; i < start + BLOCK; i++) {
+            blackhole.consume(map.floorEntry(q[i]).getValue());
+        }
+    }
+
+    /// The first and last values of the 1k-point [ParallelArraySeries]: the reference of the 1M-point one.
+    ///
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @AllocationBound(bytesPerOp = 0.5)
+    public void endsSmallParallel(final Parallel state, final Blackhole blackhole) {
+        blackhole.consume(state.small.firstEntry().getValue());
+        blackhole.consume(state.small.lastEntry().getValue());
+    }
+
+    /// The first and last values of the 1M-point [ParallelArraySeries], constant per read.
+    ///
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @Factor(reference = "endsSmallParallel", max = 1.5)
+    @AllocationBound(bytesPerOp = 0.5)
+    public void endsLargeParallel(final Parallel state, final Blackhole blackhole) {
+        blackhole.consume(state.large.firstEntry().getValue());
+        blackhole.consume(state.large.lastEntry().getValue());
+    }
+
+    /// The first and last values of the 1k-point [SegmentedArraySeries]: the reference of the 1M-point one.
+    ///
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    public void endsSmallSegmented(final Segmented state, final Blackhole blackhole) {
+        blackhole.consume(state.small.firstEntry().getValue());
+        blackhole.consume(state.small.lastEntry().getValue());
+    }
+
+    /// The first and last values of the 1M-point [SegmentedArraySeries], constant per read.
+    ///
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @Factor(reference = "endsSmallSegmented", max = 1.5)
+    public void endsLargeSegmented(final Segmented state, final Blackhole blackhole) {
+        blackhole.consume(state.large.firstEntry().getValue());
+        blackhole.consume(state.large.lastEntry().getValue());
+    }
+
+    /// The value at a random index of the 1M-point [ParallelArraySeries].
+    ///
+    /// @param keys the indexes
+    /// @param cursor the position in them
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    @AllocationBound(bytesPerOp = 0.5)
+    public void indexParallel(final Keys keys, final Cursor cursor, final Parallel state, final Blackhole blackhole) {
+        final ParallelArraySeries<LocalDate, Double> series = state.large;
+        final int[] x = keys.indexes;
+        final int start = cursor.block();
+        for (int i = start; i < start + BLOCK; i++) {
+            blackhole.consume(series.valueAt(x[i]));
+        }
+    }
+
+    /// The value at a random index of the 1M-point [SegmentedArraySeries]. No factor (the user's decision on #45):
+    /// series.md section 11's target, within 2 times [#indexParallel], was missed on #19, and stays recorded there.
+    ///
+    /// @param keys the indexes
+    /// @param cursor the position in them
+    /// @param state the series
+    /// @param blackhole takes each value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    @AllocationBound(bytesPerOp = 0.5)
+    public void indexSegmented(final Keys keys, final Cursor cursor, final Segmented state,
+                               final Blackhole blackhole) {
+        final SegmentedArraySeries<LocalDate, Double> series = state.large;
+        final int[] x = keys.indexes;
+        final int start = cursor.block();
+        for (int i = start; i < start + BLOCK; i++) {
+            blackhole.consume(series.valueAt(x[i]));
+        }
     }
 }

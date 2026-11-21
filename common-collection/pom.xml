@@ -90,6 +90,21 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Added in #45: the performance gate's settings, which .performance turns on; no version, dependencies or
+           execution, which the parent's guard refuses. A benchmark's own annotations win over these defaults
+           (build-and-test.md, "Performance") -->
+      <plugin>
+        <groupId>com.soliscode</groupId>
+        <artifactId>soliscode-performance-maven-plugin</artifactId>
+        <configuration>
+          <defaults>
+            <forks>1</forks>
+            <warmupIterations>3</warmupIterations>
+            <measurementIterations>5</measurementIterations>
+            <time>500ms</time>
+          </defaults>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

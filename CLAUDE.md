@@ -2,7 +2,7 @@
 
 soliscode-common: two Java libraries used by the other SolisCode libraries, `com.soliscode:common-core` (preconditions, predicates, lazy initialisation, builders, mutable holders, proxies) and `com.soliscode:common-collection` (sorted array lists, series, identity sets, typed and bidirectional maps, multimaps, views), under the root `com.soliscode:soliscode-common`. They came from soliscode-quant's `quant-core` and `quant-collection` at its commit `4b76c3a`, in the split of the quant libraries (soliscode/soliscode-quant#6), so that soliscode-quant and other projects can use them; their history stays in soliscode-quant. The tests use `com.soliscode:soliscode-test`. The build is on the shared parent `com.soliscode:soliscode-parent`, and the project is developed with Claude Code, with Codex reviewing; [`AGENTS.md`](AGENTS.md) points Codex at this file.
 
-Built (#1): the two modules and their packages, the parent and its gates, this file's structure, the skills and agents, the scripts and git hooks, and the design docs. **Don't describe a gate or anything else as existing without checking the code**: each document marks its parts Built, Partly built or Designed, and this file does the same.
+Built (#1): the two modules and their packages, the parent and its gates, this file's structure, the scripts and git hooks, and the design docs; since #45 the skills, reviewers and hooks are the soliscode plugin's. **Don't describe a gate or anything else as existing without checking the code**: each document marks its parts Built, Partly built or Designed, and this file does the same.
 
 ## Where things are
 
@@ -18,53 +18,19 @@ When the docs and the code disagree, the code says what exists; fix the doc in t
 
 ## Claude Code setup
 
-- **Skills** (`.claude/skills/`):
-  - `proceed`: a task from start to ready-to-merge.
-  - `commit-and-merge`.
-  - `gitlab-task`: the task workflow in full.
-  - `gates`.
-  - `codex-review`.
-  - `release`: only on the user's `/release`, or where a task's acceptance list asks for a release.
-- **Agents** (`.claude/agents/`): `design-reviewer` and `code-reviewer`. Both are read-only, run on Opus at high effort, and review to [`.claude/review-standard.md`](.claude/review-standard.md), the standard Codex reviews to as well.
-- **Reviews** (the `codex-review` skill). Every task's design is reviewed before its code, and every branch before "commit and merge".
-  - The stand-in agent goes first, and runs again until it approves.
-  - Codex then reviews the approved version once. It reviews again only if its findings lead to changes in behaviour, which the stand-in checks first.
-  - If Codex is at its limit, the stand-in's approval is enough to merge.
-  - To spend fewer tokens: the first round gets a tight brief, later rounds resume the same reviewer on what changed since, and a documentation-only fix waits for the next round.
-  - Run the stand-ins at effort high, not max: max-effort rounds use the usage limits too fast.
-- **Hooks** (`.claude/hooks/`, set in `.claude/settings.json`): edits under `target/` and `generated-sources/` and to `.flattened-pom.xml` are refused, and so are shell commands that name both `.m2` and `settings` (in any order, with any command), print the effective settings, or refer to `~/.m2` itself or to anything in it outside `repository/`: `~/.m2/settings.xml` must not be printed, changed or removed. Commands on `~/.m2/repository/...` pass. A command that needs to mention both for another reason is refused too; rephrase it, or use the Edit tool for a file that mentions them.
-- **Settings:** `.claude/settings.json` holds only the schema, the hooks and `deny` rules. Personal allows go in `.claude/settings.local.json`. It is git-ignored, with `.claude/scheduled_tasks.lock`, `.claude/worktrees/` and `.mcp.json`.
-- **Never** print or change `~/.m2/settings.xml`: it holds credentials, and Maven reads it without being told to. Never commit `.claude/settings.local.json` or `.mcp.json`.
+The task workflow, the reviewers and the shared rules come from the soliscode plugin (pinned in `.claude/settings.json`), whose session hook adds the rules, and the path and GitLab values of `.claude/soliscode-project.md`, to the context. If no `soliscode:` skill is available, or the shared rules are not in the context, stop and tell the user to install the plugin before doing anything else.
 
-## Tasks (GitLab issues)
-
-Tasks are issues in [`soliscode/soliscode-common`](https://gitlab.com/soliscode/soliscode-common/-/issues) (project ID `88563715`). GitLab is reached with `glab` only, not an MCP server, and a task lands on `main` as one squash commit.
-- **Numbering.** Issue #N is task `T-N`, padded to four digits (#7 is T-0007). Call tasks by issue number (#7) when talking to the user; the T-tag goes in titles, branch names and commit messages.
-- **Status.** Status is a `workflow::planned`, `workflow::in-progress` or `workflow::blocked` label on an open issue; done is closed. The `gitlab-task` skill has the procedure and the labels.
-
-The rules:
-- **Commit only when the user asks.** "Proceed with #N" means the `proceed` skill: do the task and stop before committing. "Commit and merge" means the `commit-and-merge` skill.
-- **One branch per task**, `T-####-<kebab-slug>` off `main`, made before the first edit, design-only tasks included, never reused. Its child tasks are done on it too. Only `main` is pushed (`git push origin main`).
-- **Ship the whole acceptance list.** Don't split a filed task, defer listed work to a follow-up, call it out of scope, or close with a box unticked. If it looks too large for one session, say so before starting, say what makes it large, and ask. Don't quote effort estimates. A regression the work exposes is fixed in the task.
-- **The task's title and opening paragraph say what it is.** If a later section seems to say otherwise, ask.
-- **A blocked task** (`workflow::blocked`) is not started without the user's word. Say what blocks it.
-- **Decisions that are the user's go to the user**, with a recommended option first. That includes a new compile-scope dependency, a change to public API that breaks callers once 0.1.1 is released, a suppression of a kind `java-conventions.md` does not list, and a gate rule that doesn't fit the code. Before 0.1.1, public API may break where the task calls for it, each break recorded in `RELEASES.md`.
-- **GitLab work items are the only work tracker.** A task is an issue. A step of a task worth tracking on its own (a review round, a decision, a measurement to redo) is a child task under it, never a list in a document. Work on a task may file child tasks under it for its own steps without asking; a new task waits for the user's ask, and so does anything in another project.
-
-## Context
-
-Recommend clearing the context (`/clear`, or a new session) in one line of the closing report; never clear it yourself. The points:
-- after a task merges and its issue is closed, before the next task starts (the issue, this file, the skills and the docs carry what the next task needs);
-- after a release;
-- before a task in an unrelated area, even mid-session;
-- when the session has been compacted and a new task is about to start;
-- never in the middle of a task: its review rounds, its test runs and its merge belong to one context.
+Built (#45; it had its own copies of the skills, reviewers and hooks until then):
+- **The plugin**, `soliscode@soliscode-0.1.12`, pinned to the parent's release: the marketplace `soliscode-0.1.12` (`https://gitlab.com/soliscode/soliscode-parent.git`, `ref` `v0.1.12`) in `.claude/settings.json`. It gives the skills `soliscode:proceed` (a task from start to ready-to-merge), `soliscode:commit-and-merge`, `soliscode:gitlab-task` (the task workflow in full) and `soliscode:codex-review`, the reviewers `soliscode:design-reviewer` and `soliscode:code-reviewer`, the shared rules (`rules.md`: tasks, branches, reviews, context, commits, the Maven settings file) and the hooks: the refusing ones (an edit under `target/`, `generated-sources/` or to `.flattened-pom.xml`; a shell command that names both `.m2` and `settings`, prints the effective settings, or refers to the `.m2` directory outside `repository/`: rephrase a command it refuses for another reason, or use the Edit tool), the approval hook, which asks before most of what the approval list below names (its properties, the gates' profiles, the JVM-options variables, and the baselines; not a `@SuppressWarnings`, a `@Tolerance` or a POM setting, which the list still covers), and the session hook, which checks the pin.
+- **Moving the pin.** The parent's release is in five places, changed in one commit: the `<parent>` in `pom.xml`, the marketplace's name, its `ref` and the enabled plugin in `.claude/settings.json`, and the marketplace path in `AGENTS.md`. Then each person runs, once, from the root, and restarts Claude Code: `claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#v0.1.N` and `claude plugin install soliscode@soliscode-0.1.N --scope project`.
+- **This project's own**, in `.claude/`: the skills `gates` and `release` (only on the user's `/release`, or where a task's acceptance list asks for a release), and `soliscode-project.md` (the GitLab project, `soliscode/soliscode-common`, ID `88563715`; the labels; the decisions that are the user's; the design to read; how a change is implemented; the review focus).
+- **Settings:** `.claude/settings.json` holds the schema, the plugin's marketplace and enablement, and `deny` rules on the Maven settings file. Personal allows go in `.claude/settings.local.json`. It is git-ignored, with `.claude/scheduled_tasks.lock`, `.claude/worktrees/` and `.mcp.json`.
 
 ## Build and test
 
 All commands run from the repository root. Detail and pitfalls are in [`build-and-test.md`](docs/design/reference/build-and-test.md); the `gates` skill says which to run. **Never run two Maven builds at once**: they share `target/` and `~/.m2`.
 
-Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:0.1.10` (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32), and `com.soliscode:soliscode-test:0.1.5` (0.1.4 until #34, 0.1.2 until #32, 0.1.3 until #29) come from `~/.m2`.
+Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:0.1.12` (0.1.10 until #45, 0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32), and `com.soliscode:soliscode-test:0.1.6` (0.1.5 until #45, 0.1.4 until #34, 0.1.2 until #32, 0.1.3 until #29) come from `~/.m2`.
 
 ```bash
 mvn -B -Djacoco.check.skip=true -DskipTests install   # the install gate: enforcer, licences, Checkstyle, compile with ErrorProne and NullAway, Javadoc
@@ -92,6 +58,7 @@ The parent's gates are **gates, not advisories**: a finding fails the task like 
 | ErrorProne and NullAway (`error-prone` profile, each module's `.errorprone`, main sources, at `compile`; NullAway at ERROR, ErrorProne's warnings fatal through `failOnWarning`), JSpecify `@NullMarked` packages | Built, #1 |
 | JaCoCo `check` (line coverage, at `verify`; `jacoco.minimum.coverage` 0.60 in `common-core`, 0.05 in `common-collection`, as in soliscode-quant; since 0.1.9 also each method's missed complexity at most 3, #34), Maven enforcer (Java 25, Maven 3.9, dependency convergence, no duplicate classes, no `system` scope, at `validate`) | Built, #1 |
 | Licences (every dependency, in any scope, under an OSI-approved licence; the `license-main` and `license-test` profiles, at `validate`) | Built, #1 |
+| Performance (soliscode-parent 0.1.11's gate, turned on by `common-collection/.performance`: its JMH benchmarks `SeriesBenchmark`, `ConcurrentSeriesBenchmark` and `ConcurrentIntObjectArrayMapBenchmark` against their `@Factor`s, `@AllocationBound`s and the committed baseline under `common-collection/src/performance/baselines/`; not part of `verify`, but `mvn -B -pl common-collection -am soliscode-performance:run` on a quiet machine, about 10 minutes, on a committed branch: a task that changes what a benchmark measures, or a benchmark, runs those benchmark classes alone with `-Dsoliscode.performance.include`, and the full run is made once per release, on `main`, for `release-check` in `release.sh`; build-and-test.md, "When it runs") | Built, #45 (build-and-test.md, "Performance") |
 | Architecture (soliscode-parent 0.1.9's eight ArchUnit rules on each module's main classes, among them no package cycles and no `Throwable`, `Exception` or `RuntimeException` constructed; Surefire's `soliscode-architecture` execution, at `prepare-package`, so `mvn test` does not run it) | Built, #34 |
 
 As each is built, the task that builds it marks it Built in every place that names its issue as Designed or Partly built: `grep -rn '#<N>' CLAUDE.md AGENTS.md RELEASES.md docs .claude` lists them. Before calling Java work done, run every gate that is built and confirm zero new findings. ErrorProne findings print with an `errorprone.info` link: count them with `grep -c 'errorprone.info' <log>`.
@@ -104,6 +71,8 @@ Never use the following without the user's approval in the current session (appr
 - `-Djacoco.haltOnFailure=false`, Surefire's `-DforkCount=0`, a command-line `-DargLine`, the enforcer's `-Denforcer.rules`
 - a `-D` in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS` (verify.sh and release.sh refuse one)
 - a property, `-D` or plugin configuration that narrows a gate (Checkstyle's `includes`, `excludes`, `suppressionsLocation`, `violationIgnore`; the enforcer's `rulesToSkip`; Javadoc's `excludePackageNames`; the licence plugin's `includedTypes`, `missingLicensesFileArtifact`, or a licence list or exception of this project's own), a plugin of this project's own that writes under `target/license/`, a module's `.errorprone` removed, and a `system`-scope dependency
+- changing a performance baseline under `src/performance/baselines/` by any means: the `baseline` goal (`record`, `update`, `accept`, `remove`), an edit, `git rm`, `git checkout`; and `-P '!performance'`
+- a `@Tolerance` on a benchmark above the gate's default (10% on a time), per case, with its numbers (#45)
 - a `@SuppressWarnings` for a check, except as `java-conventions.md` ("Suppressions") allows: code that does on purpose what the check warns against, one finding, the smallest declaration, a one-line reason. A workaround that hides a finding instead is not allowed.
 
 If a gate fires on code you didn't touch, pre-existing or not: stop and tell the user the gate, file and count, and offer:
@@ -126,7 +95,7 @@ Two modules; the dependency graph and the packages are in `architecture.md`.
 | `common-core` | `Preconditions`, `Predicates`, `Initializer`; builders; mutable holders; `ObjectProxy`. Module `com.soliscode.common.core` (#44) | nothing in the project (JSpecify) |
 | `common-collection` | Sorted array lists, series, identity sets, typed and bidirectional maps, multimaps, views. Module `com.soliscode.common.collection` (#44) | `common-core` (and JSpecify) |
 
-Both test with `com.soliscode:soliscode-test:0.1.5` (0.1.1 until #20, 0.1.2 until #32, 0.1.3 until #29, 0.1.4 until #34), at test scope only, with JUnit 6 and AssertJ.
+Both test with `com.soliscode:soliscode-test:0.1.6` (0.1.1 until #20, 0.1.2 until #32, 0.1.3 until #29, 0.1.4 until #34, 0.1.5 until #45), at test scope only, with JUnit 6 and AssertJ.
 
 ## Design constraints
 

@@ -15,7 +15,7 @@ When a document and the code disagree, the code says what exists. A change that 
 
 ## 2. What the system is
 
-Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.10` (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32) as its parent:
+Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:soliscode-common` (packaging `pom`), with `com.soliscode:soliscode-parent:0.1.12` (0.1.10 until #45, 0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32) as its parent:
 
 | Module | Packages | What |
 |--------|----------|------|
@@ -24,7 +24,7 @@ Built (#1). Two Java libraries, built with Maven, under the root `com.soliscode:
 
 It is a library: there is no application, server or command line. Its users are soliscode-quant and the other SolisCode projects. It is part of the split of the quant libraries (the user's decisions of 2026-11-05, soliscode/soliscode-quant#6): the code is soliscode-quant's `quant-core` and `quant-collection` at commit `4b76c3a`, with the packages renamed from `com.soliscode.quant.core` and `com.soliscode.quant.collection`; its history stays in soliscode-quant. soliscode-quant moves to these libraries in soliscode/soliscode-quant#40.
 
-The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, installed into `~/.m2` only. Releases 0.1.1 to 0.1.4 have been made, with `v0.1.2` to `v0.1.4` tagged. [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
+The version is `${revision}`, `0.1-SNAPSHOT` on `main`; releases are `0.1.N`, installed into `~/.m2` only. Releases 0.1.1 to 0.1.5 have been made, with `v0.1.2` to `v0.1.5` tagged. [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
 
 ## 3. Goals
 
@@ -58,7 +58,7 @@ Built by #44: each jar's stable module name, `com.soliscode.common.core` and `co
 ## 5. Constraints
 
 - Java 25 and Maven 3.9 or later (Built, #1; the parent's enforcer refuses older).
-- Dependencies come from Maven Central, except the SolisCode artifacts the build reads from `~/.m2`: the parent (`com.soliscode:soliscode-parent`, with `soliscode-build-tools`) and `com.soliscode:soliscode-test`, each at a released version. Nothing depends on a path outside this repository or on another project's working copy.
+- Dependencies come from Maven Central, except the SolisCode artifacts the build reads from `~/.m2`: the parent (`com.soliscode:soliscode-parent`, with `soliscode-build-tools`, and since #45 `soliscode-performance-api` and the performance gate's plugin) and `com.soliscode:soliscode-test`, each at a released version. Nothing depends on a path outside this repository or on another project's working copy.
 - `common-core` depends on no other module; `common-collection` depends on `common-core` ([architecture.md](architecture.md) section 2).
 
 ## 6. Rules every change keeps
@@ -96,7 +96,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 6571 on 2026-11-18 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
+| Every test passes, as many as in soliscode-quant | Yes: 6727 on 2026-11-20 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: a release installed into `~/.m2` | Yes: 0.1.1 to 0.1.4, with `v0.1.2` to `v0.1.4` tagged (RELEASES.md) |
 | Goal 1: each jar has a stable module name | Yes (#44): `scripts/verify.sh` refuses to record a build whose jars lack `com.soliscode.common.core` and `com.soliscode.common.collection` |

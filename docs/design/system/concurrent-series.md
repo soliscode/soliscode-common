@@ -220,7 +220,7 @@ What the single-threaded promises of `ConcurrentSeriesTest` cover that a contrac
 
 ## 8. Measurements
 
-`ConcurrentSeriesBenchmark`, a test class that runs only with `-Dseries.benchmark=true`, as `SeriesBenchmark` (series.md section 11), each target in a JVM of its own (`-Dseries.benchmark.only=<name>`), run with `-Djacoco.skip=true`, writing to `target/concurrent-series-benchmark.txt`. The targets: `CopyOnWriteSeries`, `ReadWriteLockedSeries`, `ConcurrentSkipListMap`, and a `ParallelArraySeries` behind a `ReentrantLock` taken for every call (the lock-around-every-call use of section 1). `LocalDate` keys and `Double` values, the median of five runs after a warm-up:
+`ConcurrentSeriesBenchmark`, until #45 a test class that ran only with `-Dseries.benchmark=true`, as `SeriesBenchmark` (series.md section 11), each target in a JVM of its own (`-Dseries.benchmark.only=<name>`), run with `-Djacoco.skip=true`, writing to `target/concurrent-series-benchmark.txt`. The targets: `CopyOnWriteSeries`, `ReadWriteLockedSeries`, `ConcurrentSkipListMap`, and a `ParallelArraySeries` behind a `ReentrantLock` taken for every call (the lock-around-every-call use of section 1). `LocalDate` keys and `Double` values, the median of five runs after a warm-up:
 
 | Measurement | Size |
 |-------------|------|
@@ -231,6 +231,8 @@ What the single-threaded promises of `ConcurrentSeriesTest` cover that a contrac
 | Writer throughput while 4 readers run as-of lookups | 100k points |
 
 There are no targets: the results are recorded on #20, with what they show about which use each class suits. A result that contradicts section 3's costs is reported to the user.
+
+**In the performance gate** (Built, #45; build-and-test.md, "Performance"). `ConcurrentSeriesBenchmark` is a JMH benchmark since #45, no longer a JUnit class switched on by `-Dseries.benchmark=true`, with the four targets as values of a `@Param`, each in a JVM of its own. Its seven measurements are the table's, in JMH's terms: the as-of lookup by one thread, by four, and by four while a writer appends; the build; a `put` by one writer and by four; and a writer's `put` while four readers look up. The gate reads only a case's primary row, so a contended case's other side (the appending writer, the four readers) runs on threads of the benchmark's own, started before each iteration on a series built again for it and stopped after it; the appending writer parks 10 µs after each append, so that it grows the series by about 100,000 points a second at most, where the JUnit class's writer appended as fast as it could. The numbers are not comparable with #20's: a `put` here is one `put` on a series built before the iteration, where #20 timed 50,000 puts together with building the series, and each reader here walks 1,024 dates, where #20's walked a million. There are no targets, so there are no factors, and the baseline gates every case. Since the gate's first runs (on #45) its cases take 10 measurement iterations, and `asOfReaders`, `putWriters` and `writerUnderReaders` have `@Tolerance(time = 0.25)` and `asOfWithWriter` `@Tolerance(time = 0.15)`, for the contended cases' noise, by the user's decisions (build-and-test.md, "Turning it on"). No case has an allocation bound: the as-of lookup by one thread allocated between 0.11 and 0.56 B/op on the four targets on #45's first measurement, and a bound on the `@Param` method would cover all four (the figures are on #45).
 
 ## 9. What else changes with it
 

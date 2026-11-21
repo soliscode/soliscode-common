@@ -76,6 +76,12 @@ tests=$(sed -n 's/^tests=//p' "$record")
 commit=$(git rev-parse HEAD)
 short=$(git rev-parse --short HEAD)
 
+# 3a. The performance gate's release check (#45; build-and-test.md, "Performance"): from the root, every module,
+# before anything is built or written. It fails unless each module with .performance has a passed full run on this
+# host, compared with its baseline, on the code being released.
+echo "release.sh: checking the performance records"
+mvn -B soliscode-performance:release-check
+
 # 4. Build and install the release. The record shows the tests green for this tree.
 echo "release.sh: building and installing $version from $short"
 mvn -B -Drevision="$version" -DskipTests -Djacoco.check.skip=true clean install

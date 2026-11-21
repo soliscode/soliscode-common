@@ -1,0 +1,402 @@
+{
+  "cases" : {
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.arrayGetAcquire[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.210667971821628E-7,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":5,"value":6.831409787971564E-6},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.004122178532976908,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":0.49378331203476594}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.chmGet[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.03437344823709546,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":3.1335776497376617}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.contendedArray[mode=avgt,threads=4]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.8443431803025556,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":203.09363839827492}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.contendedChm[mode=avgt,threads=4]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.8211029800783616,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":208.1793032498521}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.contendedInterface[mode=avgt,threads=4]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.6521018672238088,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":203.4670932017758}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.contendedLoop[mode=avgt,threads=4]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.220688861958378,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":203.22029177141036}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.contendedMap[mode=avgt,threads=4]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":4.280464362635393,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":203.63094077107837}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.interfaceGet[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.1616875887504382E-7,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":5,"value":8.272724930049947E-6},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.007012355243154849,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":0.5986877242261973}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.loopOnly[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":4.4245889148108845E-8,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":5,"value":8.487045426564082E-7},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.003472393438732415,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":0.06131552367314284}
+      }
+    },
+    "com.soliscode.common.collection.map.ConcurrentIntObjectArrayMapBenchmark.mapGet[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":9.430358430481314E-8,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":5,"value":7.430120072235748E-6},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.003327683246920225,"kind":"time","run":"20261121T130751Z-ebaf","samples":5,"value":0.5368097473911921}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfReaders[mode=avgt,threads=4,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":4.428964583282563,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":92.75858259914862}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfReaders[mode=avgt,threads=4,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.09672742071162992,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":23.240946701591003}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfReaders[mode=avgt,threads=4,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":11.574159182953998,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":388.9481657492539}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfReaders[mode=avgt,threads=4,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":126.81317622243343,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":805.5518354964099}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfWithWriter[mode=avgt,threads=4,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":3.7529135116107466,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":94.77671626345274}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfWithWriter[mode=avgt,threads=4,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.8298574969175165,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":109.20153464197104}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfWithWriter[mode=avgt,threads=4,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":12.277314856030344,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":819.8641833835966}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOfWithWriter[mode=avgt,threads=4,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":24.93054931429806,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":936.748317447207}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOf[mode=avgt,threads=1,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.5131162095222,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":82.11957617142933}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOf[mode=avgt,threads=1,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.5594833441492084,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":21.683970114312967}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOf[mode=avgt,threads=1,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.4881280122516368,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":23.079637448505228}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.asOf[mode=avgt,threads=1,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.5643727447998371,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":30.000791258182677}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.build[mode=avgt,threads=1,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":228059.28961969703,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":7965391.95419425}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.build[mode=avgt,threads=1,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":12809.787234786023,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":2547211.9857550436}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.build[mode=avgt,threads=1,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":5627.203159782552,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":650224.0864578091}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.build[mode=avgt,threads=1,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1325.507245646633,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":765081.2630469032}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.putWriters[mode=avgt,threads=4,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.4991233229392413,"kind":"time","run":"20261121T130751Z-ebaf","samples":30,"value":68.4447931644947}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.putWriters[mode=avgt,threads=4,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1623.1373658066505,"kind":"time","run":"20261121T130751Z-ebaf","samples":30,"value":16204.303659916994}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.putWriters[mode=avgt,threads=4,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":4.626869799268576,"kind":"time","run":"20261121T130751Z-ebaf","samples":30,"value":188.2414325988519}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.putWriters[mode=avgt,threads=4,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":17.18744346359119,"kind":"time","run":"20261121T130751Z-ebaf","samples":30,"value":311.7686810287882}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.put[mode=avgt,threads=1,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.754563226438538,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":48.0111616706854}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.put[mode=avgt,threads=1,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":8.193702188491962,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":2231.2347556948744}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.put[mode=avgt,threads=1,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.521498197889636,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":19.224196962817587}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.put[mode=avgt,threads=1,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.3496360586404648,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":31.567042115002742}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.writerUnderReaders[mode=avgt,threads=1,impl=ConcurrentSkipListMap]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":3.365534432860054,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":106.39734382596018}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.writerUnderReaders[mode=avgt,threads=1,impl=CopyOnWriteSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":56.98876258354788,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":23522.95910063244}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.writerUnderReaders[mode=avgt,threads=1,impl=LockedParallelArraySeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":18.70526217949655,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":290.3785226246079}
+      }
+    },
+    "com.soliscode.common.collection.series.ConcurrentSeriesBenchmark.writerUnderReaders[mode=avgt,threads=1,impl=ReadWriteLockedSeries]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":31.749197631474413,"kind":"time","run":"20261121T130751Z-ebaf","samples":10,"value":323.785569333463}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.asOfParallel[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.830866818662718E-5,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":9,"value":0.0025022732970249755},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.9031270136554135,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":180.25936790296575}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.asOfSegmented[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":6.630925846853431E-5,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":9,"value":0.003220198506794664},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":4.761696723195058,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":232.19234559827086}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.asOfTreeMap[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":70.44773888290071,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":404.3624342251539}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.buildOrderedParallel[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":490007.70401021215,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":7365099.947727247}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.buildOrderedSegmented[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":23193.87974062268,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":5409914.780121903}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.buildOrderedTreeMap[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1018222.8275901969,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":1.0952803007777777E8}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.buildRandomParallel[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1269728.222752563,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":2.97144382E8}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.buildRandomSegmented[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":265010.30174189823,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":2.092134501554233E7}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.buildRandomTreeMap[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":213506.0173613316,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":1.381176007930533E7}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.endsLargeParallel[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.1940618922122759E-7,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":9,"value":1.808356492871486E-5},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.008926680401263196,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":1.3132513755840598}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.endsLargeSegmented[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.0348845489060754,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":3.30414421329821}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.endsSmallParallel[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.492351889833271E-7,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":9,"value":1.6122101197243035E-5},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.009721471748927438,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":1.1712678922031117}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.endsSmallSegmented[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.00915831111126166,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":3.2644196887848005}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.indexParallel[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":1.7255022298695403E-7,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":9,"value":8.128081730609213E-6},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.006792009773063019,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":0.5885224987540517}
+      }
+    },
+    "com.soliscode.common.collection.series.SeriesBenchmark.indexSegmented[mode=avgt,threads=1]" : {
+      "gc" : "g1",
+      "jvmOptions" : [],
+      "metrics" : {
+        "gc.alloc.rate.norm" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":2.8201361868167207E-7,"kind":"allocation","run":"20261121T130751Z-ebaf","samples":9,"value":2.3864670887272454E-5},
+        "score" : {"commit":"8c3a0130ec5ca91381d9b2a3f7ba657057de795f","date":"2026-11-21T13:07:51.922664Z","error":0.00674049104711946,"kind":"time","run":"20261121T130751Z-ebaf","samples":9,"value":1.7325367205776017}
+      }
+    }
+  },
+  "factors" : {
+    "cpu.arch" : "arm64",
+    "cpu.logical" : "18",
+    "cpu.model" : "Apple M5 Pro",
+    "cpu.physical" : "18",
+    "cpu.set" : "none",
+    "jvm.feature" : "25",
+    "jvm.gc" : "g1",
+    "jvm.options" : "",
+    "jvm.vendor" : "Homebrew",
+    "memory" : "64",
+    "os.name" : "macos",
+    "os.version" : "27"
+  },
+  "fixtures" : [],
+  "format" : 1,
+  "hostKey" : "arm64-apple-m5-pro-18c-64g-macos-27-jdk25-g1-9787d261"
+}

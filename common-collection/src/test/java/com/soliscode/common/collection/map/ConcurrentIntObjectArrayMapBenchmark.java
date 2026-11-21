@@ -23,19 +23,19 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.BenchmarkMode;
-import org.openjdk.jmh.annotations.Fork;
 import org.openjdk.jmh.annotations.Group;
 import org.openjdk.jmh.annotations.GroupThreads;
 import org.openjdk.jmh.annotations.Level;
-import org.openjdk.jmh.annotations.Measurement;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OperationsPerInvocation;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
 import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
-import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.Blackhole;
+
+import com.soliscode.performance.AllocationBound;
+import com.soliscode.performance.Factor;
 
 /// The benchmark of [ConcurrentIntObjectArrayMap#get(int)] (int-object-map.md section 6): on the class, through
 /// [ConcurrentIntObjectMap], against a bare [AtomicReferenceArray#getAcquire(int)], the baseline, and a
@@ -45,12 +45,13 @@ import org.openjdk.jmh.infra.Blackhole;
 /// loop; `loopOnly` and `contendedLoop` are the loop and the sink alone, which the factor subtracts. No method writes
 /// a field: the writers write only the structures' slots, each followed by the same pause, so that every group is
 /// written at one rate.
-/// Run by no gate; build-and-test.md, "Benchmarks", has the command.
+/// Measured by the performance gate (#45; build-and-test.md, "Performance"): `mapGet`'s factor over `arrayGetAcquire`
+/// is section 6's criterion on the gross factor, and the uncontended reads but `chmGet` allocate nothing. The gate
+/// reads a group's mixed row, mostly its writer's, so section 6's contended criterion is recorded, not gated.
+/// It sets no forks or iterations of its own since #45: the gate gives it the module's defaults, and section 6's
+/// recorded runs (3 forks, 5 and 5 iterations of 1 s) are made by giving those to JMH on the command line.
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
-@Fork(3)
-@Warmup(iterations = 5, time = 1)
-@Measurement(iterations = 5, time = 1)
 @State(Scope.Benchmark)
 public class ConcurrentIntObjectArrayMapBenchmark {
 
@@ -100,6 +101,8 @@ public class ConcurrentIntObjectArrayMapBenchmark {
     /// @param blackhole takes each result
     @Benchmark
     @OperationsPerInvocation(KEYS)
+    @AllocationBound(bytesPerOp = 0.5)
+    @Factor(reference = "arrayGetAcquire", max = 1.2)
     public void mapGet(final Blackhole blackhole) {
         readMap(blackhole);
     }
@@ -109,6 +112,7 @@ public class ConcurrentIntObjectArrayMapBenchmark {
     /// @param blackhole takes each result
     @Benchmark
     @OperationsPerInvocation(KEYS)
+    @AllocationBound(bytesPerOp = 0.5)
     public void interfaceGet(final Blackhole blackhole) {
         readInterface(blackhole);
     }
@@ -118,6 +122,7 @@ public class ConcurrentIntObjectArrayMapBenchmark {
     /// @param blackhole takes each result
     @Benchmark
     @OperationsPerInvocation(KEYS)
+    @AllocationBound(bytesPerOp = 0.5)
     public void arrayGetAcquire(final Blackhole blackhole) {
         readArray(blackhole);
     }
@@ -136,6 +141,7 @@ public class ConcurrentIntObjectArrayMapBenchmark {
     /// @param blackhole takes each key
     @Benchmark
     @OperationsPerInvocation(KEYS)
+    @AllocationBound(bytesPerOp = 0.5)
     public void loopOnly(final Blackhole blackhole) {
         readLoop(blackhole);
     }

@@ -4,7 +4,7 @@ The modules, the packages, what each holds, what each may depend on, and how the
 
 ## 1. Overview
 
-Built (#1). Two Maven modules, each a jar, under the root `com.soliscode:soliscode-common` (packaging `pom`), whose parent is `com.soliscode:soliscode-parent:0.1.10` (0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32); each module's parent is the root. There is no `module-info.java`: the jars are on the class path, with every package open to their users. Built (#44): each jar has a stable module name, `Automatic-Module-Name` in its manifest, `com.soliscode.common.core` for `common-core` and `com.soliscode.common.collection` for `common-collection`, so that a dependent's `module-info.java` can `requires` it. On a module path each is an automatic module, which exports and opens every package and reads every other module. An automatic module declares no `requires`, so a modular dependent that wants JSpecify's annotations in its module graph adds `requires static org.jspecify` itself; javac's `requires-automatic` lint warns on a `requires` of an automatic module (and `requires-transitive-automatic`, on by default, on `requires transitive`). The names come from each module's `automatic.module.name` property, through the root POM's configuration of `maven-jar-plugin`, and `scripts/verify.sh` refuses to record a build whose jars lack them (build-and-test.md, "The record of a green build").
+Built (#1). Two Maven modules, each a jar, under the root `com.soliscode:soliscode-common` (packaging `pom`), whose parent is `com.soliscode:soliscode-parent:0.1.12` (0.1.10 until #45, 0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32); each module's parent is the root. There is no `module-info.java`: the jars are on the class path, with every package open to their users. Built (#44): each jar has a stable module name, `Automatic-Module-Name` in its manifest, `com.soliscode.common.core` for `common-core` and `com.soliscode.common.collection` for `common-collection`, so that a dependent's `module-info.java` can `requires` it. On a module path each is an automatic module, which exports and opens every package and reads every other module. An automatic module declares no `requires`, so a modular dependent that wants JSpecify's annotations in its module graph adds `requires static org.jspecify` itself; javac's `requires-automatic` lint warns on a `requires` of an automatic module (and `requires-transitive-automatic`, on by default, on `requires transitive`). The names come from each module's `automatic.module.name` property, through the root POM's configuration of `maven-jar-plugin`, and `scripts/verify.sh` refuses to record a build whose jars lack them (build-and-test.md, "The record of a green build").
 
 The libraries start no threads and hold no global state: no main class has a static field that is not `final`, and no `static final` collection or counter. A caller builds values and collections and calls methods on them.
 
@@ -16,7 +16,7 @@ Built (#1). The graph as the POMs declare it:
 graph LR
   core[common-core]
   coll[common-collection]
-  test[soliscode-test 0.1.5]
+  test[soliscode-test 0.1.6]
   coll --> core
   core -. test scope .-> test
   coll -. test scope .-> test
@@ -25,7 +25,9 @@ graph LR
 | Module | Depends on (compile) | Test scope | Outside libraries (compile) |
 |--------|----------------------|------------|-----------------------------|
 | `common-core` | nothing in this project | soliscode-test, JUnit (`junit-jupiter`, `-api`), AssertJ | JSpecify (Apache Commons Lang 3 until #13) |
-| `common-collection` | `common-core` | soliscode-test, JUnit (`junit-jupiter`, `-api`, `-params`), AssertJ, JMH (`jmh-core`, #42) | JSpecify |
+| `common-collection` | `common-core` | soliscode-test, JUnit (`junit-jupiter`, `-api`, `-params`), AssertJ, JMH (`jmh-core`, #42), `soliscode-performance-api` (through the parent's `performance` profile, #45) | JSpecify |
+
+Since #45, soliscode-test 0.1.6 also brings `soliscode-performance-api` (JMH excluded) and HdrHistogram 2.2.2 to both modules' test class paths.
 
 The rules:
 - `common-core` depends on no other module.

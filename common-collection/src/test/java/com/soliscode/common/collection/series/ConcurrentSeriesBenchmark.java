@@ -15,83 +15,137 @@
  */
 package com.soliscode.common.collection.series;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.AbstractMap;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.ConcurrentSkipListMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.openjdk.jmh.annotations.Benchmark;
+import org.openjdk.jmh.annotations.BenchmarkMode;
+import org.openjdk.jmh.annotations.Fork;
+import org.openjdk.jmh.annotations.Level;
+import org.openjdk.jmh.annotations.Measurement;
+import org.openjdk.jmh.annotations.Mode;
+import org.openjdk.jmh.annotations.OperationsPerInvocation;
+import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
+import org.openjdk.jmh.annotations.Scope;
+import org.openjdk.jmh.annotations.Setup;
+import org.openjdk.jmh.annotations.State;
+import org.openjdk.jmh.annotations.TearDown;
+import org.openjdk.jmh.annotations.Threads;
+import org.openjdk.jmh.annotations.Timeout;
+import org.openjdk.jmh.annotations.Warmup;
+import org.openjdk.jmh.infra.Blackhole;
 
-/// Measures the concurrent series against [ConcurrentSkipListMap] and a [ParallelArraySeries] behind a lock taken for
-/// every call, for reads and writes, with and without contention (#20, concurrent-series.md section 8). It runs only
-/// with `-Dseries.benchmark=true`, so that the gates' test runs skip it, and writes its results to
-/// `target/concurrent-series-benchmark.txt`. Run it with `-Djacoco.skip=true`, each implementation in a JVM of its own
-/// (`-Dseries.benchmark.only=<name>`), as [SeriesBenchmark] is run.
+import com.soliscode.performance.Tolerance;
+
+/// The benchmark of the concurrent series against [ConcurrentSkipListMap] and a [ParallelArraySeries] behind a lock
+/// taken for every call, for reads and writes, with and without contention (#20, concurrent-series.md section 8),
+/// measured by the performance gate (#45; build-and-test.md, "Performance").
 ///
-/// The threads start together on a latch and are joined with a time limit, so that a deadlock fails the run.
-@DisplayName("Concurrent series benchmark")
-@EnabledIfSystemProperty(named = "series.benchmark", matches = "true")
+/// JMH forks each value of [Subject#impl], so each implementation runs in a JVM of its own, where every call is
+/// monomorphic. The gate reads only a case's primary row, so the side of a contended case that is not measured runs
+/// on threads of the benchmark's own ([Writer], [Readers]), started before each iteration and stopped after it; a
+/// failure on one of them, or one that does not stop, fails the benchmark.
+///
+/// Its cases take 10 measurement iterations, where the module's default is 5: with 5, 13 of its 28 cases were too
+/// noisy for the gate on #45's first full run, the contended ones above all (build-and-test.md, "Turning it on").
+@BenchmarkMode(Mode.AverageTime)
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
+@Measurement(iterations = 10, time = 500, timeUnit = TimeUnit.MILLISECONDS)
+@Timeout(time = 60)
 public class ConcurrentSeriesBenchmark {
+
+    /// The keys or queries each invocation of a read or put case walks.
+    static final int BLOCK = 1024;
 
     private static final int POINTS = 100_000;
     private static final int SMALL = 10_000;
-    private static final int READS = 1_000_000;
-    private static final int RANDOM_PUTS = 50_000;
-    private static final int CONTENDED_PUTS = 2_000;
     private static final int READERS = 4;
-    private static final int RUNS = 5;
-    private static final int LIMIT_SECONDS = 120;
+    private static final long PAUSE_NANOS = 10_000L;
+    private static final int LIMIT_SECONDS = 60;
     private static final LocalDate BASE = LocalDate.of(1900, 1, 1);
     private static final long SEED = 20L;
 
-    /// One implementation under measurement, as a map; `asOf` is its as-of lookup.
-    private record Subject(String name, Supplier<Map<LocalDate, Double>> factory, AsOf asOf) {
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-
+    /// An as-of lookup on one implementation.
     @FunctionalInterface
-    private interface AsOf {
+    interface AsOf {
         Double read(Map<LocalDate, Double> map, LocalDate key);
     }
 
-    /// A timed run on several threads, which waits for them.
-    @FunctionalInterface
-    private interface Threaded {
-        double run() throws InterruptedException;
-    }
+    /// The implementation under measurement, its as-of lookup, and the seeds of the threads' keys.
+    @State(Scope.Benchmark)
+    public static class Subject {
+        /// The implementation.
+        @Param({"CopyOnWriteSeries", "ReadWriteLockedSeries", "ConcurrentSkipListMap", "LockedParallelArraySeries"})
+        protected String impl;
 
-    private static List<Subject> subjects() {
-        return List.of(
-                new Subject("CopyOnWriteSeries", CopyOnWriteSeries::new,
-                        (m, k) -> ((Series<LocalDate, Double>) m).valueAsOf(k)),
-                new Subject("ReadWriteLockedSeries", ReadWriteLockedSeries::new,
-                        (m, k) -> ((Series<LocalDate, Double>) m).valueAsOf(k)),
-                new Subject("ConcurrentSkipListMap", ConcurrentSkipListMap::new,
-                        (m, k) -> ((ConcurrentSkipListMap<LocalDate, Double>) m).floorEntry(k).getValue()),
-                new Subject("LockedParallelArraySeries", LockedSeries::new,
-                        (m, k) -> ((LockedSeries) m).valueAsOf(k)));
+        Supplier<Map<LocalDate, Double>> factory;
+        AsOf asOf;
+        LocalDate[] keys;
+        final AtomicInteger seeds = new AtomicInteger();
+
+        /// Picks the implementation, and makes the 100k keys every other day.
+        @Setup(Level.Trial)
+        public void setUp() {
+            switch (impl) {
+                case "CopyOnWriteSeries" -> {
+                    factory = CopyOnWriteSeries::new;
+                    asOf = (m, k) -> ((CopyOnWriteSeries<LocalDate, Double>) m).valueAsOf(k);
+                }
+                case "ReadWriteLockedSeries" -> {
+                    factory = ReadWriteLockedSeries::new;
+                    asOf = (m, k) -> ((ReadWriteLockedSeries<LocalDate, Double>) m).valueAsOf(k);
+                }
+                case "ConcurrentSkipListMap" -> {
+                    factory = ConcurrentSkipListMap::new;
+                    asOf = (m, k) -> ((ConcurrentSkipListMap<LocalDate, Double>) m).floorEntry(k).getValue();
+                }
+                case "LockedParallelArraySeries" -> {
+                    factory = LockedSeries::new;
+                    asOf = (m, k) -> ((LockedSeries) m).valueAsOf(k);
+                }
+                default -> throw new IllegalArgumentException("impl: unknown implementation " + impl);
+            }
+            keys = new LocalDate[POINTS];
+            for (int i = 0; i < POINTS; i++) {
+                keys[i] = BASE.plusDays(2L * i);
+            }
+        }
+
+        Map<LocalDate, Double> built(final int n) {
+            final Map<LocalDate, Double> m = factory.get();
+            for (int i = 0; i < n; i++) {
+                m.put(keys[i], (double) i);
+            }
+            return m;
+        }
+
+        /// Dates or keys for one thread, any day of an `n`-point series' span, with a seed of the thread's own.
+        LocalDate[] draw(final int n) {
+            final Random random = new Random(SEED + seeds.getAndIncrement());
+            final LocalDate[] q = new LocalDate[BLOCK];
+            for (int i = 0; i < BLOCK; i++) {
+                q[i] = BASE.plusDays(random.nextInt(2 * n));
+            }
+            return q;
+        }
     }
 
     /// A [ParallelArraySeries] behind a [ReentrantLock] taken for every call: the lock-around-every-call use.
-    private static final class LockedSeries extends java.util.AbstractMap<LocalDate, Double> {
+    private static final class LockedSeries extends AbstractMap<LocalDate, Double> {
         private final ReentrantLock lock = new ReentrantLock();
         private final ParallelArraySeries<LocalDate, Double> series = new ParallelArraySeries<>();
 
@@ -115,257 +169,308 @@ public class ConcurrentSeriesBenchmark {
         }
 
         @Override
-        public java.util.Set<Map.Entry<LocalDate, Double>> entrySet() {
+        public Set<Map.Entry<LocalDate, Double>> entrySet() {
             throw new UnsupportedOperationException();
         }
     }
 
-    private static LocalDate[] keys(final int n) {
-        final LocalDate[] keys = new LocalDate[n];
-        for (int i = 0; i < n; i++) {
-            keys[i] = BASE.plusDays(2L * i);
+    /// The series of 100k points, built again before each iteration.
+    @State(Scope.Benchmark)
+    public static class Points {
+        Map<LocalDate, Double> map;
+
+        /// Builds it.
+        ///
+        /// @param subject the implementation
+        @Setup(Level.Iteration)
+        public void setUp(final Subject subject) {
+            map = subject.built(POINTS);
         }
-        return keys;
     }
 
-    private static Map<LocalDate, Double> built(final Subject s, final int n) {
-        final Map<LocalDate, Double> m = s.factory().get();
-        final LocalDate[] keys = keys(n);
-        for (int i = 0; i < n; i++) {
-            m.put(keys[i], (double) i);
+    /// The series of 10k points, built again before each iteration.
+    @State(Scope.Benchmark)
+    public static class SmallPoints {
+        Map<LocalDate, Double> map;
+
+        /// Builds it.
+        ///
+        /// @param subject the implementation
+        @Setup(Level.Iteration)
+        public void setUp(final Subject subject) {
+            map = subject.built(SMALL);
         }
-        return m;
     }
 
-    /// A threaded run as a [Supplier] for [#median], an interrupt rethrown unchecked.
-    private static Supplier<Double> uninterrupted(final Threaded run) {
-        return () -> {
-            try {
-                return run.run();
-            } catch (final InterruptedException e) {
-                throw new IllegalStateException(e);
-            }
-        };
+    /// A thread's dates on the 100k points.
+    @State(Scope.Thread)
+    public static class Queries {
+        LocalDate[] dates;
+
+        /// Draws them.
+        ///
+        /// @param subject the implementation, which gives the seed
+        @Setup(Level.Trial)
+        public void setUp(final Subject subject) {
+            dates = subject.draw(POINTS);
+        }
     }
 
-    /// The median, in milliseconds, of [#RUNS] runs after one warm-up.
-    private static double median(final Supplier<Double> run) {
-        run.get();
-        final double[] times = new double[RUNS];
-        double sink = 0;
-        for (int r = 0; r < RUNS; r++) {
-            final long start = System.nanoTime();
-            sink += run.get();
-            times[r] = (System.nanoTime() - start) / 1e6;
+    /// A thread's keys on the 10k points.
+    @State(Scope.Thread)
+    public static class SmallKeys {
+        LocalDate[] dates;
+
+        /// Draws them.
+        ///
+        /// @param subject the implementation, which gives the seed
+        @Setup(Level.Trial)
+        public void setUp(final Subject subject) {
+            dates = subject.draw(SMALL);
         }
-        Arrays.sort(times);
-        if (Double.isNaN(sink)) {
-            throw new AssertionError("unreachable: keeps the results live");
-        }
-        return times[RUNS / 2];
     }
 
-    private static LocalDate[] queries(final long seed, final int n, final int range) {
-        final Random random = new Random(seed);
-        final LocalDate[] q = new LocalDate[n];
-        for (int i = 0; i < n; i++) {
-            q[i] = BASE.plusDays(random.nextInt(2 * range));
-        }
-        return q;
-    }
+    /// Threads of the benchmark's own, each running its loop until stopped; the first failure is kept.
+    abstract static class Background {
+        private final List<Thread> threads = new ArrayList<>();
+        private final AtomicReference<Throwable> failure = new AtomicReference<>();
+        private volatile boolean stop;
 
-    private static double lookups(final Subject s, final Map<LocalDate, Double> m, final LocalDate[] queries) {
-        double sum = 0;
-        for (final LocalDate q : queries) {
-            final Double v = s.asOf().read(m, q);
-            sum += v == null ? 0 : v;
-        }
-        return sum;
-    }
-
-    /// Runs `readers` threads of lookups and, if `writer` is not null, a writer until they finish, all starting
-    /// together; returns the readers' wall time in milliseconds.
-    private static double contended(final Subject s, final Map<LocalDate, Double> m, final int readers,
-                                    final Runnable writer) throws InterruptedException {
-        final CountDownLatch start = new CountDownLatch(1);
-        final AtomicBoolean done = new AtomicBoolean();
-        final AtomicReference<Throwable> failure = new AtomicReference<>();
-        final List<Thread> threads = new ArrayList<>();
-        for (int r = 0; r < readers; r++) {
-            final LocalDate[] q = queries(SEED + r, READS, POINTS);
-            threads.add(new Thread(() -> {
-                try {
-                    start.await();
-                    lookups(s, m, q);
-                } catch (final InterruptedException | RuntimeException e) {
-                    failure.compareAndSet(null, e);
-                }
-            }));
-        }
-        Thread w = null;
-        if (writer != null) {
-            w = new Thread(() -> {
-                try {
-                    start.await();
-                    while (!done.get()) {
-                        writer.run();
+        /// Starts `count` threads, thread `t` running `loops.apply(t)` until stopped.
+        void start(final String impl, final int count, final IntFunction<Runnable> loops) {
+            stop = false;
+            failure.set(null);
+            threads.clear();
+            for (int t = 0; t < count; t++) {
+                final Runnable loop = loops.apply(t);
+                final Thread thread = new Thread(() -> {
+                    try {
+                        while (!stop) {
+                            loop.run();
+                        }
+                    } catch (final RuntimeException | Error e) {
+                        failure.compareAndSet(null, e);
                     }
-                } catch (final InterruptedException | RuntimeException e) {
-                    failure.compareAndSet(null, e);
-                }
-            });
-            w.setDaemon(true);
-            w.start();
+                }, impl + "-background-" + t);
+                thread.setDaemon(true);
+                threads.add(thread);
+                thread.start();
+            }
         }
-        for (final Thread t : threads) {
-            t.setDaemon(true);
-            t.start();
-        }
-        final long begin = System.nanoTime();
-        start.countDown();
-        final double ms;
-        try {
-            for (final Thread t : threads) {
-                t.join(TimeUnit.SECONDS.toMillis(LIMIT_SECONDS));
-                if (t.isAlive()) {
-                    throw new AssertionError(s + ": a reader did not finish in " + LIMIT_SECONDS + " s");
+
+        void stop(final String impl) throws InterruptedException {
+            stop = true;
+            for (final Thread thread : threads) {
+                thread.join(TimeUnit.SECONDS.toMillis(LIMIT_SECONDS));
+                if (thread.isAlive()) {
+                    throw new AssertionError(impl + ": " + thread.getName() + " did not stop in " + LIMIT_SECONDS
+                            + " s");
                 }
             }
-            ms = (System.nanoTime() - begin) / 1e6;
-        } finally {
-            done.set(true);
+            final Throwable t = failure.get();
+            if (t != null) {
+                throw new AssertionError(impl + ": a background thread failed", t);
+            }
         }
-        if (w != null) {
-            w.join(TimeUnit.SECONDS.toMillis(LIMIT_SECONDS));
-        }
-        if (failure.get() != null) {
-            throw new AssertionError(failure.get());
-        }
-        return ms;
     }
 
-    /// The writer's time for `puts` random puts (half replacing, half inserting) while `readers` threads look up
-    /// until it finishes.
-    private static double writerUnderReads(final Subject s, final Map<LocalDate, Double> m, final int puts)
-            throws InterruptedException {
-        final CountDownLatch start = new CountDownLatch(1);
-        final AtomicBoolean done = new AtomicBoolean();
-        final List<Thread> readers = new ArrayList<>();
-        for (int r = 0; r < READERS; r++) {
-            final LocalDate[] q = queries(SEED + r, 10_000, POINTS);
-            final Thread t = new Thread(() -> {
-                try {
-                    start.await();
-                    while (!done.get()) {
-                        lookups(s, m, q);
-                    }
-                } catch (final InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            });
-            t.setDaemon(true);
-            t.start();
-            readers.add(t);
-        }
-        final LocalDate[] keys = queries(SEED - 1, puts, POINTS);
-        start.countDown();
-        final long begin = System.nanoTime();
-        final double ms;
-        try {
-            for (int i = 0; i < puts; i++) {
-                m.put(keys[i], (double) i);
-            }
-            ms = (System.nanoTime() - begin) / 1e6;
-        } finally {
-            done.set(true);
-        }
-        for (final Thread t : readers) {
-            t.join(TimeUnit.SECONDS.toMillis(LIMIT_SECONDS));
-            if (t.isAlive()) {
-                throw new AssertionError(s + ": a reader did not stop in " + LIMIT_SECONDS + " s");
-            }
-        }
-        return ms;
-    }
+    /// A writer appending after the last point, parked [#PAUSE_NANOS] after each append, so that it makes about
+    /// 100,000 appends a second at most.
+    @State(Scope.Benchmark)
+    public static class Writer extends Background {
+        private String impl;
 
-    /// 4 writers, `puts` random puts each, at once; their wall time.
-    private static double writers(final Subject s, final Map<LocalDate, Double> m, final int puts)
-            throws InterruptedException {
-        final CountDownLatch start = new CountDownLatch(1);
-        final List<Thread> threads = new ArrayList<>();
-        for (int w = 0; w < READERS; w++) {
-            final LocalDate[] keys = queries(SEED + 100 + w, puts, SMALL);
-            final Thread t = new Thread(() -> {
-                try {
-                    start.await();
-                    for (int i = 0; i < keys.length; i++) {
-                        m.put(keys[i], (double) i);
-                    }
-                } catch (final InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            });
-            t.setDaemon(true);
-            t.start();
-            threads.add(t);
-        }
-        final long begin = System.nanoTime();
-        start.countDown();
-        for (final Thread t : threads) {
-            t.join(TimeUnit.SECONDS.toMillis(LIMIT_SECONDS));
-            if (t.isAlive()) {
-                throw new AssertionError(s + ": a writer did not finish in " + LIMIT_SECONDS + " s");
-            }
-        }
-        return (System.nanoTime() - begin) / 1e6;
-    }
-
-    @Test
-    @DisplayName("Measures each implementation and writes the results")
-    void measure() throws IOException, InterruptedException {
-        final List<String> lines = new ArrayList<>();
-        lines.add(String.format("%-26s %10s %10s %10s %10s %10s %10s %10s", "implementation (ms)", "asof 1T",
-                "asof 4R", "asof 4R+W", "build 100k", "put 1T", "put 4W", "W under 4R"));
-        final String only = System.getProperty("series.benchmark.only", "");
-        final LocalDate[] oneThread = queries(SEED, READS, POINTS);
-        final LocalDate[] smallPuts = queries(SEED + 7, RANDOM_PUTS, SMALL);
-        for (final Subject s : subjects()) {
-            if (!only.isEmpty() && !only.equals(s.name())) {
-                continue;
-            }
-            final Map<LocalDate, Double> m = built(s, POINTS);
-            final double asOf1 = median(() -> lookups(s, m, oneThread));
-            final double asOf4 = median(uninterrupted(() -> contended(s, m, READERS, null)));
+        /// Starts the writer on this iteration's series.
+        ///
+        /// @param subject the implementation
+        /// @param points the series, built before this runs
+        @Setup(Level.Iteration)
+        public void setUp(final Subject subject, final Points points) {
+            impl = subject.impl;
+            final Map<LocalDate, Double> map = points.map;
             final LocalDate[] next = {BASE.plusDays(2L * POINTS)};
-            final Map<LocalDate, Double> appended = built(s, POINTS);
-            final double asOf4w = median(uninterrupted(() -> contended(s, appended, READERS, () -> {
-                appended.put(next[0], 1.0);
+            start(impl, 1, t -> () -> {
+                map.put(next[0], 1.0);
                 next[0] = next[0].plusDays(2);
-            })));
-            final double build = median(() -> {
-                built(s, POINTS);
-                return 0.0;
+                LockSupport.parkNanos(PAUSE_NANOS);
             });
-            final double put1 = median(() -> {
-                final Map<LocalDate, Double> small = built(s, SMALL);
-                for (int i = 0; i < smallPuts.length; i++) {
-                    small.put(smallPuts[i], (double) i);
-                }
-                return 0.0;
-            });
-            final double put4 = median(uninterrupted(() -> writers(s, built(s, SMALL), RANDOM_PUTS / READERS)));
-            final double writer = median(uninterrupted(() -> writerUnderReads(s, built(s, POINTS), CONTENDED_PUTS)));
-            lines.add(String.format("%-26s %10.1f %10.1f %10.1f %10.1f %10.1f %10.1f %10.1f", s, asOf1, asOf4,
-                    asOf4w, build, put1, put4, writer));
         }
-        lines.add("Java " + Runtime.version() + ", " + Runtime.getRuntime().availableProcessors() + " processors, "
-                + "median of " + RUNS + " runs after a warm-up. asof: " + READS + " lookups per thread on " + POINTS
-                + " points; asof 4R+W: one writer appending meanwhile; build: put in key order; put 1T: "
-                + RANDOM_PUTS + " random puts (replace and insert) on " + SMALL + " points; put 4W: the same split "
-                + "over 4 writers at once; W under 4R: " + CONTENDED_PUTS + " random puts on " + POINTS
-                + " points while 4 readers look up");
-        final String file = only.isEmpty() ? "concurrent-series-benchmark.txt"
-                : "concurrent-series-benchmark-" + only + ".txt";
-        Files.write(Path.of("target", file), lines, StandardCharsets.UTF_8);
+
+        /// Stops the writer, failing if it failed or did not stop.
+        ///
+        /// @throws InterruptedException if interrupted while joining it
+        @TearDown(Level.Iteration)
+        public void tearDown() throws InterruptedException {
+            stop(impl);
+        }
+    }
+
+    /// Four readers looking up without pause, each walking dates of its own, as the JUnit class's readers did.
+    @State(Scope.Benchmark)
+    public static class Readers extends Background {
+        private String impl;
+        private LocalDate[][] dates;
+
+        /// Draws each reader's dates, once for the trial, each with a seed of its own.
+        ///
+        /// @param subject the implementation, which gives the seeds
+        @Setup(Level.Trial)
+        public void draw(final Subject subject) {
+            dates = new LocalDate[READERS][];
+            for (int r = 0; r < READERS; r++) {
+                dates[r] = subject.draw(POINTS);
+            }
+        }
+
+        /// Starts the readers on this iteration's series.
+        ///
+        /// @param subject the implementation
+        /// @param points the series, built before this runs
+        @Setup(Level.Iteration)
+        public void setUp(final Subject subject, final Points points) {
+            impl = subject.impl;
+            final Map<LocalDate, Double> map = points.map;
+            final AsOf asOf = subject.asOf;
+            start(impl, READERS, r -> () -> {
+                double sum = 0;
+                for (final LocalDate d : dates[r]) {
+                    sum += asOf.read(map, d);
+                }
+                if (Double.isNaN(sum)) {
+                    throw new AssertionError("unreachable: keeps the reads live");
+                }
+            });
+        }
+
+        /// Stops the readers, failing if one failed or did not stop.
+        ///
+        /// @throws InterruptedException if interrupted while joining them
+        @TearDown(Level.Iteration)
+        public void tearDown() throws InterruptedException {
+            stop(impl);
+        }
+    }
+
+    private static void lookUp(final Subject subject, final Map<LocalDate, Double> map, final LocalDate[] dates,
+                               final Blackhole blackhole) {
+        final AsOf asOf = subject.asOf;
+        for (final LocalDate d : dates) {
+            blackhole.consume(asOf.read(map, d));
+        }
+    }
+
+    private static void putAll(final Map<LocalDate, Double> map, final LocalDate[] keys, final Blackhole blackhole) {
+        for (int i = 0; i < keys.length; i++) {
+            blackhole.consume(map.put(keys[i], (double) i));
+        }
+    }
+
+    /// An as-of lookup on 100k points, one thread.
+    ///
+    /// @param subject the implementation
+    /// @param points the series
+    /// @param queries the thread's dates
+    /// @param blackhole takes each value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    public void asOf(final Subject subject, final Points points, final Queries queries, final Blackhole blackhole) {
+        lookUp(subject, points.map, queries.dates, blackhole);
+    }
+
+    /// The same, four readers at once.
+    ///
+    /// Its tolerance is the ceiling, 25%, by the user's decision on #45: under contention its `ReadWriteLockedSeries`
+    /// case scored 16.0% at 10 samples.
+    ///
+    /// @param subject the implementation
+    /// @param points the series
+    /// @param queries the thread's dates
+    /// @param blackhole takes each value
+    @Benchmark
+    @Threads(READERS)
+    @OperationsPerInvocation(BLOCK)
+    @Tolerance(time = 0.25)
+    public void asOfReaders(final Subject subject, final Points points, final Queries queries,
+                            final Blackhole blackhole) {
+        lookUp(subject, points.map, queries.dates, blackhole);
+    }
+
+    /// The same, four readers at once while a [Writer] appends.
+    ///
+    /// Its tolerance is 15%, by the user's decision on #45: its `ConcurrentSkipListMap` case scored 9.6% at 10 samples,
+    /// too near 10%.
+    ///
+    /// @param subject the implementation
+    /// @param points the series
+    /// @param writer the writer, which runs meanwhile
+    /// @param queries the thread's dates
+    /// @param blackhole takes each value
+    @Benchmark
+    @Threads(READERS)
+    @OperationsPerInvocation(BLOCK)
+    @Tolerance(time = 0.15)
+    public void asOfWithWriter(final Subject subject, final Points points, final Writer writer, final Queries queries,
+                               final Blackhole blackhole) {
+        lookUp(subject, points.map, queries.dates, blackhole);
+    }
+
+    /// Builds a series of 100k points by `put` in key order.
+    ///
+    /// @param subject the implementation
+    /// @return the series
+    @Benchmark
+    @Fork(3)
+    @Warmup(iterations = 2, time = 1)
+    @Measurement(iterations = 3, time = 1)
+    public Map<LocalDate, Double> build(final Subject subject) {
+        return subject.built(POINTS);
+    }
+
+    /// A `put` of a random key on 10k points, one thread.
+    ///
+    /// @param points the series
+    /// @param keys the thread's keys
+    /// @param blackhole takes each old value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    public void put(final SmallPoints points, final SmallKeys keys, final Blackhole blackhole) {
+        putAll(points.map, keys.dates, blackhole);
+    }
+
+    /// The same, four writers at once on one series.
+    ///
+    /// It runs in 3 forks, by the user's decision on #45: on `CopyOnWriteSeries` it scored 28.2% at one fork's
+    /// 10 samples, over the 25% ceiling.
+    ///
+    /// Its tolerance is the ceiling, 25%, by the user's decision on #45: under contention its `CopyOnWriteSeries` case
+    /// scored 15.7% at 10 samples.
+    ///
+    /// @param points the series
+    /// @param keys the thread's keys
+    /// @param blackhole takes each old value
+    @Benchmark
+    @Fork(3)
+    @Threads(READERS)
+    @OperationsPerInvocation(BLOCK)
+    @Tolerance(time = 0.25)
+    public void putWriters(final SmallPoints points, final SmallKeys keys, final Blackhole blackhole) {
+        putAll(points.map, keys.dates, blackhole);
+    }
+
+    /// A `put` of a random key on 100k points while four [Readers] look up.
+    ///
+    /// Its tolerance is the ceiling, 25%, by the user's decision on #45: under contention its `ReadWriteLockedSeries`
+    /// case scored 13.5% at 10 samples.
+    ///
+    /// @param points the series
+    /// @param readers the readers, which run meanwhile
+    /// @param keys the thread's keys
+    /// @param blackhole takes each old value
+    @Benchmark
+    @OperationsPerInvocation(BLOCK)
+    @Tolerance(time = 0.25)
+    public void writerUnderReaders(final Points points, final Readers readers, final Queries keys,
+                                   final Blackhole blackhole) {
+        putAll(points.map, keys.dates, blackhole);
     }
 }

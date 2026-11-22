@@ -37,7 +37,7 @@ public final class Preconditions {
     /// Check that a double value is not negative.
     ///
     /// @param value the double value to check.
-    /// @throws NullPointerException if the `value` argument is a negative value.
+    /// @throws IllegalArgumentException if the `value` argument is a negative value.
     public static void notNegative(final double value) {
         if (value < 0) {
             throw new IllegalArgumentException("value: " + value + " cannot be negative.");
@@ -47,7 +47,7 @@ public final class Preconditions {
     /// Check that an integer value is not negative.
     ///
     /// @param value the integer value to check.
-    /// @throws NullPointerException if the `value` argument is a negative value.
+    /// @throws IllegalArgumentException if the `value` argument is a negative value.
     public static void notNegative(final int value) {
         if (value < 0) {
             throw new IllegalArgumentException("value: " + value + " cannot be negative");

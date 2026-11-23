@@ -1,0 +1,90 @@
+# Coding standards
+
+## The gates
+
+Every build runs the SolisCode parent's gates. A gate fails the build like a compile error: there is no warning to ignore, and no switch to turn one off. Each is described, with what a failure looks like and how to fix it, in the parent's guide:
+
+| Gate | What it checks | When |
+|---|---|---|
+| [Checkstyle](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/checkstyle.md) | Layout, naming, the copyright header, method complexity and length, in main and test code | `validate` |
+| [The enforcer](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/enforcer.md) | Java 25, Maven 3.9, dependency convergence, no duplicate classes, no `system` scope, the coverage minimum set | `validate` |
+| [Licences](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/licences.md) | Every dependency under an OSI-approved licence | `validate` |
+| [ErrorProne and NullAway](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/errorprone-nullaway.md) | Common bugs, and null safety, in main code | `compile` |
+| [Architecture](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/architecture.md) | Package cycles, `internal` packages, standard streams, logging and the other rules, in main code | `prepare-package` |
+| [Javadoc](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/javadoc.md) | A well-formed comment on every public and protected member | `verify` |
+| [Coverage](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/coverage.md) | Line coverage, and each method's missed complexity | `verify` |
+| [Performance](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/performance.md) | `common-collection`'s benchmarks against their limits and baseline | on its own command, before a release |
+
+[The gates](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/README.md) says when each runs. [Ground rules](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/07-ground-rules.md) says what you must not do to a gate (skip it, narrow it, configure its plugin), and how to ask for a change to one. A failed build is explained in the parent's [Troubleshooting](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/06-troubleshooting.md). How each gate stands in this project is in [build-and-test.md](../../design/reference/build-and-test.md#gates), and the switches that need the maintainer's approval are listed in [CLAUDE.md](../../../CLAUDE.md), "Static-analysis gates".
+
+A gate that fires on code your change did not touch is not yours to silence: say so on the issue, with the gate, the file and the count, and the maintainer decides whether it is fixed in your task or in a task of its own.
+
+The git hooks run the early gates when you commit; `scripts/verify.sh` runs them all.
+
+## The copyright header
+
+Every Java file starts with it, and Checkstyle fails a file without it:
+
+```java
+/*
+ * Copyright 2025 Evan Bergstrom
+ * SPDX-License-Identifier: Apache-2.0
+ */
+```
+
+The year is when the project began, not when the file was written, and it never changes. The parent's templates give a script the same two lines as `#` comments, after the shebang line. This project's scripts under `scripts/` still carry the older Apache 2.0 notice, with the year 2026, which no gate checks; a new script takes the two lines.
+
+## The library's own conventions
+
+[java-conventions.md](../../design/reference/java-conventions.md) holds them. In short:
+
+### Naming
+
+- Types are PascalCase, with no `I` prefix and no `Impl` suffix. A view is `<Kind><Interface>View` (`FilteredListView`), a proxy `<Interface>Proxy`, a class of static operations a `final` `<Subject>Ops` ([java-conventions.md](../../design/reference/java-conventions.md#naming) has the table, and where each kind goes).
+- A constructor or setter parameter that would hide a field ends in `Arg` (`this.iterable = Objects.requireNonNull(iterableArg)`). Checkstyle's `HiddenField` fails one that hides it.
+- Parameters of methods, constructors, `catch` clauses and for-each loops are `final` (Checkstyle's `FinalParameters`).
+
+### Nullness
+
+- Every package is `@NullMarked` in its `package-info.java`, so everything is non-null unless it is `@Nullable` (`org.jspecify.annotations.Nullable`). There is no `@NonNull`.
+- `@Nullable` is a type annotation: `Map.@Nullable Entry<K, V>`, and `T @Nullable []` for a nullable array. A "not found" result is `@Nullable`. Type parameters stand for non-null types ([java-conventions.md](../../design/reference/java-conventions.md#nullness)).
+
+### Errors and validation
+
+- An invalid argument is refused, never answered wrongly: `IllegalArgumentException`, or `NullPointerException` for a null, with a message that names the argument. A new null check names it: `Objects.requireNonNull(xArg, "x")`. `Preconditions`' messages give the value but not the argument's name, so give such a check an explicit message ([java-conventions.md](../../design/reference/java-conventions.md#errors-and-validation)).
+- An exception caught and rethrown keeps its cause, and none is swallowed without the method's comment saying so.
+
+### Suppressions
+
+- Where code does on purpose what an ErrorProne or NullAway check warns against, it gets one `@SuppressWarnings` for that one check, on the smallest declaration, with a one-line reason. A workaround that hides the finding instead is not allowed, and a suppression of a kind [java-conventions.md](../../design/reference/java-conventions.md#suppressions) does not list is the maintainer's decision.
+
+### Dependencies
+
+- A new third-party library is named without a version, and only once the parent manages it. Ask for one in an [issue of the parent](https://gitlab.com/soliscode/soliscode-parent/-/issues), as [Ground rules](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/07-ground-rules.md#a-new-managed-library-or-a-new-version) says.
+- A new compile-scope dependency is the maintainer's decision, since everyone who uses the libraries gets it. `common-core` depends on no other module, and no main code depends on soliscode-test ([dependency-management.md](../../design/reference/dependency-management.md#adding-a-dependency)).
+
+## Public API design
+
+- There is no `module-info.java`, so every public class and member in `com.soliscode.common.*` is public API, and so are the jars' module names, `com.soliscode.common.core` and `com.soliscode.common.collection`.
+- Before 1.0.0 a release may change the public API. Since 0.1.1, a change that breaks callers is the maintainer's decision. Record each change a user sees under `## Unreleased` in [RELEASES.md](../../../RELEASES.md), in the task that makes it, and say what a user must do in [Upgrading](../../user-guide/upgrading.md).
+- Deprecate before removing where you can: `@Deprecated(since = "<version>", forRemoval = <true or false>)`, with the Javadoc's `@deprecated` naming what to use instead.
+- A collection, map or view keeps the `java.util` contract of the interface it implements, as the JDK's documentation of it says. Where it is stricter or looser, its Javadoc says so, and its tests run soliscode-test's contract for that interface ([Testing standards](testing-standards.md#contracts)).
+- A type that is mutable says so in its Javadoc, and so does a type that is safe to share between threads, with what it locks.
+
+## Review checklist
+
+A review checks:
+
+- [ ] Correctness and edge cases: `null`, empty and single-element collections, unsupported optional methods
+- [ ] Tests cover the change, and a new collection or view runs soliscode-test's contracts
+- [ ] Public API changes are intended, documented in the Javadoc, and listed under `## Unreleased` in `RELEASES.md`
+- [ ] No needless complexity or dependency
+- [ ] The user guide and the developer guide match the change
+- [ ] The design documents under `docs/design/` match the change
+
+The reviewers' full list is the project file's "Review focus", in `.claude/soliscode-project.md`.
+
+## See also
+
+- [Testing standards](testing-standards.md)
+- [Documentation standards](documentation.md)

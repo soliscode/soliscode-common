@@ -263,7 +263,7 @@ The hooks start Maven: don't commit while a background build is running.
 
 ## Site and reports
 
-Inherited, not run here since #1: `mvn site` would produce the project reports, Javadoc (with the build-tools stylesheet), the Surefire, Checkstyle and JaCoCo reports and the source cross-reference. Each module has a `src/site/site.xml`, and `common-collection` has `src/site/markdown/user-guide.md`, both imported from soliscode-quant; the root has no `src/site`. Nothing in this repository publishes the site.
+Inherited, not run here since #1: `mvn site` would produce the project reports, Javadoc (with the build-tools stylesheet), the Surefire, Checkstyle and JaCoCo reports and the source cross-reference. Each module has a `src/site/site.xml`, and `common-collection` has `src/site/markdown/user-guide.md`, both imported from soliscode-quant; the root has no `src/site`. Nothing in this repository publishes the site. Today `mvn -B site` writes the root's Javadoc of both modules to `target/site/en/apidocs/`, then fails in `common-core`, whose `site.xml` names a `maven-fluido-skin` that needs Doxia Sitetools 1.x where the parent's site plugin has 2.1.0 (found by #48; #51 fixes it).
 
 ## What the build does not have
 

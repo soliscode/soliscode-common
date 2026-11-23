@@ -108,10 +108,10 @@ Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, 
 
 ## Tests
 
-- JUnit 6 (Jupiter), with AssertJ where it reads better (37 of the 48 test files use it, 2026-11-09). Parameterised tests (`@ParameterizedTest` with `@MethodSource`) in `ListCursorTest` and `MappedListCursorTest`.
+- JUnit 6 (Jupiter), with AssertJ where it reads better (37 of the 48 test files use it, 2026-11-09). Parameterised tests (`@ParameterizedTest`, with `@MethodSource`, `@ValueSource` or `@EnumSource`) in `ListCursorTest`, `MappedListCursorTest`, `SegmentedArrayStorageTest`, `FilteredListIteratorViewTest` and others.
 - Built (#1): Surefire runs only `**/*Test.java`, and JUnit runs no abstract class (the parent's configuration; build-and-test.md, "Tests").
 - A collection is tested with soliscode-test's contracts: implement the contract interfaces for it, with a provider, rather than writing the same tests again. `SeriesContractTest` runs `SeriesContract` on each series class and on three views of each (#19, #21). Where this project defines an interface, its contract is written in soliscode-test's manner, one interface per method or group with default `@Test` methods, in a test package of its own that uses only the JDK, JUnit, AssertJ, JSpecify, soliscode-test and the library's public main types, with a coverage test that each contract fails against a broken implementation: `SeriesContract` in `com.soliscode.common.test.contract.series` (series.md section 13). `MutableIntegerTest` does so, with `IntegerContract`. `CollectionOpsPreventNullsTest` runs `CollectionContract`, but against soliscode-test's `CollectionTestUtils.preventNulls`, not a class of this project (constitution, section 6). `LockedIterableViewContractTest` runs `SpliteratorMethodContract` (with `IteratorMethodContract`) and `ForEachMethodContract` on `Views.lockedIterable` (#2).
-- Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. No test is tagged.
+- Built (#1): no `Thread.sleep` in tests (Checkstyle); there is none. Tests do not depend on timing. The thread-safety tests are tagged `concurrency`, through soliscode-test's `@ConcurrencyTest`, but the build selects no tags, so no test is left out by its tag: the full verify runs them all (build-and-test.md, "Tests"; corrected by #49, where this said no test was tagged).
 - Every test passes in both modules (#1): build-and-test.md, "Tests".
 
 ## Errors and validation

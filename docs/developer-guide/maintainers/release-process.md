@@ -47,7 +47,7 @@ flowchart LR
 
 - [ ] Check that `## Unreleased` in `RELEASES.md` is empty again, and the new entry is right.
 - [ ] Tell the libraries that depend on SolisCode Common, [soliscode-quant](https://gitlab.com/soliscode/soliscode-quant) among them, that the release is out.
-- [ ] The user guide's [Installation](../../user-guide/getting-started/installation.md) page names the newest release, and the parent and soliscode-test versions it needs: update it, and the other pages that name the newest release, for the new one.
+- [ ] The user guide's [Installation](../../user-guide/getting-started/installation.md) page names the newest release, and the parent and soliscode-test versions it needs: update it, the [README](../../../README.md)'s dependency and `common-core` coordinates, and the other pages that name the newest release, for the new one.
 
 ## No release branches, and no rollback
 

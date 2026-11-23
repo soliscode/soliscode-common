@@ -8,6 +8,8 @@ Built (#1): the two modules and their packages, the parent and its gates, this f
 
 | Path | What |
 |------|------|
+| [`README.md`](README.md), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`docs/README.md`](docs/README.md) | The landing page, for someone deciding whether to use the libraries; the entry point into the developer guide; the documentation's home (#50), from the same templates as the guides. The README's code examples are compiled and run against the newest release, and its version moves with each release |
+| [`NOTICE`](NOTICE), [`CLA.md`](CLA.md), [`CLA-SIGNATURES.md`](CLA-SIGNATURES.md) | The copyright notice, the SolisCode Individual CLA and its signatures, from soliscode-parent's at `v0.1.14` (#50). With `CLA-SIGNATURES.md` on `main`, `soliscode:commit-and-merge` runs the plugin's CLA check before each squash |
 | [`docs/design/system/constitution.md`](docs/design/system/constitution.md) | What the project is, its goals, scope, quality requirements, gates and anti-patterns. **Read before writing code**, with `architecture.md`. |
 | [`docs/design/system/architecture.md`](docs/design/system/architecture.md) | The modules, what each may depend on, the packages, threading, nullness |
 | [`docs/design/reference/`](docs/design/reference/) | `java-conventions.md` (public API, naming, `final`, nullness, suppressions, Javadoc, imports, tests), `build-and-test.md` (commands, the gates, coverage, releases, the git hooks), `dependency-management.md` |

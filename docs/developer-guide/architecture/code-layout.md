@@ -20,7 +20,8 @@ soliscode-common/
 │   ├── user-guide/                 # For people who use the libraries
 │   ├── developer-guide/            # For people who change them
 │   └── design/                     # The design, and the decisions in it
-├── scripts/                        # verify.sh, release/release.sh, the git hooks and their installer, lib/
+├── scripts/                        # verify.sh, release/release.sh, publish-javadoc.sh, the git hooks and their installer, lib/
+├── .gitlab-ci.yml                  # The one pipeline: it puts the stored Javadoc into the Pages site
 ├── .mvn/jvm.config                 # The JVM options ErrorProne needs
 ├── .claude/                        # Claude Code: the plugin's pin, the gates and release skills, the project file
 ├── CLAUDE.md, AGENTS.md            # The instructions for Claude Code, and the pointer for Codex
@@ -28,8 +29,6 @@ soliscode-common/
 ├── RELEASES.md                     # The version scheme, and what changed in each release
 └── LICENSE.txt                     # The licence, Apache 2.0
 ```
-
-Each module also has a `src/site/` from soliscode-quant, which `mvn -B site` cannot build today (#51).
 
 ## Where to put new code
 

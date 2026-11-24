@@ -20,7 +20,7 @@ That is the whole build, with every gate, of both modules: `common-core` first, 
 | `mvn -B -Djacoco.check.skip=true -DskipTests install` | The install gate: every gate that comes before the tests, with the Javadoc, and both modules installed as `0.1-SNAPSHOT` into `~/.m2`. Quicker than the full build while you work |
 | `mvn -B compile` | The gates that run before compiling (the enforcer, Checkstyle and the licence check), then ErrorProne and NullAway. `mvn -B validate` alone fails in `common-collection` when `common-core` is not installed ([Troubleshooting](../troubleshooting.md#mvn-validate-cannot-resolve-a-sibling-module)) |
 | `mvn -B -pl <module> -am install` | One module and the modules it needs, with their tests |
-| `mvn -B site` | The site. It writes the root's Javadoc of both modules to `target/site/en/apidocs/`, then fails in `common-core`, whose site cannot be made today (#51 fixes it) |
+| `mvn -B site` | The site, with the root's Javadoc of both modules in `target/site/en/apidocs/` |
 | `mvn -B install` | Installs both modules, and the root POM, as `0.1-SNAPSHOT` into `~/.m2`, for another library to try before a release |
 | `mvn -B -pl common-collection test-compile exec:exec@soliscode-benchmark` | Runs the JMH benchmarks, apart from the build, after the install gate ([Running tests](running-tests.md#benchmarks)) |
 | `mvn -B -pl common-collection -am soliscode-performance:run` | The performance gate, in `common-collection`, the module with a `.performance` file ([Running tests](running-tests.md#the-performance-gate)) |

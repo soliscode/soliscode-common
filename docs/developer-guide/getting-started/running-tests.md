@@ -75,3 +75,4 @@ The first is the full run, about 10 minutes. The second runs only the classes th
 
 - [Testing standards](../contributing/testing-standards.md)
 - [Building](building.md)
+- [CI and the Javadoc site](../maintainers/ci-cd.md)

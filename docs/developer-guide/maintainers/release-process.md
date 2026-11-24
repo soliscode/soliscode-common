@@ -17,7 +17,8 @@ flowchart LR
     A[Clean main] --> B[scripts/verify.sh]
     B --> C[release.sh]
     C --> D[Release commit and tag v0.1.N]
-    D --> E[Push main]
+    D --> E[Push main and the tag]
+    E --> F[publish-javadoc.sh]
 ```
 
 ## Checklist
@@ -41,7 +42,20 @@ flowchart LR
   ```
 
   `--trailer` is optional, and may be given more than once. The script picks the version, checks the green record and the performance record, builds and installs it from clean (`-Drevision=0.1.N`, the tests' results taken from the record), writes its entry in `RELEASES.md` from the changes file, in place of everything under `## Unreleased`, and leaves an empty `## Unreleased` above it, commits `Release 0.1.N`, and makes the annotated tag `v0.1.N`. It pushes nothing. The tag is not signed: no SolisCode release is signed before 1.0.0. [build-and-test.md](../../design/reference/build-and-test.md#releasesh) says what each step does, and what the script does when one fails.
-- [ ] The release commit reaches GitLab with the next push of `main`: `git push origin main`. The tag stays on your machine unless the maintainer asks for it to be pushed: then `git push origin v0.1.N`.
+- [ ] Push `main` and the tag, so that GitLab has the release commit and its tag before its Javadoc is published, and others can build the release from its tag: `git push origin main`, then `git push origin v0.1.N`.
+
+### Publish the Javadoc
+
+- [ ] Run:
+
+  ```sh
+  scripts/publish-javadoc.sh 0.1.N
+  ```
+
+  It builds the release's Javadoc in a worktree of its tag, stores it in the project's package registry, and starts the Pages pipeline, whose one job runs on this Mac and puts every stored version into the site. Then it checks the site. It needs `glab`, logged in, `zip`, `curl` and `python3` 3.11 or later, and the runner its job runs on: `gitlab-runner` and Docker, with the runner registered once on this Mac ([CI and the Javadoc site](ci-cd.md)). The pipeline reads `.gitlab-ci.yml` from GitLab's `main`, so push `main` first. In Claude Code, the `release` skill runs it in the background.
+- [ ] Open `https://soliscode.gitlab.io/soliscode-common/0.1.N/` and `https://soliscode.gitlab.io/soliscode-common/latest/`, signed in to GitLab as a member: the site is for members only while the project is private. The script prints the site's address.
+
+A failed publish does not undo the release: the tag and the installed artifacts stand. Run the script again; it skips a version already stored. `scripts/publish-javadoc.sh --check 0.1.N` prints what the project's settings let it publish, and changes nothing. [CI and the Javadoc site](ci-cd.md) has the detail.
 
 ### After the release
 
@@ -55,5 +69,6 @@ There are no release branches and no back-ported fixes. A fault in a release is 
 
 ## See also
 
+- [CI and the Javadoc site](ci-cd.md)
 - [RELEASES.md](../../../RELEASES.md)
 - [Moving to a new release](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/05-new-release.md), in the parent's guide, for moving `<parent>`; [CLAUDE.md](../../../CLAUDE.md), "Moving the pin", for the places this project names the parent's release

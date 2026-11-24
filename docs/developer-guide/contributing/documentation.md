@@ -8,7 +8,7 @@ Documentation is part of the change, not a follow-up. A change that a user sees 
 |---|---|---|---|
 | README | `README.md` | By hand | Someone deciding whether to use the libraries |
 | User guide | `docs/user-guide/` | By hand, in Markdown | Users |
-| **API reference** | `target/site/en/apidocs/`, built with `mvn -B site`; not published | **Generated from the Javadoc comments** | Users |
+| **API reference** | `target/site/en/apidocs/`, published at [https://soliscode.gitlab.io/soliscode-common/latest/](https://soliscode.gitlab.io/soliscode-common/latest/) | **Generated from the Javadoc comments** | Users |
 | Developer guide | `docs/developer-guide/` | By hand, in Markdown | Contributors and maintainers |
 | Design | `docs/design/` | By hand, in Markdown, with each task | Contributors and reviewers |
 | Releases | `RELEASES.md` | Under `## Unreleased` by each task; each release's entry by `release.sh` | Everyone |
@@ -64,7 +64,7 @@ mvn -B verify   # the Javadoc gate, with the rest of the build
 mvn -B site     # the Javadoc of both modules, in the root's target/site/en/apidocs/
 ```
 
-`mvn -B site` writes the root's Javadoc, then fails in `common-core`, whose own site cannot be made today; #51 fixes it. The root's Javadoc is complete before that.
+A release's Javadoc is published by `scripts/publish-javadoc.sh` ([CI and the Javadoc site](../maintainers/ci-cd.md)).
 
 ## The user guide
 
@@ -82,7 +82,7 @@ Don't mix the kinds. If a how-to starts explaining background, move that to a co
 ## Markdown conventions
 
 - One H1 for each file, matching the page's title.
-- Relative links between pages. The Javadoc is not published, so name a class or method in backticks, with its package where it helps, rather than linking to it.
+- Relative links between pages. Link to the Javadoc for the detail of a class or method, through `https://soliscode.gitlab.io/soliscode-common/latest/`. While the project is private, only its members can follow such a link, so name the class or method in backticks too.
 - Link to the SolisCode parent's guide at the parent's tag, `https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/...`, rather than describing a gate again. When `<parent>` moves to a new release, move these links with it.
 - Link to the design documents rather than copying what they say: each fact is in one place.
 - A language on every fenced code block. Commands use `sh`, output uses `text`.

@@ -53,7 +53,7 @@ Built by #44: each jar's stable module name, `com.soliscode.common.core` and `co
 ### 4.3 Not goals
 - A test library: that is soliscode-test. This project's tests use it; its main code never does.
 - Financial or other domain logic. These libraries hold general-purpose utilities and collections only.
-- A deploy to a remote repository, or CI. Releases are local, and the gates run on the developer's machine (the user's decision, soliscode/soliscode-quant#6).
+- A deploy of the Maven artifacts to a remote repository before 1.0.0, or a CI pipeline that builds or runs a gate. Releases are installed locally, and the gates run on the developer's machine (the user's decision, soliscode/soliscode-quant#6). The published Javadoc (#51) is neither: `scripts/publish-javadoc.sh` builds it locally and stores it as a zip in the project's generic package registry, and the one pipeline's `pages` job only unpacks the stored versions into GitLab Pages (build-and-test.md, "Publishing the Javadoc"). The release pushes `main` and its tag.
 
 ## 5. Constraints
 

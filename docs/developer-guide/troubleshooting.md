@@ -72,11 +72,6 @@ scripts/verify.sh
 
 ## Docs build
 
-### `mvn -B site` ends in `BUILD FAILURE` in `common-core`
-
-**Cause:** each module's `src/site/site.xml`, from soliscode-quant, names a site skin the parent's site plugin cannot use. #51 fixes it.
-**Fix:** none needed to read the Javadoc: the root's `target/site/en/apidocs/` is written before the failure, and holds both modules.
-
 ### A class or method is missing from the API reference
 
 Check that it is public or protected, and has a comment. See [Documentation standards](contributing/documentation.md#the-api-reference). Build the Javadoc with `mvn -B site`, and look in `target/site/en/apidocs/`.

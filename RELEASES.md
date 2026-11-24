@@ -5,7 +5,7 @@
 - `main` is `0.1-SNAPSHOT`.
 - A release is `0.1.N`: one past the highest `v0.1.*` tag, starting at `0.1.1`. It is tagged `v0.1.N`.
 - A release is installed into the local Maven repository (`~/.m2`) as `com.soliscode:<module>:0.1.N`, with the modules `common-core` and `common-collection`, and the root POM `com.soliscode:soliscode-common:0.1.N` they inherit from.
-- Releases are local. Nothing is deployed to a remote repository, and tags are pushed only when the user asks.
+- A release's artifacts are installed locally only: nothing is deployed to a remote Maven repository. The release pushes `main` and its tag, and from 0.1.6 publishes its Javadoc to GitLab Pages (#51).
 - A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
 - Until 0.1.1, public API may be broken where a task calls for it, and each break is recorded under `## Unreleased`.
 
@@ -32,6 +32,7 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **New: the Javadoc published on GitLab Pages (T-0051).** Each release's API reference, from 0.1.6, is at `https://soliscode.gitlab.io/soliscode-common/<version>/`, and the newest at `https://soliscode.gitlab.io/soliscode-common/latest/`; while the project is private, only its members can read it. The README, the documentation's home and the user guide's API reference link to it. `mvn -B site` now succeeds: the modules' `src/site/` from soliscode-quant, whose site skin the parent's site plugin cannot use, is removed, with `common-collection`'s old `user-guide.md`, which the user guide replaces. No API or behaviour changes.
 - **New: a README, a contributing page and the documentation's home (T-0050).** `README.md`, `CONTRIBUTING.md` and `docs/README.md`, from soliscode-parent 0.1.14's documentation templates, with both modules' coordinates; and `NOTICE`, `CLA.md` and `CLA-SIGNATURES.md`, the copyright notice and the SolisCode Individual Contributor License Agreement that an outside contribution needs signed. No API or behaviour changes.
 - **New: a user guide, `docs/user-guide/` (T-0048).** From soliscode-parent 0.1.14's documentation templates: installation of both modules from the local Maven repository, a first-steps tutorial, a how-to guide for each common task, a concept page for each main idea of the libraries, the API and error references, troubleshooting, upgrading from each release, and a glossary. Every code example compiles against the current API and prints what the page says. It warns of two faults found while writing it, filed to be fixed: `Predicates.even()` and `odd()` test `i / 2`, not parity (#52), and a `SortedArrayList`'s range views show the wrong elements after the list changes other than through them (#53). `Preconditions.notNegative(int)` and `notNegative(double)` now say, in their Javadoc, that they throw `IllegalArgumentException`, as they always have; they said `NullPointerException`.
 - **Built on `com.soliscode:soliscode-parent:0.1.14`, was 0.1.13 (T-0047).** The parent adds documentation templates and the publication of a release's Javadoc to GitLab Pages, both optional and checked by no gate; it changes no gate and no POM setting. No API or behaviour changes.

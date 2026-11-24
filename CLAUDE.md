@@ -51,6 +51,8 @@ The git hooks (`scripts/git-hooks/`) compile the modules a commit changes, with 
 
 Measure performance with `-Djacoco.skip=true`: the coverage agent slows the tests.
 
+Built (#51): the Javadoc is published to GitLab Pages, `https://soliscode.gitlab.io/soliscode-common/` (each release at `/<version>/`, the newest at `/latest/`, members only while the project is private), by `scripts/publish-javadoc.sh 0.1.N` and the one pipeline, `.gitlab-ci.yml`, both unchanged copies of soliscode-parent 0.1.14's (the `soliscode:docs` skill). The script builds `mvn -B package site` in a worktree of the tag, stores the Javadoc in the package registry and starts the pipeline, whose one job runs on a project runner on the publisher's Mac; CI builds nothing. The `release` skill runs it after it pushes `main` and the tag; the first version published is 0.1.6, as the earlier tags' site cannot be built. `scripts/publish-javadoc.sh --check 0.1.N` changes nothing. Detail: build-and-test.md, "Publishing the Javadoc". `mvn -B site` builds the same Javadoc into `target/site/en/apidocs/`.
+
 ## Static-analysis gates
 
 The parent's gates are **gates, not advisories**: a finding fails the task like a compile error, and "the tests pass" is no substitute.

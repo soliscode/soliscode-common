@@ -15,14 +15,14 @@ For how to *run* the tests, see [Running tests](../getting-started/running-tests
 
 ## Coverage
 
-The coverage gate fails the build when a module's line coverage is below its `jacoco.minimum.coverage`, or when any method misses more than 3 of its complexity ([the parent's coverage page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/coverage.md)).
+The coverage gate fails the build when a module's line coverage is below its `jacoco.minimum.coverage`, or when any method misses more than 3 of its complexity ([the parent's coverage page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/03-gates/coverage.md)).
 
 SolisCode Common's minimums, each set in its module's `pom.xml`, are **0.60** in `common-core` and **0.05** in `common-collection`, the minimums the code had in soliscode-quant. [build-and-test.md](../../design/reference/build-and-test.md#coverage) gives each module's measured coverage.
 
 - Don't lower the minimum to make a change pass. Changing it is the maintainer's decision. A task that raises a module's coverage may raise its minimum.
 - A new or changed class should not lower the coverage.
 - Coverage is a guide, not the goal. A meaningful assertion is worth more than a line run without one.
-- Never pass `-DskipTests` or `-Djacoco.skip=true` to a build you rely on: without tests, the coverage check passes without checking ([Ground rules](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/07-ground-rules.md#dont-skip-the-tests-or-the-coverage-check)).
+- Never pass `-DskipTests`, `-Dmaven.test.skip.exec=true` or `-Djacoco.skip=true` to a build you rely on: without tests, the coverage check passes without checking ([Ground rules](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/07-ground-rules.md#dont-skip-the-tests-or-the-coverage-check)).
 
 ## Test organisation
 
@@ -64,7 +64,7 @@ A flaky test is a bug. Open an issue for it, and fix it before the next release.
 
 ## Benchmarks
 
-A JMH benchmark is in `src/test/java`, named `*Benchmark`, never `*Test`. The build checks its code but never runs it. `common-collection` has a `.performance` file, so the [performance gate](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/performance.md) checks its benchmarks' results against limits and a baseline before a release. Changing a baseline, or a benchmark's `@Tolerance` above the gate's default, needs the maintainer's approval.
+A JMH benchmark is in `src/test/java`, named `*Benchmark`, never `*Test`. The build checks its code but never runs it. `common-collection` has a `.performance` file, so the [performance gate](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/03-gates/performance.md) checks its benchmarks' results against limits and a baseline before a release. Changing a baseline, or a benchmark's `@Tolerance` above the gate's default, needs the maintainer's approval.
 
 ## See also
 

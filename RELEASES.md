@@ -32,6 +32,7 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **Built on `com.soliscode:soliscode-parent:0.1.17`, was 0.1.14 (T-0054).** The parent changes no gate and no setting this project uses: 0.1.15 to 0.1.17 change only the script that publishes the Javadoc to GitLab Pages, and add two optional properties for the published Javadoc, which this project does not set. The libraries and their published Javadoc are unchanged; a user need do nothing.
 - **`Predicates.even()` and `odd()` test parity (T-0052).** They tested `i / 2`, not the remainder, so `even()` was `true` only for -1, 0 and 1, and `odd()` for every other value: `even().test(4)` was `false` and `odd().test(1)` `false`. `even()` now tests `i % 2 == 0` and `odd()` `i % 2 != 0`, right for every `int`, negative values and `Integer.MIN_VALUE` included. The user guide no longer warns against them; its troubleshooting page says they are right from 0.1.7.
 
 ## 0.1.6 — 2026-11-25

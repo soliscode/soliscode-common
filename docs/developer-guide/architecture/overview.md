@@ -42,7 +42,7 @@ Both modules use `com.soliscode:soliscode-test` at test scope only, for its `jav
 
 ## Rules every change keeps
 
-The SolisCode architecture rules are a gate, checked in every build: no package cycles, no use of another package tree's `internal` package, and the rest, listed on the [parent's architecture page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/architecture.md#what-it-checks). The library's own rules are in [constitution.md](../../design/system/constitution.md#6-rules-every-change-keeps): among them, a module depends only on what architecture.md allows, the collections keep the `java.util` contract they implement, an invalid argument is refused with an exception that names it, and a type that is mutable, or safe to share between threads, says so.
+The SolisCode architecture rules are a gate, checked in every build: no package cycles, no use of another package tree's `internal` package, and the rest, listed on the [parent's architecture page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/03-gates/architecture.md#what-it-checks). The library's own rules are in [constitution.md](../../design/system/constitution.md#6-rules-every-change-keeps): among them, a module depends only on what architecture.md allows, the collections keep the `java.util` contract they implement, an invalid argument is refused with an exception that names it, and a type that is mutable, or safe to share between threads, says so.
 
 ## See also
 

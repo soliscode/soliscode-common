@@ -10,13 +10,15 @@ SolisCode Common has **one** pipeline, and it builds nothing. The gates and the 
 
 ```mermaid
 flowchart LR
-    S[publish-javadoc.sh] --> B[Build the Javadoc from the tag]
+    S[publish-javadoc.sh] --> B[Build the Javadoc from the tag, no tests]
     B --> U[Store javadoc.zip in the package registry]
     U --> P[Start the pipeline with the versions]
     P --> J[pages job: unpack each version]
     J --> W[Site: one folder for each version, and latest]
 ```
 
+- The script builds the release's site on your Mac, from its tag, with `mvn -B -Drevision=0.1.N -DskipTests -Dmaven.test.skip.exec=true package site`. It runs no test: not the unit tests, not a suite a module's POM turns on itself, and not the tests the site's Surefire report would run again. The release ran them all, and a flaky test must not fail a publish.
+- The pipeline runs on the project's default branch, the one GitLab names in the project's settings, `main` here, and reads `.gitlab-ci.yml` from there. `scripts/publish-javadoc.sh --check` prints it.
 - `workflow:rules` runs a pipeline only when it is started through the API. A push, a merge request or a schedule starts none.
 - The pipeline's one input, `versions`, lists every stored version, separated by spaces.
 - The `pages` job, on a pinned `alpine` image, downloads each version's `javadoc.zip` with the job's token, and unzips it into `public/<version>/`. It writes `public/index.html`, which lists the versions, and copies the newest to `public/latest/`.
@@ -31,6 +33,8 @@ flowchart LR
 | `https://soliscode.gitlab.io/soliscode-common/<version>/` | One release's Javadoc |
 | `https://soliscode.gitlab.io/soliscode-common/latest/` | A full copy of the newest release's Javadoc. Links into the Javadoc from the docs go through it, so they don't go stale |
 
+What the site leaves out, such as generated packages and test-support or benchmark modules, is set in the root `pom.xml` with the parent's `soliscode.javadoc.site.excludePackageNames` and `soliscode.javadoc.site.skippedModules` (since soliscode-parent 0.1.17). SolisCode Common sets neither: it has no generated packages and no such modules. The Javadoc gate still checks every package.
+
 The first version published is 0.1.6: the tags before it have each module's `src/site/site.xml`, whose site skin the parent's site plugin cannot use, so their site cannot be built (#51). Each release's Javadoc is stored once, as the generic package `javadoc`, version `<version>`, file `javadoc.zip`. To replace a stored version, delete that package version in GitLab first, then run the script again.
 
 ## Set up once
@@ -38,7 +42,7 @@ The first version published is 0.1.6: the tags before it have each module's `src
 A maintainer does these once, in the project's settings in GitLab, or with `glab api`:
 
 - **CI/CD on.** Every SolisCode project has it on.
-- **A project runner on each publisher's Mac.** The job is tagged `soliscode-pages`, so GitLab's own runners, whose free compute minutes run out, never take it. With Docker running, once per machine: `brew install gitlab-runner`, then `scripts/publish-javadoc.sh --register-runner`, which creates the runner in GitLab (the Maintainer role) and registers it in `~/.gitlab-runner/config.toml` without printing its token. The script starts it for each publish's one job, and it exits; nothing runs in the background. The first was registered on the maintainer's Mac on 2026-11-22 (#51), its Docker executor on colima's socket.
+- **A project runner on each publisher's Mac.** The job is tagged `soliscode-pages`, so GitLab's own runners, whose free compute minutes run out, never take it. With Docker running, once per machine: `brew install gitlab-runner`, then `scripts/publish-javadoc.sh --register-runner`, which creates the runner in GitLab (the Maintainer role) and registers it in `~/.gitlab-runner/config.toml` without printing its token. The script starts it for each publish's one job, and it exits; nothing runs in the background. A runner paused in the project's Settings > CI/CD > Runners takes no job, so `--check` calls it not ready and a publish refuses until it is resumed. The first was registered on the maintainer's Mac on 2026-11-22 (#51), its Docker executor on colima's socket.
 - **Pages access.** For a private project, members only. The script refuses a Pages site or a package registry that reaches wider than the repository: a library's Javadoc is never readable more widely than its source. A members-only site is readable by Guests too, who cannot read a private project's code, so a private library that publishes gives no one the Guest role. SolisCode Common is private, and its site is members only (`pages_access_level` `private`), set on 2026-11-22 (#51).
 - **Unique domain off** (done on 2026-11-22, #51), so that the site's address is `https://soliscode.gitlab.io/<project>/`, which is `https://soliscode.gitlab.io/soliscode-common`: `glab api --method PATCH projects/<id>/pages -f pages_unique_domain_enabled=false`. With it on, the address is one GitLab makes up, which the script prints. This is a settings change the project's owner approves.
 - **No change** to who may set pipeline variables. The pipeline takes its versions as an input, which that setting does not cover.
@@ -53,7 +57,7 @@ The pipeline needs none: its job reads the package registry with its own job tok
 
 ## Dependency updates
 
-No bot opens update requests. Versions of plugins and managed libraries come from the SolisCode parent, and change when `<parent>` moves to a new release ([Moving to a new release](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/05-new-release.md)). The vulnerability check runs on request: `mvn -B -P dependency-check -DskipTests verify`, with an NVD API key in `NVD_API_KEY` ([the parent's dependency check](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/dependency-check.md)).
+No bot opens update requests. Versions of plugins and managed libraries come from the SolisCode parent, and change when `<parent>` moves to a new release ([Moving to a new release](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/05-new-release.md)). The vulnerability check runs on request: `mvn -B -P dependency-check -DskipTests verify`, with an NVD API key in `NVD_API_KEY` ([the parent's dependency check](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/03-gates/dependency-check.md)).
 
 ## See also
 

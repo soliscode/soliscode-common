@@ -20,7 +20,7 @@ The API reference is the Javadoc, built from the comments in the source. **Never
 
 ### What the Javadoc gate checks
 
-The [Javadoc gate](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/03-gates/javadoc.md) runs the `javadoc` tool on the main code with every `doclint` check on, and fails the build on any warning. So every public and protected class, constructor, method and field has a comment, with an `@param` for each parameter, an `@return` and an `@throws` where they apply, valid HTML and links that resolve. Test code is not checked.
+The [Javadoc gate](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/03-gates/javadoc.md) runs the `javadoc` tool on the main code with every `doclint` check on, and fails the build on any warning. So every public and protected class, constructor, method and field has a comment, with an `@param` for each parameter, an `@return` and an `@throws` where they apply, valid HTML and links that resolve. Test code is not checked.
 
 ### What a good comment has
 
@@ -83,7 +83,7 @@ Don't mix the kinds. If a how-to starts explaining background, move that to a co
 
 - One H1 for each file, matching the page's title.
 - Relative links between pages. Link to the Javadoc for the detail of a class or method, through `https://soliscode.gitlab.io/soliscode-common/latest/`. While the project is private, only its members can follow such a link, so name the class or method in backticks too.
-- Link to the SolisCode parent's guide at the parent's tag, `https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.14/docs/guide/...`, rather than describing a gate again. When `<parent>` moves to a new release, move these links with it.
+- Link to the SolisCode parent's guide at the parent's tag, `https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/...`, rather than describing a gate again. When `<parent>` moves to a new release, move these links with it.
 - Link to the design documents rather than copying what they say: each fact is in one place.
 - A language on every fenced code block. Commands use `sh`, output uses `text`.
 - Diagrams in Mermaid, in fenced `mermaid` blocks, kept small. No semicolons in a diagram: Mermaid reads one as the end of a statement.

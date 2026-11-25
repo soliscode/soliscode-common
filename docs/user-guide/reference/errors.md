@@ -297,12 +297,13 @@ Most others have no message (`null`).
 **Cause:** a change was made to something that does not support it:
 - a `snapshot()` of a concurrent series, which is immutable;
 - an entry of a concurrent series, or of a map keyed by `int`: each is an immutable snapshot, so `setValue` throws (as in `ConcurrentSkipListMap`); use `put` or `replace` on the map;
-- a read-only view (`Views.unmodifiableSortedList`, `unmodifiableIterable`), or a view that cannot change what it views: a mapped view made without an inverse function refuses `add`, and a map's `keySet()`, `values()` and `entrySet()` refuse `add`, as `java.util`'s do.
+- a read-only view (`Views.unmodifiableSortedList`, `unmodifiableIterable`), or a view that cannot change what it views: a mapped view made without an inverse function refuses `add`, and a map's `keySet()`, `values()` and `entrySet()` refuse `add`, as `java.util`'s do;
+- `set` or `add` through a sorted list's list iterator (`listIterator()` or `listIterator(int)`, on the list, a view or `descendingList()`), which would have to move the element (from 0.1.7 for `listIterator(int)` and `descendingList()`). This includes the JDK algorithms that set through a list iterator, such as `Collections.reverse` or `shuffle` on a large `descendingList()`. Use the list's `set(int, E)` or `add(E)` instead.
 
 **Fix:**
-1. Make the change on the collection itself, not on the view, snapshot or entry.
+1. Make the change on the collection itself, not on the view, snapshot, entry or iterator.
 
-**See also:** [Views](../concepts/views.md), [Concurrent series](../concepts/concurrent-series.md)
+**See also:** [Views](../concepts/views.md), [Concurrent series](../concepts/concurrent-series.md), [Sorted lists](../concepts/sorted-lists.md)
 
 ---
 

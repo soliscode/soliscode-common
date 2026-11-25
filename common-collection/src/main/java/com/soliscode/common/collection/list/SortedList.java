@@ -79,6 +79,11 @@ import com.soliscode.common.collection.Sorted;
 ///  - [#add(Object)]
 ///  - [#addAll(Collection)]
 ///
+/// The list iterators, from [#listIterator()] and [#listIterator(int)], should not support `set` and `add`, which
+/// [java.util.ListIterator] makes optional: an element stored at the iterator's position would have to move to keep
+/// the order, and the iterator's position would then be wrong. They should support `remove`. [AbstractSortedList]'s,
+/// and so those of [SortedArrayList] and its views, throw [UnsupportedOperationException] for `set` and `add`.
+///
 /// **API Note**
 ///
 /// The choice to have `SortedList` extend the `List` interface despite the violation of the contract

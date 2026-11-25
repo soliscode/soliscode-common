@@ -11,7 +11,7 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 
 ## Upgrading to 0.1.7 from 0.1.6
 
-**Summary:** a `SortedArrayList`'s iterators and views by index are fail-fast, its views by value follow the list, and `set` through a view refuses an element outside it (#53).
+**Summary:** a `SortedArrayList`'s iterators and views by index are fail-fast, its views by value follow the list, and `set` through a view refuses an element outside it (#53). A sorted list's list iterators refuse `set` and `add` (#55).
 
 ### Breaking changes
 
@@ -58,6 +58,21 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 
 **What changed:** called twice for the same range, they used to return the same object; they now return an equal one.
 **What you do:** compare the results with `equals`, not `==`.
+
+#### A sorted list's list iterators refuse `set` and `add`
+
+**What changed:** `set` and `add` through `listIterator(int)` of a sorted list or any of its views, and through `descendingList()`'s or `reversed()`'s `listIterator()`, throw `UnsupportedOperationException`. They used to move the element to where it belongs, which left the iterator in the wrong place. `listIterator()` of the list and its views already refused them; `remove` still works.
+**Why:** an iterator cannot store an element at its position and keep the list sorted, unless the element happens to fit there, and allowing only those lets an algorithm that sets every element fail part-way with elements lost.
+**What you do:** replace or add through the list, not the iterator. `set(int, E)` and `add(E)` put the element where it belongs.
+
+```diff
+- ListIterator<Integer> it = prices.listIterator(i);
+- it.next();
+- it.set(price);
++ prices.set(i, price);
+```
+
+The JDK algorithms that set through a list iterator now throw on `descendingList()`, and on `reversed()` or `descendingList()` of a view, with the list unchanged: `Collections.reverse`, `shuffle`, `fill` and `replaceAll(list, old, new)` on large lists, and `Collections.copy` into one; and `Collections.copy` into `SortedArrayList.reversed()` from a source that is not `RandomAccess`. So do `replaceAll` and `sort` on a `Views.filteredList` over one of these lists. They used to move elements and could leave the list with one lost and another duplicated. A sorted list has one order, so reversing or shuffling it in place is not possible; copy it into an `ArrayList` first.
 
 ## Upgrading to 0.1.5 from 0.1.4
 

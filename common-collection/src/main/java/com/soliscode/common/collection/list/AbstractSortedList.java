@@ -176,9 +176,48 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     }
 
     /// {@inheritDoc}
+    ///
+    /// The iterator does not support `set` or `add`, which throw [UnsupportedOperationException]: an element
+    /// stored at the iterator's position would have to move to keep the order, and the iterator's position would then
+    /// be wrong. `remove` is supported where this list's `remove(int)` is.
+    ///
+    /// @return a list iterator over the elements in this list, in order
     @Override
     public ListIterator<E> listIterator() {
-        return new SortedListIterator(super.listIterator(0));
+        return sortedIterator(0);
+    }
+
+    /// {@inheritDoc}
+    ///
+    /// The iterator does not support `set` or `add`, which throw [UnsupportedOperationException] whatever the
+    /// element and the iterator's state, as for [#listIterator()]. `remove` is supported where this list's
+    /// `remove(int)` is.
+    ///
+    /// #Implementation Spec
+    /// The iterator wraps [AbstractList]'s, whose `remove` calls this list's `remove(int)`, in one that refuses `set`
+    /// and `add`. Unlike [AbstractList]'s, [#listIterator()] does not call this method, nor this method it: each
+    /// makes the iterator itself. A subclass that overrides either should keep the refusal.
+    ///
+    /// @param index index of the first element to be returned from the list iterator (by a call to `next`)
+    /// @return a list iterator over the elements in this list, in order, starting at the index
+    /// @throws IndexOutOfBoundsException if the index is out of range (`index < 0 || index > size()`)
+    @Override
+    public ListIterator<E> listIterator(final int index) {
+        return sortedIterator(index);
+    }
+
+    /// The list iterator of [#listIterator()] and [#listIterator(int)], so that neither calls the other, and a subclass
+    /// that overrides one by calling the other through `super` does not recurse.
+    private ListIterator<E> sortedIterator(final int index) {
+        return new SortedListIterator<>(positionalIterator(index));
+    }
+
+    /// Returns the list iterator that [#listIterator(int)] wraps: [AbstractList]'s, which a sub-list wraps in turn.
+    ///
+    /// @param index index of the first element to be returned
+    /// @return the list iterator to wrap
+    ListIterator<E> positionalIterator(final int index) {
+        return super.listIterator(index);
     }
 
     /// {@inheritDoc}
@@ -224,9 +263,11 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         replacements++;
     }
 
-    /// The ListIterator implementation for SortedList allows element removal, but does not allow setting or adding
-    /// elements as it would not preserve the sorting order.
-    private class SortedListIterator extends ListIteratorProxy<E> {
+    /// The list iterator of a sorted list: it allows removal, but refuses `set` and `add` before any other check, as
+    /// an element stored at the iterator's position would have to move to keep the order, leaving the position wrong.
+    ///
+    /// @param <E> the type of the elements
+    private static final class SortedListIterator<E> extends ListIteratorProxy<E> {
 
         SortedListIterator(final ListIterator<E> iterator) {
             super(iterator);
@@ -414,13 +455,8 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
 
         @Override
-        public ListIterator<E> listIterator() {
-            return new SortedListIterator(listIterator(0));
-        }
-
-        @Override
-        public ListIterator<E> listIterator(final int index) {
-            return new SyncingIterator(super.listIterator(index));
+        ListIterator<E> positionalIterator(final int index) {
+            return new SyncingIterator(super.positionalIterator(index));
         }
 
         @Override

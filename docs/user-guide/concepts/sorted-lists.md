@@ -23,6 +23,8 @@ flowchart LR
 
 Every method that stores an element puts it where it belongs. An index given to `add(int, E)` or `set(int, E)` is only where the search starts: the element still goes to its place. A `SortedArrayList` holds no `null`, whatever its comparator: `add(null)` throws `NullPointerException("element")`, and `addAll` of a collection that holds one throws `NullPointerException("c contains a null element")` and adds nothing ([Error reference](../reference/errors.md#nullpointerexception-c-contains-a-null-element)).
 
+For the same reason, a sorted list's list iterators, from `listIterator()` and `listIterator(int)`, on the list, its views and `descendingList()`, support `remove` but not `set` or `add`, which throw `UnsupportedOperationException` ([Error reference](../reference/errors.md#unsupportedoperationexception)). An element stored at the iterator's position would have to move to keep the order, and the iterator would then be in the wrong place. Before 0.1.7, `listIterator(int)`, and `descendingList()`'s and `reversed()`'s iterators, took them and moved the element. Replace an element with the list's `set(int, E)`, which moves it where it belongs, and add one with `add(E)`.
+
 ## Why it works this way
 
 The JDK keeps values in order in a `TreeSet` or a `TreeMap`, but they have no indexes, hold no duplicates, and cost a node per element. A sorted array gives the order with a list's indexes, duplicates, compact storage and fast reads, and pays for it on inserts in the middle. It suits data built mostly in order and read many times: prices, timestamps, ranked results.

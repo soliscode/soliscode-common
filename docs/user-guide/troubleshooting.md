@@ -30,10 +30,10 @@
 **Cause:** a `SortedList` has `subList(int, int)`, by index, as every `List` does, and `subList(E, E)`, by value. On a `SortedList<Integer>`, a call with `int` arguments, such as `subList(10, 30)`, is the index form: Java chooses a method that needs no boxing first. So it returns the elements at indexes 10 to 29, or throws `IndexOutOfBoundsException`. With two `Integer` variables, the value form is chosen.
 **Fix:** for a range of values, use the four-argument form, `subList(10, true, 30, false)`, `headList` and `tailList`, or pass `Integer` variables. A series of `Integer` keys has the same trap: `subSeries(int, int)` is by index, `subMap(from, to)` by key.
 
-### A sub-list shows the wrong elements after the list changed
+### A sub-list throws `ConcurrentModificationException` after the list changed
 
-**Cause:** a view of a `SortedArrayList` made by `subList`, `headList` or `tailList` keeps the index range it was made with. A change made through the view is right, but after one made to the list itself (or through another view) the view shows the elements now at those indexes, and throws nothing. On `[10, 20, 30, 40]`, `subList(1, 3)` is `[20, 30]`; after `list.add(5)` it is `[10, 20]`. This is a fault, #53, which will make such views follow the list or throw `ConcurrentModificationException`.
-**Fix:** use a view only until the list is next changed other than through it, and make a new one after. A series' key-range views (`subMap`, `headMap`, `tailMap`) and a sorted list's `descendingList()` follow every change.
+**Cause:** a view of a `SortedArrayList` by index, `subList(int, int)`, is fail-fast, as `ArrayList`'s is: once the list changes other than through the view (an element added or removed), the view throws `ConcurrentModificationException`. So does an iterator, of the list or of any view, used after such a change. Up to 0.1.6 a view by index went on silently, showing the elements now at its old indexes, and the views by value did the same (#53).
+**Fix:** make a new view after changing the list, or use a view by value, `subList(from, to)`, `headList` or `tailList`, which follows every change, as `TreeSet.subSet` does. To remove elements while iterating, use the iterator's `remove` or `removeIf`.
 
 ### `get` returns `null` on a series where a value was set earlier
 
@@ -76,7 +76,7 @@
 
 ### Is a `SortedArrayList` safe to share between threads?
 
-No. Like `ArrayList`, it is mutable and not thread-safe. Wrap it with `Views.synchronizedSortedList`, and hold the view's lock while you iterate it, as `Collections.synchronizedList` asks. For a sorted map read by many threads, a `CopyOnWriteSeries` or a `ReadWriteLockedSeries` takes no lock to read, or a shared lock.
+No. Like `ArrayList`, it is mutable and not thread-safe. Wrap it with `Views.synchronizedSortedList`, and hold the view's lock while you iterate it, as `Collections.synchronizedList` asks. Unlike `ArrayList`'s, its views need an exclusive lock even when threads only read them: reading a view after the list changed brings the view up to date, which is a write. For a sorted map read by many threads, a `CopyOnWriteSeries` or a `ReadWriteLockedSeries` takes no lock to read, or a shared lock.
 
 ### Which series should I use?
 

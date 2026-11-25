@@ -5,7 +5,6 @@
 
 package com.soliscode.common.collection.list;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -23,7 +22,6 @@ public class ListCursor<E extends Comparable<E>> {
     private final List<E> list;
     private int fromIndex;
     private int toIndex;
-    private List<E> subList;
 
     /// Creates a list cursor on a list with a starting index of 0 (zero).
     /// @param listArg The underlying list.
@@ -40,7 +38,6 @@ public class ListCursor<E extends Comparable<E>> {
         this.list = listArg;
         this.fromIndex = startIndex;
         this.toIndex = startIndex;
-        this.subList = Collections.emptyList();
     }
 
 
@@ -69,8 +66,9 @@ public class ListCursor<E extends Comparable<E>> {
     /// the previous sublist was, so it will work best when called successively on adjacent ranges: a move of `d`
     /// elements costs at most `d + 2` comparisons for that end.
     ///
-    /// If it is called on the same values consecutively it will return the same sublist, at a cost of at most two
-    /// element comparisons per end, to establish that it is the same range.
+    /// Each call returns a new view of the list as it is, for the bounds asked, so that a sub-list made before the
+    /// list changed is not returned after. On an unchanged list, the same values give an equal sub-list, at a cost of
+    /// at most two element comparisons per end, to establish that it is the same range.
     ///
     /// @param fromElement The minimum value for the first element (inclusive).
     /// @param toElement The maximum value for the last element (exclusive).
@@ -82,12 +80,9 @@ public class ListCursor<E extends Comparable<E>> {
         final int newFromIndex = findIndex(fromIndex, fromElement);
         final int newToIndex = findIndex(toIndex, toElement);
 
-        if (fromIndex != newFromIndex || toIndex != newToIndex) {
-            subList = list.subList(newFromIndex, newToIndex);
-            fromIndex = newFromIndex;
-            toIndex = newToIndex;
-        }
-        return subList;
+        fromIndex = newFromIndex;
+        toIndex = newToIndex;
+        return list.subList(newFromIndex, newToIndex);
     }
 
     /// Finds the first index whose element is not before `element`, or `size()` if there is none, starting at

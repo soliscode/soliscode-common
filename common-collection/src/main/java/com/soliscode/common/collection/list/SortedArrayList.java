@@ -33,6 +33,17 @@ import com.soliscode.common.core.util.Preconditions;
 /// as the underlying storage implementation. The capacity and growth characteristics will be the same as for that
 /// class.
 ///
+/// As with `ArrayList`, the list's iterators and its views by index (`subList(int, int)`) are _fail-fast_: after a
+/// structural change to the list made other than through them, they throw
+/// [java.util.ConcurrentModificationException], on a best-effort basis, so that a program must not depend on it for
+/// its correctness. Its views by element (`subList(E, E)`, `headList`, `tailList`) follow every change, and their
+/// iterators are fail-fast in the same way ([SortedList#subList(Object, boolean, Object, boolean)]).
+///
+/// The list is not safe to share between threads without synchronization, as `ArrayList` is not. Unlike
+/// `ArrayList`'s, its views need it even when the threads only read them: reading a view after the list changed
+/// brings the view up to date, a write. [com.soliscode.common.collection.view.Views#synchronizedSortedList] gives a
+/// list, and views of it, that share one lock.
+///
 /// @param <E> The type of the element in the list.
 ///
 /// @author evanbergstrom
@@ -128,6 +139,7 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     /// {@inheritDoc}
     @Override
     public void clear() {
+        modCount++;
         elements.clear();
     }
 
@@ -141,9 +153,12 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
 
     /// Replaces the element at the specified position in this list with the specified element if the new value of
     /// the element would not violate the sorting order. If it violates the order then the existing element at
-    /// the index is removed and the new element is added at the correct position.
+    /// the index is removed and the new element is added at the correct position, as near the index as the order
+    /// allows, on the near side of any elements equal to it. A replacement in place is not a
+    /// structural change: the list's index views and iterators carry on, as `ArrayList`'s do, and its element views
+    /// find their indexes again if the comparator does not rank the new element equal to the old one.
     /// @complexity _constant time_ if the new element is no smaller than the one before the index and no greater than
-    ///     the one it replaces; otherwise _linear time_: the old element is removed, and the new one's position is
+    ///     the one after it; otherwise _linear time_: the old element is removed, and the new one's position is
     ///     found by binary search, with the elements after each moved.
     /// @param index index of the element to replace
     /// @param element element to be stored at the specified position
@@ -154,13 +169,32 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     @Override
     public E set(final int index, final E element) {
         Objects.requireNonNull(element, "element");
-        if (isCorrectLocation(index, element)) {
-            return elements.set(index, element);
-        } else {
-            E previous = remove(index);
-            add(element);
+        Objects.checkIndex(index, elements.size());
+        if (fitsAt(index, element)) {
+            // Compared first, so that a comparator that throws leaves the list unchanged.
+            final boolean ranksDifferently = comparator().compare(elements.get(index), element) != 0;
+            final E previous = elements.set(index, element);
+            if (ranksDifferently) {
+                elementReplaced();
+            }
             return previous;
         }
+        // Every comparison is made before the list changes, so that a comparator that throws leaves it unchanged.
+        // The element goes as near its old index as the order allows, on the near side of any elements equal to it,
+        // so that a view through which it is set, which admits it, still holds it.
+        final E previous = elements.get(index);
+        final int to;
+        if (comparator().compare(previous, element) < 0) {
+            // Moving right: before the first element not below it, which is after the old index.
+            to = ListOps.binaryCeilingIndexSearch(elements, element, comparator()) - 1;
+        } else {
+            // Moving left: after the last element not above it, which is before the old index.
+            to = ListOps.binaryHigherIndexSearch(elements, element, comparator());
+        }
+        elements.remove(index);
+        elements.add(to, element);
+        modCount++;
+        return previous;
     }
 
     /// Adds the specified element to the list in a position that maintains the sorted ordering. The index is a hint
@@ -187,6 +221,7 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
             final int found = Collections.binarySearch(elements, element, comparator());
             elements.add(found >= 0 ? found : -(found + 1), element);
         }
+        modCount++;
     }
 
     /// Adds every element of the collection to the list, each in a position that maintains the sorted ordering.
@@ -219,6 +254,8 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     /// {@inheritDoc}
     @Override
     public E remove(final int index) {
-        return elements.remove(index);
+        final E removed = elements.remove(index);
+        modCount++;
+        return removed;
     }
 }

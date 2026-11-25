@@ -60,7 +60,7 @@ System.out.println(passMark + " " + below + " " + passed + " " + where);   // 72
 |---|---|
 | `ClassCastException` from `add`, once the list holds an element | The elements are not `Comparable`: pass a comparator to the constructor |
 | Two elements that are not `equals` are treated as one by `contains` or `remove` | The list compares by its comparator: elements it ranks equal are equal to it. Order by enough fields to tell them apart |
-| A sub-list shows the wrong elements | Make a new view after changing the list other than through the view ([Troubleshooting](../troubleshooting.md#a-sub-list-shows-the-wrong-elements-after-the-list-changed)) |
+| A sub-list throws `ConcurrentModificationException` | A view by index stops after the list changes: make a new one, or use `headList`, `tailList` or `subList(from, to)` by value, which follow the list ([Troubleshooting](../troubleshooting.md#a-sub-list-throws-concurrentmodificationexception-after-the-list-changed)) |
 
 ## See also
 

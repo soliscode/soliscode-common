@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.ConcurrentModificationException;
+import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Objects;
@@ -37,6 +39,9 @@ import com.soliscode.common.collection.proxy.ListIteratorProxy;
 public abstract class AbstractSortedList<E> extends AbstractList<E> implements SortedList<E> {
 
     private final Comparator<? super E> comparator;
+
+    /// The number of in-place replacements by an element ranked differently ([#elementReplaced()]).
+    private int replacements;
 
     /// Creates a list sorted by the natural ordering of its elements, which must implement [Comparable].
     protected AbstractSortedList() {
@@ -183,10 +188,40 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     /// this list sorted ([#isCorrectLocation]), and otherwise to the first index in its range that does, through this
     /// list's `add(int, E)`, which must then insert at that index; [SortedArrayList] does. A sub-list made from a
     /// sub-list passes its changes through that sub-list, so each one grows and shrinks with them, and an element
-    /// must be in the range of each.
+    /// must be in the range of each. `set` through it refuses an element outside its range, and passes any other to
+    /// this list's `set`, which must keep an element that fits between the elements on either side of the index in
+    /// place, and move any other no further than the order needs; [SortedArrayList] does.
+    ///
+    /// The sub-list is fail-fast: it compares this list's `modCount` with the one it last saw, and after a
+    /// structural change made other than through it, its methods that read or change its elements, and those of the
+    /// views and iterators made from it, throw [ConcurrentModificationException]. A subclass must therefore
+    /// increment `modCount` on each structural change, as [AbstractList] documents, and call [#elementReplaced()]
+    /// after replacing an element in place by one ranked differently; one that cannot returns `false` from
+    /// [#countsStructuralChanges()], and its sub-lists then read the indexes they were made with. A view by element
+    /// finds its indexes by binary search of this list's elements with the comparator given to the constructor, as
+    /// [#ceilingIndex] and [#higherIndex] do, not with an override of `comparator()` or of those searches: a
+    /// subclass's order must be that comparator's.
     @Override
     public SortedList<E> subList(final int fromIndex, final int toIndex) {
         return new SubList(this, fromIndex, toIndex);
+    }
+
+    /// Tests whether this list counts each of its structural changes in `modCount`, as [AbstractList] documents,
+    /// so that its views can follow it: an element view finds its indexes again after a change, and an index view
+    /// fails fast. A list that cannot, such as a view of another list, returns `false`; its element views then find
+    /// their indexes on every call, and its index views read the indexes they were made with.
+    ///
+    /// @return `true`, unless a subclass that does not count its structural changes overrides it
+    protected boolean countsStructuralChanges() {
+        return true;
+    }
+
+    /// Records that an element was replaced in place by one this list's comparator does not rank equal to it, a
+    /// change that is not structural but can move the element across an element view's bound. A subclass whose `set`
+    /// replaces in place calls it after such a replacement, so that its element views find their indexes again; its
+    /// index views and iterators are not affected, as `ArrayList`'s are not by a `set`.
+    protected final void elementReplaced() {
+        replacements++;
     }
 
     /// The ListIterator implementation for SortedList allows element removal, but does not allow setting or adding
@@ -208,40 +243,75 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
     }
 
-    /// A view of `[fromIndex, toIndex)` of a parent list, which may itself be a sub-list. It takes an element only if
-    /// it fits between the parent's elements just outside the view, lies inside the bounds the view was made with,
-    /// if any, and is taken by the parent ([#admits]).
+    /// A span of indexes in the root list, `[from, to)`.
+    ///
+    /// @param from the first index
+    /// @param to the index after the last
+    record Span(int from, int to) {
+    }
+
+    /// The indexes of a sub-list in its parent, and the counts when they were last right: for a view by index, its
+    /// parent's structure count ([#structure()]) and `0`; for a view by element, the root's `modCount` and count of
+    /// replacements, and its parent's `modCount` when it was last brought up to date, which moves when the parent's own
+    /// range moves. A sub-list keeps one behind a single field, and each method reads it once, so that it works from
+    /// one state. Reading a sub-list can bring it up to date, a write, so a sub-list read by several threads needs
+    /// the synchronization a list changed by them does.
+    private record Range(int fromIndex, int toIndex, int expectedModCount, int expectedReplacements,
+                         int parentModCount) {
+
+        int size() {
+            return toIndex - fromIndex;
+        }
+    }
+
+    /// A view of a parent list, which may itself be a sub-list: by index, `[fromIndex, toIndex)` of the parent,
+    /// fail-fast after a change to the root other than through it; or by element, the parent's elements inside its
+    /// bounds, whose indexes it finds again after such a change. It takes an element only if it fits between the
+    /// parent's elements just outside the view, lies inside the view's bounds, if any, and is taken by the parent
+    /// ([#admits]).
     private class SubList extends AbstractSortedList<E> {
 
         private final AbstractSortedList<E> parent;
-        private final int fromIndex;
-        private int toIndex;
+        private final AbstractSortedList<E> root;
+        private final boolean byElement;
         private final @Nullable E lower;
         private final boolean lowerInclusive;
         private final @Nullable E upper;
         private final boolean upperInclusive;
+        private Range range;
 
+        /// A view of `[fromIndex, toIndex)` of the parent.
         SubList(final AbstractSortedList<E> parentArg, final int fromIndexArg, final int toIndexArg) {
-            this(parentArg, fromIndexArg, toIndexArg, null, false, null, false);
-        }
-
-        SubList(final AbstractSortedList<E> parentArg, final int fromIndexArg, final int toIndexArg,
-                final @Nullable E lowerArg, final boolean lowerInclusiveArg,
-                final @Nullable E upperArg, final boolean upperInclusiveArg) {
             super(AbstractSortedList.this.comparator);
             Objects.checkFromToIndex(fromIndexArg, toIndexArg, parentArg.size());
             this.parent = parentArg;
-            this.fromIndex = fromIndexArg;
-            this.toIndex = toIndexArg;
+            this.root = parentArg.root();
+            this.byElement = false;
+            this.lower = null;
+            this.lowerInclusive = false;
+            this.upper = null;
+            this.upperInclusive = false;
+            this.range = new Range(fromIndexArg, toIndexArg, parentArg.structure(), 0, 0);
+        }
+
+        /// A view of the parent's elements between the bounds; a `null` bound is none.
+        SubList(final AbstractSortedList<E> parentArg,
+                final @Nullable E lowerArg, final boolean lowerInclusiveArg,
+                final @Nullable E upperArg, final boolean upperInclusiveArg) {
+            super(AbstractSortedList.this.comparator);
+            this.parent = parentArg;
+            this.root = parentArg.root();
+            this.byElement = true;
             this.lower = lowerArg;
             this.lowerInclusive = lowerInclusiveArg;
             this.upper = upperArg;
             this.upperInclusive = upperInclusiveArg;
+            this.range = find(null);
         }
 
         @Override
         public int size() {
-            return toIndex - fromIndex;
+            return range().size();
         }
 
         @Override
@@ -252,9 +322,10 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
 
         @Override
         public void add(final int index, final E element) {
-            checkPositionIndex(index);
+            final Range r = range();
+            checkPositionIndex(index, r);
             Objects.requireNonNull(element, "element");
-            if (!admits(element)) {
+            if (!admits(r, element)) {
                 throw new IllegalArgumentException("element out of range: " + element);
             }
             insert(index, element);
@@ -271,7 +342,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
 
         @Override
         public boolean addAll(final int index, final Collection<? extends E> c) {
-            checkPositionIndex(index);
+            checkPositionIndex(index, range());
             final List<E> copy = checkedCopy(c);
             int i = index;
             for (final E e : copy) {
@@ -282,31 +353,52 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
 
         @Override
         public void clear() {
-            ListIterator<E> it = parent.listIterator(fromIndex);
-            for (int i = 0, n = toIndex - fromIndex; i < n; i++) {
+            final Range r = range();
+            final ListIterator<E> it = parent.listIterator(r.fromIndex());
+            for (int i = 0, n = r.size(); i < n; i++) {
                 it.next();
                 it.remove();
             }
-            toIndex = fromIndex;
+            changed(-r.size());
         }
 
         @Override
         public E get(final int index) {
-            checkIndex(index);
-            return parent.get(fromIndex + index);
+            final Range r = range();
+            Objects.checkIndex(index, r.size());
+            return parent.get(r.fromIndex() + index);
         }
 
+        /// Replaces the element at the index, refusing one outside this view's range, through the parent's `set`: in
+        /// place if it fits between the elements on either side of the index, and otherwise moved as little as the
+        /// order needs, which keeps it inside this view.
         @Override
         public E set(final int index, final E element) {
-            checkIndex(index);
-            return parent.set(fromIndex + index, element);
+            final Range r = range();
+            Objects.checkIndex(index, r.size());
+            Objects.requireNonNull(element, "element");
+            if (!admits(r, element)) {
+                throw new IllegalArgumentException("element out of range: " + element);
+            }
+            final int at = r.fromIndex() + index;
+            if (parent.fitsAt(at, element)) {
+                final E previous = parent.set(at, element);
+                range = stamped(r.fromIndex(), r.toIndex());
+                return previous;
+            }
+            // Through the parent's own set, so that its rules for replacing hold; the element stays inside this view,
+            // as the root moves it no further than the order needs ([SortedArrayList#set]).
+            final E previous = parent.set(at, element);
+            changed(0);
+            return previous;
         }
 
         @Override
         public E remove(final int index) {
-            checkIndex(index);
-            final E removed = parent.remove(fromIndex + index);
-            toIndex = toIndex - 1;
+            final Range r = range();
+            Objects.checkIndex(index, r.size());
+            final E removed = parent.remove(r.fromIndex() + index);
+            changed(-1);
             return removed;
         }
 
@@ -317,19 +409,52 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
 
         @Override
+        public Iterator<E> iterator() {
+            return listIterator();
+        }
+
+        @Override
+        public ListIterator<E> listIterator() {
+            return new SortedListIterator(listIterator(0));
+        }
+
+        @Override
+        public ListIterator<E> listIterator(final int index) {
+            return new SyncingIterator(super.listIterator(index));
+        }
+
+        @Override
         public Comparator<? super E> comparator() {
             return parent.comparator();
         }
 
-        /// In range: between the parent's elements just outside this view (an element equal to one of them is in
-        /// range), inside this view's bounds, and in the parent's range.
+        @Override
+        AbstractSortedList<E> root() {
+            return root;
+        }
+
+        /// This view's own `modCount`, once the view is up to date: it moves with each structural change made
+        /// through the view, and each time the view finds its indexes again after the root changed structurally or
+        /// its range moved.
+        @Override
+        int structure() {
+            range();
+            return modCount;
+        }
+
         @Override
         boolean admits(final E e) {
+            return admits(range(), e);
+        }
+
+        /// In range: between the parent's elements just outside this view (an element equal to one of them is in
+        /// range), inside this view's bounds, and in the parent's range.
+        private boolean admits(final Range r, final E e) {
             final Comparator<? super E> order = parent.comparator();
-            if (fromIndex > 0 && order.compare(parent.get(fromIndex - 1), e) > 0) {
+            if (r.fromIndex() > 0 && order.compare(parent.get(r.fromIndex() - 1), e) > 0) {
                 return false;
             }
-            if (toIndex < parent.size() && order.compare(e, parent.get(toIndex)) > 0) {
+            if (r.toIndex() < parent.size() && order.compare(e, parent.get(r.toIndex())) > 0) {
                 return false;
             }
             if (lower != null) {
@@ -347,36 +472,218 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
             return parent.admits(e);
         }
 
+        /// This view's indexes, made right for the root's current state. A view by index throws
+        /// [ConcurrentModificationException] once its parent's structure count has changed other than through it:
+        /// after a structural change to the root, or a change that moved the range of the view by element it was
+        /// made from; it survives an in-place replacement that moves no such range, as `ArrayList`'s sub-list
+        /// survives a `set`. A view by element finds its indexes again from its bounds after a structural change or
+        /// a replacement, and increments its own `modCount` if the change was structural or its range moved, so that
+        /// its open iterators and the views by index made from it fail fast. Under a root that does not count its
+        /// changes, a view by element finds its indexes on every call, incrementing its own `modCount` when they
+        /// move, and a view by index made from the root keeps the ones it was made with.
+        private Range range() {
+            return range(null);
+        }
+
+        /// [#range()], with the parent's span in the root's indexes if the caller has it, so that it is not found
+        /// again: a view by element finds its indexes by searching the root within that span.
+        private Range range(final @Nullable Span parentSpan) {
+            final Range r = range;
+            if (!root.countsStructuralChanges() && byElement) {
+                final Range found = find(parentSpan);
+                if (moved(found, r)) {
+                    range = found;
+                    modCount++;
+                }
+                return found;
+            }
+            if (!byElement) {
+                // With the parent's span in hand, the parent was just brought up to date: its count needs no sync.
+                final int parentStructure = parentSpan == null ? parent.structure() : parent.modCount;
+                if (r.expectedModCount() != parentStructure) {
+                    throw new ConcurrentModificationException();
+                }
+                return r;
+            }
+            if (r.expectedModCount() == root.modCount && r.expectedReplacements() == root.replacements) {
+                return r;
+            }
+            final Range found = find(parentSpan);
+            range = found;
+            if (found.expectedModCount() != r.expectedModCount() || moved(found, r)) {
+                modCount++;
+            }
+            return found;
+        }
+
+        /// Tests whether this view's elements may have shifted between two of its states: its indexes moved, or its
+        /// parent's did (which moves the parent's `modCount`), as two replacements on either side of a view of a view
+        /// can change what it holds and leave its indexes in its parent where they were.
+        private static boolean moved(final Range found, final Range was) {
+            return found.fromIndex() != was.fromIndex() || found.toIndex() != was.toIndex()
+                    || found.parentModCount() != was.parentModCount();
+        }
+
+        /// A state of this view at the given indexes, with the counts it keeps as they are now.
+        private Range stamped(final int fromIndex, final int toIndex) {
+            return byElement
+                    ? new Range(fromIndex, toIndex, root.modCount, root.replacements, parent.structure())
+                    : new Range(fromIndex, toIndex, parent.structure(), 0, 0);
+        }
+
+        /// Finds this view's indexes in the parent from its bounds: the start at the first element in the lower
+        /// bound, the end after the last in the upper, and the end at least the start, as bounds the comparator ranks
+        /// equal, both exclusive, would otherwise give an end before the start. It searches the root within the
+        /// parent's span, which it finds once, so that a view nested `d` deep under a root that does not count its
+        /// changes costs `d` searches, not a search at each level for each element read at the level below.
+        private Range find(final @Nullable Span parentSpan) {
+            final Span span = parentSpan == null ? parent.rootSpan() : parentSpan;
+            final int fromIndex = lower == null ? span.from() : searchRoot(lower, !lowerInclusive, span);
+            final int toIndex = upper == null ? span.to() : searchRoot(upper, upperInclusive, span);
+            // The parent was brought up to date in finding its span, so its count needs no sync.
+            return new Range(fromIndex - span.from(), Math.max(fromIndex, toIndex) - span.from(),
+                    root.modCount, root.replacements, parent.modCount);
+        }
+
+        /// The first index in the span whose element in the root is after the value (`afterEqual`), or not before
+        /// it, by binary search with the root's ordering, or the span's end if there is none.
+        private int searchRoot(final E value, final boolean afterEqual, final Span span) {
+            int low = span.from();
+            int high = span.to();
+            while (low < high) {
+                final int mid = (low + high) >>> 1;
+                final int c = root.comparator.compare(root.get(mid), value);
+                if (c < 0 || (afterEqual && c == 0)) {
+                    low = mid + 1;
+                } else {
+                    high = mid;
+                }
+            }
+            return low;
+        }
+
+        /// This view's span in the root's indexes: its parent's span, found once, and its own range within it.
+        @Override
+        Span rootSpan() {
+            final Span span = parent.rootSpan();
+            final Range r = range(span);
+            return new Span(span.from() + r.fromIndex(), span.from() + r.toIndex());
+        }
+
+        /// Records a structural change made through this view: its end moves by the change in its size, the counts
+        /// it keeps are the ones it has seen, and its own `modCount` moves, so that its other iterators, and the views
+        /// by index made from it, fail fast.
+        private void changed(final int sizeChange) {
+            final Range r = range;
+            range = stamped(r.fromIndex(), r.toIndex() + sizeChange);
+            modCount++;
+        }
+
         /// Inserts an element already checked to be in range: at the index if that keeps the parent sorted, and
         /// otherwise at the first index in this view's range that does.
         private void insert(final int index, final E element) {
-            int at = fromIndex + index;
+            final Range r = range();
+            int at = r.fromIndex() + index;
             if (!parent.isCorrectLocation(at, element)) {
-                at = Math.max(fromIndex, parent.ceilingIndex(element));
+                at = Math.max(r.fromIndex(), parent.ceilingIndex(element));
             }
             parent.add(at, element);
-            toIndex = toIndex + 1;
+            changed(1);
         }
 
         /// Copies the collection, refusing it before anything changes if it is null, holds a null, or holds an
         /// element out of range.
         private List<E> checkedCopy(final Collection<? extends E> c) {
             final List<E> copy = nonNullCopy(c);
+            final Range r = range();
             for (final E e : copy) {
-                if (!admits(e)) {
+                if (!admits(r, e)) {
                     throw new IllegalArgumentException("c contains an element out of range: " + e);
                 }
             }
             return copy;
         }
 
-        private void checkIndex(final int index) {
-            Objects.checkIndex(index, size());
+        private static void checkPositionIndex(final int index, final Range r) {
+            if (index < 0 || index > r.size()) {
+                throw new IndexOutOfBoundsException("index: " + index + ", size: " + r.size());
+            }
         }
 
-        private void checkPositionIndex(final int index) {
-            if (index < 0 || index > size()) {
-                throw new IndexOutOfBoundsException("index: " + index + ", size: " + size());
+        /// An iterator over this view that brings the view up to date before each call, and throws
+        /// [ConcurrentModificationException] if that moved the view's own `modCount` since the iterator last changed
+        /// the view, `hasNext` and `hasPrevious` included, so that a loop over a view that changed other than through
+        /// the iterator fails rather than ending early.
+        private final class SyncingIterator extends ListIteratorProxy<E> {
+
+            private int expectedModCount = modCount;
+
+            SyncingIterator(final ListIterator<E> iterator) {
+                super(iterator);
+            }
+
+            @Override
+            public boolean hasNext() {
+                check();
+                return super.hasNext();
+            }
+
+            @Override
+            public E next() {
+                check();
+                return super.next();
+            }
+
+            @Override
+            public boolean hasPrevious() {
+                check();
+                return super.hasPrevious();
+            }
+
+            @Override
+            public E previous() {
+                check();
+                return super.previous();
+            }
+
+            @Override
+            public int nextIndex() {
+                check();
+                return super.nextIndex();
+            }
+
+            @Override
+            public int previousIndex() {
+                check();
+                return super.previousIndex();
+            }
+
+            @Override
+            public void remove() {
+                check();
+                super.remove();
+                expectedModCount = modCount;
+            }
+
+            @Override
+            public void set(final E e) {
+                check();
+                super.set(e);
+                expectedModCount = modCount;
+            }
+
+            @Override
+            public void add(final E e) {
+                check();
+                super.add(e);
+                expectedModCount = modCount;
+            }
+
+            private void check() {
+                range();
+                if (modCount != expectedModCount) {
+                    throw new ConcurrentModificationException();
+                }
             }
         }
     }
@@ -469,6 +776,9 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     /// #Implementation Spec
     /// The bounds are found by binary search: the start at [#ceilingIndex] of `from` if it is inclusive and
     /// [#higherIndex] if not, the end at [#higherIndex] of `to` if it is inclusive and [#ceilingIndex] if not.
+    /// The view keeps its bounds and finds its indexes again in the same way after this list changes other than
+    /// through it, which it learns from `modCount` and [#elementReplaced()] ([#subList(int, int)]); so do the views
+    /// made by `subList(E, E)`, `headList` and `tailList`.
     @Override
     public SortedList<E> subList(final E from, final boolean fromInclusive, final E to, final boolean toInclusive) {
         Objects.requireNonNull(from, "from");
@@ -476,10 +786,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         if (comparator().compare(from, to) > 0) {
             throw new IllegalArgumentException("from is greater than to");
         }
-        final int fromIndex = fromInclusive ? ceilingIndex(from) : higherIndex(from);
-        final int toIndex = toInclusive ? higherIndex(to) : ceilingIndex(to);
-        // Bounds the comparator ranks equal, both exclusive, give toIndex below fromIndex: the range is empty.
-        return new SubList(this, fromIndex, Math.max(fromIndex, toIndex), from, fromInclusive, to, toInclusive);
+        return new SubList(this, from, fromInclusive, to, toInclusive);
     }
 
     /// {@inheritDoc}
@@ -492,8 +799,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     @Override
     public SortedList<E> headList(final E to, final boolean inclusive) {
         Objects.requireNonNull(to, "to");
-        final int toIndex = inclusive ? higherIndex(to) : ceilingIndex(to);
-        return new SubList(this, 0, toIndex, null, false, to, inclusive);
+        return new SubList(this, null, false, to, inclusive);
     }
 
     /// {@inheritDoc}
@@ -507,8 +813,7 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
     @Override
     public SortedList<E> tailList(final E from, final boolean inclusive) {
         Objects.requireNonNull(from, "from");
-        final int fromIndex = inclusive ? ceilingIndex(from) : higherIndex(from);
-        return new SubList(this, fromIndex, size(), from, inclusive, null, false);
+        return new SubList(this, from, inclusive, null, false);
     }
 
 
@@ -551,6 +856,40 @@ public abstract class AbstractSortedList<E> extends AbstractList<E> implements S
         }
         return index > 0 && index < size() && order.compare(get(index - 1), element) <= 0
                 && order.compare(get(index), element) >= 0;
+    }
+
+    /// Tests whether replacing the element at the index with the given one would keep this list in sorted order:
+    /// the element before the index, if any, is no greater than it, and the one after, if any, no smaller.
+    ///
+    /// @param index the index of the element to replace, which must be in range
+    /// @param element the replacement
+    /// @return `true` if replacing the element at the index keeps the list sorted
+    boolean fitsAt(final int index, final E element) {
+        final Comparator<? super E> order = comparator();
+        return (index == 0 || order.compare(get(index - 1), element) <= 0)
+                && (index == size() - 1 || order.compare(element, get(index + 1)) <= 0);
+    }
+
+    /// Returns this list's structure count, which a view by index made from it keeps, and which changes when the
+    /// elements at its indexes shift: its `modCount`, for a list that is not a sub-list.
+    ///
+    /// @return the structure count
+    int structure() {
+        return modCount;
+    }
+
+    /// Returns this list's span in the indexes of its root ([#root()]): all of it, for a list that is not a sub-list.
+    ///
+    /// @return the span
+    Span rootSpan() {
+        return new Span(0, size());
+    }
+
+    /// Returns the list this one is a view of, through any number of sub-lists: itself, if it is not a sub-list.
+    ///
+    /// @return the root list
+    AbstractSortedList<E> root() {
+        return this;
     }
 
     /// Tests whether an element is in this list's range, for a sub-list's insertions. A list that is not a sub-list

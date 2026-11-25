@@ -29,7 +29,7 @@ The JDK keeps values in order in a `TreeSet` or a `TreeMap`, but they have no in
 
 The range views take values because that is what a sorted list is asked: "the trades between 10:00 and 11:00", not "the trades at indexes 40 to 95". A view is held to its range: adding through `headList(30)` an element of 30 or more throws `IllegalArgumentException`, as `TreeSet.headSet` does, so that a view never holds an element outside it.
 
-A view of a `SortedArrayList` is backed by an index range of the list. What you change through the view changes the list, and the view grows and shrinks with it. A change made to the list itself, or through another view, does not reach the view today: it then shows the elements at its old indexes, and throws nothing. That is a fault, #53. Until it is fixed, use a view only until the list is next changed other than through it. `descendingList()` follows every change, since it is the whole list reversed.
+A view by value keeps its range of values, not its indexes. What you change through it changes the list, and what you change in the list, through the view or not, shows in it: `tailList(20)` holds every element from 20 on, as the list stands now. Adding or setting through it an element outside its range throws `IllegalArgumentException`. A view by index, `subList(int, int)`, is fail-fast, as `ArrayList`'s is: once an element is added to or removed from the list other than through it, it throws `ConcurrentModificationException`, as do the list's iterators and the views' after such a change. `descendingList()` follows every change, since it is the whole list reversed.
 
 ## How it relates to other concepts
 

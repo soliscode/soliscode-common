@@ -247,7 +247,14 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     ///
     /// An element inserted through the view goes where it keeps this list sorted, inside the view. The view
     /// therefore takes only an element that fits between the elements of this list just outside it (one equal to
-    /// either of them included), and throws `IllegalArgumentException` for any other, leaving both lists unchanged.
+    /// either of them included), and throws `IllegalArgumentException` for any other, leaving both lists unchanged;
+    /// `set` through it does the same.
+    ///
+    /// The view is _fail-fast_, as `ArrayList`'s is: after a structural change to this list made other than through
+    /// it, its methods that read or change its elements, and those of the views and iterators made from it, throw
+    /// [java.util.ConcurrentModificationException], on a best-effort basis. A replacement in place, by `set`, is not
+    /// a structural change. This holds for a list that counts its structural changes, as [SortedArrayList] does
+    /// ([AbstractSortedList#subList(int, int)]).
     ///
     /// @param fromIndex low endpoint (inclusive) of the view
     /// @param toIndex high endpoint (exclusive) of the view
@@ -262,7 +269,16 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// list, and vice versa.  The returned list supports all optional list operations that this list supports.
     ///
     /// The returned list will throw an `IllegalArgumentException` on an attempt to insert an element outside
-    /// its range, or to construct a subList either of whose endpoints lie outside its range.
+    /// its range, or to construct a subList either of whose endpoints lie outside its range; so does `set` through
+    /// it.
+    ///
+    /// The view keeps its bounds, not its indexes: whether this list changes through it or not, it holds this list's
+    /// elements in its range, as `TreeSet.subSet` does. Its iterators are _fail-fast_: after a structural change to
+    /// this list made other than through them, or a replacement in place that moves an element across the view's
+    /// bounds, they throw [java.util.ConcurrentModificationException], on a best-effort basis. So are the views made
+    /// from it by index. This holds for a list that counts its changes, as [SortedArrayList] does
+    /// ([AbstractSortedList#subList(int, int)]); the views by element of `subList(E, E)`, `headList` and `tailList`
+    /// do the same.
     ///
     /// @param from low endpoint of the elements in the returned list
     /// @param fromInclusive `true` if the low endpoint is to be included in the returned view
@@ -283,7 +299,7 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// backed by this list, so changes in the returned list are reflected in this list, and vice versa. The returned
     /// list supports all optional list operations that this list supports.
     /// The returned list will throw an `IllegalArgumentException` on an attempt to insert an element outside
-    /// its range.
+    /// its range; so does `set` through it.
     ///
     /// @param from low endpoint (inclusive) of the elements in the returned list
     /// @param to high endpoint (exclusive) of the elements in the returned list
@@ -303,7 +319,7 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// in this list, and vice versa.  The returned list supports all optional list operations that this list supports.
     ///
     /// The returned list will throw an `IllegalArgumentException` on an attempt to insert an element outside
-    /// its range.
+    /// its range; so does `set` through it.
     ///
     /// @param to high endpoint of the elements in the returned map.
     /// @param inclusive `true` if the high endpoint is to be included in the returned view.
@@ -321,7 +337,7 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// list is backed by this list, so changes in the returned list are reflected in this list, and vice versa.
     /// The returned list supports all optional list operations that this list supports.
     /// The returned list will throw an `IllegalArgumentException` on an attempt to insert an element
-    /// outside its range.
+    /// outside its range; so does `set` through it.
     ///
     /// @param to high endpoint (exclusive) of the elements in the returned list
     /// @return a view of the portion of list map whose elements are strictly less than `to`
@@ -338,7 +354,7 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// true) `from`.  The returned list is backed by this list, so changes in the returned list are reflected
     /// in this list, and vice versa.  The returned list supports all optional list operations that this list supports.
     /// The returned list will throw an `IllegalArgumentException` on an attempt to insert an element outside
-    /// its range.
+    /// its range; so does `set` through it.
     ///
     /// @param from low endpoint of the elements in the returned list
     /// @param inclusive `true` if the low endpoint is to be included in the returned view
@@ -358,7 +374,7 @@ public interface SortedList<E> extends List<E>, Sorted<E> {
     /// vice versa. The returned list supports all optional list operations that this list supports.
     ///
     /// The returned list will throw an `IllegalArgumentException` on an attempt to insert an element
-    /// outside its range.
+    /// outside its range; so does `set` through it.
     ///
     /// @param from low endpoint (inclusive) of the elements in the returned list
     /// @return a view of the portion of this list whose elements are greater than or equal to `from`

@@ -17,6 +17,7 @@ The libraries refuse an invalid argument with an exception, never with a wrong a
 | [`IllegalArgumentException`](#illegalargumentexception-from-a-constructor) | `minKey: 5 is greater than maxKey: 1`, `segmentLength: 0 must be positive` |
 | [`IllegalArgumentException`](#illegalargumentexception-from-preconditions) | `value: -1 cannot be negative`, `Collection cannot be empty`, … |
 | [`IndexOutOfBoundsException`](#indexoutofboundsexception) | `index: 5, size: 2`, `toIndex: 5, size: 2`, … |
+| [`ConcurrentModificationException`](#concurrentmodificationexception) | no message |
 | [`IllegalStateException`](#illegalstateexception-write-from-inside-an-operation-of-this-series) | `write from inside an operation of this series` |
 | [`IllegalStateException`](#illegalstateexception-the-supplier-called-get-on-its-own-initializer) | `the supplier called get() on its own initializer` |
 | [`UnsupportedOperationException`](#unsupportedoperationexception) | `a snapshot of a concurrent series is immutable`, or no message |
@@ -105,7 +106,7 @@ element out of range: 30
 
 `addAll` says `c contains an element out of range: 99`, and a series' view says `key out of range`.
 
-**Cause:** an element or key was added through a range view (a sorted list's `subList`, `headList` or `tailList`, or a series' `subMap`, `headMap` or `tailMap`) that lies outside the view's range. `list.headList(30).add(30)` is refused because `headList(30)` holds the elements below 30. Nothing was added.
+**Cause:** an element or key was added through a range view (a sorted list's `subList`, `headList` or `tailList`, or a series' `subMap`, `headMap` or `tailMap`) that lies outside the view's range, or set through a sorted list's view (from 0.1.7). `list.headList(30).add(30)` is refused because `headList(30)` holds the elements below 30. Nothing was added or replaced.
 
 **Fix:**
 1. Add the element to the list or series itself, or to a view whose range holds it.
@@ -232,6 +233,20 @@ Others: `toIndex: 5, size: 2` and `fromIndex: 2 > toIndex: 1` from a series' `su
 2. On a series shared between threads, read by position from a `snapshot()`: another thread may change the size between two calls.
 
 **See also:** [Series](../concepts/series.md), [Concurrent series](../concepts/concurrent-series.md)
+
+---
+
+### ConcurrentModificationException
+
+**Message:** none.
+
+**Cause:** a `SortedArrayList` changed while something made from it was in use: an iterator of the list or of one of its views, or a view by index, `subList(int, int)`, used after an element was added to or removed from the list other than through it. A view by value (`subList(from, to)`, `headList`, `tailList`) does not throw for a change, but its iterators do. A series' iterators throw it in the same way; a `ConcurrentSeries`'s, which are weakly consistent, never do.
+
+**Fix:**
+1. To remove elements while iterating, use the iterator's `remove`, or `removeIf`, not the list's `remove`.
+2. Make a view by index again after changing the list, or use a view by value, which follows the list.
+
+**See also:** [Sorted lists](../concepts/sorted-lists.md), [Troubleshooting](../troubleshooting.md#a-sub-list-throws-concurrentmodificationexception-after-the-list-changed)
 
 ---
 

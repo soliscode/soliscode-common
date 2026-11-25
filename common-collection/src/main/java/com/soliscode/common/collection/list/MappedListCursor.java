@@ -5,7 +5,6 @@
 
 package com.soliscode.common.collection.list;
 
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -31,7 +30,6 @@ public class MappedListCursor<E, T> {
     private final Comparator<T> compare;
     private int fromIndex;
     private int toIndex;
-    private List<E> subList;
 
     /// Creates a list cursor on a list with a starting index of 0 (zero).
     /// @param mapperArg  The mapping function to use.
@@ -55,7 +53,6 @@ public class MappedListCursor<E, T> {
         this.compare = compareArg;
         this.fromIndex = startIndex;
         this.toIndex = startIndex;
-        this.subList = Collections.emptyList();
     }
 
     /// Create a new instance of `ListCursor` with the starting index for searches set to the beginning of the list.
@@ -117,8 +114,9 @@ public class MappedListCursor<E, T> {
      /// the cursor's comparator over the mapped value. It will begin the search for each end where that end of the
      /// previous sublist was, so it will work best when called successively on adjacent ranges: a move of `d`
      /// elements costs at most `d + 2` mappings and comparisons for that end.
-     /// If it is called on the same values consecutively it will return the same sublist, at a cost of at most two
-     /// mappings and comparisons per end, to establish that it is the same range.
+     /// Each call returns a new view of the list as it is, for the bounds asked, so that a sub-list made before the
+     /// list changed is not returned after. On an unchanged list, the same values give an equal sub-list, at a cost of
+     /// at most two mappings and comparisons per end, to establish that it is the same range.
      ///
      /// @param fromMappedValue The minimum value for the first element (inclusive).
      /// @param toMappedValue The maximum value for the last element (exclusive).
@@ -130,12 +128,9 @@ public class MappedListCursor<E, T> {
         final int newFromIndex = findIndex(fromIndex, fromMappedValue);
         final int newToIndex = findIndex(toIndex, toMappedValue);
 
-        if (fromIndex != newFromIndex || toIndex != newToIndex) {
-            subList = list.subList(newFromIndex, newToIndex);
-            fromIndex = newFromIndex;
-            toIndex = newToIndex;
-        }
-        return subList;
+        fromIndex = newFromIndex;
+        toIndex = newToIndex;
+        return list.subList(newFromIndex, newToIndex);
     }
 
     /// Finds the first index whose element's mapped value is not before `value`, or `size()` if there is none,

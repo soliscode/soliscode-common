@@ -9,6 +9,56 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 3. Read the section below for each release between yours and the new one, and make the changes it lists.
 4. Build, and fix each use of a deprecated class or member that the compiler reports.
 
+## Upgrading to 0.1.7 from 0.1.6
+
+**Summary:** a `SortedArrayList`'s iterators and views by index are fail-fast, its views by value follow the list, and `set` through a view refuses an element outside it (#53).
+
+### Breaking changes
+
+#### A `SortedArrayList`'s iterators throw `ConcurrentModificationException` after the list changes other than through them
+
+**What changed:** an iterator of the list, or of a view, used after an element was added to or removed from the list other than through it, throws `ConcurrentModificationException`, as `ArrayList`'s does. It used to go on, skipping or repeating elements. As on an `ArrayList`, this is best effort: a loop that removes the second-to-last element can end without an exception, so don't rely on it to find such a loop.
+**Why:** the list counts its changes, so that its views can follow it.
+**What you do:** remove through the iterator, or with `removeIf`.
+
+```diff
+- for (Integer price : prices) { if (price < 0) prices.remove(price); }
++ prices.removeIf(price -> price < 0);
+```
+
+#### A view by index throws `ConcurrentModificationException` after the list changes other than through it
+
+**What changed:** `subList(int, int)`, and a view made from it, throws once the list has changed other than through it. It used to show the elements now at its old indexes. Views by value now follow the list instead.
+**What you do:** make the view again after the change, or take a view by value.
+
+```diff
+- SortedList<Integer> top = scores.subList(0, 3);
+- scores.add(95);  // top no longer what it was
++ scores.add(95);
++ SortedList<Integer> top = scores.subList(0, 3);
+```
+
+#### `set` through a view refuses an element outside it
+
+**What changed:** `set` through a view of a sorted list throws `IllegalArgumentException` for an element outside the view's range, as `add` through it does. It used to put the element in the list, outside the view.
+**What you do:** set it on the list itself, or remove it from the view and add the new element to the list.
+
+```diff
+- view.set(i, outside);
++ list.remove(view.get(i));
++ list.add(outside);
+```
+
+#### A view read by several threads needs an exclusive lock
+
+**What changed:** reading a view of a `SortedArrayList` after the list changed brings the view up to date, which is a write. Threads that share a view under a read lock, which was enough when a view kept fixed indexes, can now race, and an iterator can throw `ConcurrentModificationException`.
+**What you do:** read a shared view under an exclusive lock, such as the write lock of a `ReentrantReadWriteLock`, or wrap the list with `Views.synchronizedSortedList`, whose views share its lock: keep the wrapper, change the list only through it, and iterate a view while holding the wrapper's lock, as [Make a sorted list read-only or synchronized](how-to/make-a-sorted-list-read-only-or-synchronized.md) shows.
+
+#### `ListCursor.subList` and `MappedListCursor.subList` return a new sub-list on each call
+
+**What changed:** called twice for the same range, they used to return the same object; they now return an equal one.
+**What you do:** compare the results with `equals`, not `==`.
+
 ## Upgrading to 0.1.5 from 0.1.4
 
 **Summary:** nothing breaks on the class path. Each jar now has a stable module name, `com.soliscode.common.core` and `com.soliscode.common.collection`, where `jar --describe-module` derived `common.core` and `common.collection` from the file names.

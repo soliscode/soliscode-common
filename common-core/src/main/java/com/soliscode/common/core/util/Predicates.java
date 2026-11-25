@@ -33,12 +33,12 @@ public final class Predicates {
     /// Creates a predicate that determines if an integer is *even*.
     /// @return a predicate that returns `true` if the integer argument is even, `false` if it is not.
     public static Predicate<Integer> even() {
-        return (Integer i) -> (i / 2) == 0;
+        return (Integer i) -> i % 2 == 0;
     }
 
     /// Creates a predicate that determines if an integer is *odd*.
     /// @return a predicate that returns `true` if the integer argument is odd, `false` if it is not.
     public static Predicate<Integer> odd() {
-        return (Integer i) -> (i / 2) != 0;
+        return (Integer i) -> i % 2 != 0;
     }
 }

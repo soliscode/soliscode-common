@@ -32,6 +32,8 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **`Predicates.even()` and `odd()` test parity (T-0052).** They tested `i / 2`, not the remainder, so `even()` was `true` only for -1, 0 and 1, and `odd()` for every other value: `even().test(4)` was `false` and `odd().test(1)` `false`. `even()` now tests `i % 2 == 0` and `odd()` `i % 2 != 0`, right for every `int`, negative values and `Integer.MIN_VALUE` included. The user guide no longer warns against them; its troubleshooting page says they are right from 0.1.7.
+
 ## 0.1.6 — 2026-11-25
 
 Commit `e65be38`. Full verify: Tests run: 6727, Failures: 0, Errors: 0.

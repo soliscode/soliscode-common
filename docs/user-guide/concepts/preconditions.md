@@ -17,7 +17,7 @@
 
 The messages give the value that failed, not the name of the argument: `value: -1 cannot be negative`. The [error reference](../reference/errors.md#illegalargumentexception-from-preconditions) lists them.
 
-`com.soliscode.common.core.util.Predicates` has `alwaysTrue()` and `alwaysFalse()`, for a default filter, and `even()` and `odd()`. **`even()` and `odd()` give wrong answers today** (#52): they test `i / 2`, not the remainder. Write `i -> i % 2 == 0` until #52 is released.
+`com.soliscode.common.core.util.Predicates` has `alwaysTrue()` and `alwaysFalse()`, for a default filter, and `even()` and `odd()`, which test an `Integer`'s parity. They are right from 0.1.7; in 0.1.6 and earlier they test `i / 2`, not the remainder, and give wrong answers ([troubleshooting](../troubleshooting.md#predicateseven-and-odd-give-the-wrong-answers-in-016-and-earlier)).
 
 ```mermaid
 flowchart LR

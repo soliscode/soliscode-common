@@ -96,7 +96,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 
 | Criterion | State |
 |-----------|-------|
-| Every test passes, as many as in soliscode-quant | Yes: 6727 on 2026-11-20 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
+| Every test passes, as many as in soliscode-quant | Yes: 6744 on 2026-11-25 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: a release installed into `~/.m2` | Yes: 0.1.1 to 0.1.4, with `v0.1.2` to `v0.1.4` tagged (RELEASES.md) |
 | Goal 1: each jar has a stable module name | Yes (#44): `scripts/verify.sh` refuses to record a build whose jars lack `com.soliscode.common.core` and `com.soliscode.common.collection` |

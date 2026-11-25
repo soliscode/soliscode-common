@@ -40,10 +40,10 @@
 **Cause:** a series is a `NavigableMap`, and `get` is an exact match on the key. A key between two points has no value of its own.
 **Fix:** use `valueAsOf(key)`, the value of the latest point at or before the key. See [How to look up a value as of a key](how-to/look-up-a-value-as-of-a-key.md).
 
-### `Predicates.even()` and `odd()` give the wrong answers
+### `Predicates.even()` and `odd()` give the wrong answers, in 0.1.6 and earlier
 
-**Cause:** a fault, #52: they test `i / 2`, not the remainder, so `even()` is `true` only for -1, 0 and 1, and `odd()` for every other value. `even().test(4)` is `false`.
-**Fix:** until #52 is released, write the predicate yourself: `i -> i % 2 == 0`.
+**Cause:** a fault, #52, fixed in 0.1.7: up to 0.1.6 they test `i / 2`, not the remainder, so `even()` is `true` only for -1, 0 and 1, and `odd()` for every other value. `even().test(4)` is `false`.
+**Fix:** move to 0.1.7 or later. On 0.1.6 or earlier, write the predicate yourself: `i -> i % 2 == 0`.
 
 ### A call on an `IntObjectMap<Integer>` does not compile: "reference to put is ambiguous"
 

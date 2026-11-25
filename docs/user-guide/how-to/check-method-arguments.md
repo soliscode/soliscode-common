@@ -44,8 +44,6 @@
    }
    ```
 
-   > **Note:** `Predicates.even()` and `odd()` give wrong answers until #52 is released. Write `i -> i % 2 == 0` meanwhile.
-
 ## Check that it worked
 
 A valid call returns, and an invalid one throws before the method does any work:

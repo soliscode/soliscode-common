@@ -32,6 +32,13 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+## 0.1.6 — 2026-11-25
+
+Commit `e65be38`. Full verify: Tests run: 6727, Failures: 0, Errors: 0.
+
+Install coordinates: `com.soliscode:<module>:0.1.6`, for `common-core` and `common-collection`.
+
+### Changes
 - **New: the Javadoc published on GitLab Pages (T-0051).** Each release's API reference, from 0.1.6, is at `https://soliscode.gitlab.io/soliscode-common/<version>/`, and the newest at `https://soliscode.gitlab.io/soliscode-common/latest/`; while the project is private, only its members can read it. The README, the documentation's home and the user guide's API reference link to it. `mvn -B site` now succeeds: the modules' `src/site/` from soliscode-quant, whose site skin the parent's site plugin cannot use, is removed, with `common-collection`'s old `user-guide.md`, which the user guide replaces. No API or behaviour changes.
 - **New: a README, a contributing page and the documentation's home (T-0050).** `README.md`, `CONTRIBUTING.md` and `docs/README.md`, from soliscode-parent 0.1.14's documentation templates, with both modules' coordinates; and `NOTICE`, `CLA.md` and `CLA-SIGNATURES.md`, the copyright notice and the SolisCode Individual Contributor License Agreement that an outside contribution needs signed. No API or behaviour changes.
 - **New: a user guide, `docs/user-guide/` (T-0048).** From soliscode-parent 0.1.14's documentation templates: installation of both modules from the local Maven repository, a first-steps tutorial, a how-to guide for each common task, a concept page for each main idea of the libraries, the API and error references, troubleshooting, upgrading from each release, and a glossary. Every code example compiles against the current API and prints what the page says. It warns of two faults found while writing it, filed to be fixed: `Predicates.even()` and `odd()` test `i / 2`, not parity (#52), and a `SortedArrayList`'s range views show the wrong elements after the list changes other than through them (#53). `Preconditions.notNegative(int)` and `notNegative(double)` now say, in their Javadoc, that they throw `IllegalArgumentException`, as they always have; they said `NullPointerException`.

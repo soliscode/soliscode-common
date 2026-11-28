@@ -147,7 +147,7 @@ public final class CopyOnWriteSeries<K, V> extends AbstractConcurrentSeries<K, V
 
     /// Runs `operation` on this series or view on a fork of the current state, under the lock, and publishes the
     /// fork if `operation` changed it. If `operation` throws, nothing is published.
-    private <T> T write(final Function<AbstractSeries<K, V>, T> operation) {
+    private <T extends @Nullable Object> T write(final Function<AbstractSeries<K, V>, T> operation) {
         final ReentrantLock lock = core.lock;
         if (lock.isHeldByCurrentThread()) {
             throw new IllegalStateException(WRITE_INSIDE);

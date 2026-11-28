@@ -104,7 +104,9 @@ public final class CollectionOps {
             int end = ArrayOps.fill(result, iterable.iterator());
             if (end < result.length) {
                 if (end < array.length) {
-                    result[end] = null;
+                    // Collection.toArray(T[])'s contract puts null after the last element, so this T[] holds one.
+                    final @Nullable Object[] slots = result;
+                    slots[end] = null;
                 }
             }
             return result;

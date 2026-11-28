@@ -119,7 +119,9 @@ public class ReverseListView<E> extends ListProxy<E> {
         }
         System.arraycopy(elements, 0, a, 0, elements.length);
         if (a.length > elements.length) {
-            a[elements.length] = null;
+            // Collection.toArray(T[])'s contract puts null after the last element, so this T[] holds one.
+            final @Nullable Object[] slots = a;
+            slots[elements.length] = null;
         }
         return a;
     }

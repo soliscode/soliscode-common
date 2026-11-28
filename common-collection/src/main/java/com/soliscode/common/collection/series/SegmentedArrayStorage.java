@@ -43,6 +43,9 @@ public final class SegmentedArrayStorage<K, V> implements SeriesStorage<K, V> {
     /// The least segment length allowed.
     public static final int MIN_SEGMENT_LENGTH = 4;
 
+    /// What a dropped segment's place holds: no segment, so that the dropped one can be collected.
+    private static final @Nullable Object[] NO_SEGMENT = {};
+
     private final int segmentLength;
     private final int minFill;
     private @Nullable Object[][] keySegments = new Object[0][];
@@ -103,12 +106,12 @@ public final class SegmentedArrayStorage<K, V> implements SeriesStorage<K, V> {
 
     @SuppressWarnings("unchecked") // the key segments hold only K at their counted places, put there by this class
     private K keyIn(final int segment, final int offset) {
-        return (K) keySegments[segment][offset];
+        return (K) Objects.requireNonNull(keySegments[segment][offset]);
     }
 
     @SuppressWarnings("unchecked") // the value segments hold only V at their counted places, put there by this class
     private V valueIn(final int segment, final int offset) {
-        return (V) valueSegments[segment][offset];
+        return (V) Objects.requireNonNull(valueSegments[segment][offset]);
     }
 
     /// The segment that holds `index`, in `[0, size)`.
@@ -312,8 +315,8 @@ public final class SegmentedArrayStorage<K, V> implements SeriesStorage<K, V> {
         System.arraycopy(counts, at + 1, counts, at, segments - at - 1);
         System.arraycopy(starts, at + 1, starts, at, segments - at - 1);
         segments--;
-        keySegments[segments] = null;
-        valueSegments[segments] = null;
+        keySegments[segments] = NO_SEGMENT;
+        valueSegments[segments] = NO_SEGMENT;
         counts[segments] = 0;
     }
 

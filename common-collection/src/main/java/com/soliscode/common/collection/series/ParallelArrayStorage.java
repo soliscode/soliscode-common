@@ -7,6 +7,7 @@ package com.soliscode.common.collection.series;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
@@ -49,12 +50,12 @@ public final class ParallelArrayStorage<K, V> implements SeriesStorage<K, V> {
 
     @SuppressWarnings("unchecked") // keys holds only K in [0, size), put there by insert and append
     private K keyAtIndex(final int index) {
-        return (K) keys[index];
+        return (K) Objects.requireNonNull(keys[index]);
     }
 
     @SuppressWarnings("unchecked") // values holds only V in [0, size), put there by insert, append and setValue
     private V valueAtIndex(final int index) {
-        return (V) values[index];
+        return (V) Objects.requireNonNull(values[index]);
     }
 
     @Override

@@ -63,7 +63,8 @@ Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annota
 - Built (#1): NullAway checks main sources at ERROR, with `AnnotatedPackages=com.soliscode,org.soliscode` (the parent's); test sources are not checked ([build-and-test.md](build-and-test.md), "Gates").
 - Arguments that must not be null are checked with `Objects.requireNonNull` at the start (149 calls in main code, 2026-11-13, #9). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
 - A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.valueAsOf`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
-- Type parameters stand for non-null types: no `E extends @Nullable Object`.
+- A type's type parameters stand for non-null types: no `E extends @Nullable Object` on a class or interface. A private method's type parameter may be `T extends @Nullable Object` where the result it stands for may be `null` (#56, the user's decision): `CopyOnWriteSeries.write`, which runs an operation such as `put`, whose result is a `@Nullable V`.
+- NullAway's JSpecify mode (soliscode-parent 0.1.19, `-XepOpt:NullAway:JSpecifyMode=true`) also checks `@Nullable` on type arguments and array contents; this project's main code compiles clean under it (#56), though its parent, 0.1.17, runs the standard mode.
 
 ## Suppressions
 
@@ -72,6 +73,10 @@ The rule (the user's decision, soliscode/soliscode-quant#5): where the code does
 - on the smallest declaration that can carry it (the method, or the local variable);
 - with a one-line reason, as a trailing comment or directly above;
 - no disguised workaround (a cast, a helper or a narrowed type whose only purpose is to quiet the check).
+
+Two exceptions, the user's decisions in #56, where the code states a fact the type cannot:
+- `toArray(T[])`'s terminating `null`, which the contract of `Collection.toArray(T[])` puts after the last element, is written through a local `@Nullable Object[] slots` reference to the array, with a comment citing the contract (`CollectionOps.toArray`, `FilteredCollectionView.toArray`, `ReverseListView.toArray`). NullAway's model of the JDK makes such an override return `T[]`, so the type cannot say it.
+- A storage's slot below its size, which is never `null` though the array's slots after it are cleared to `null`, is read with `Objects.requireNonNull`, a runtime check of that invariant (the four series storages' reads of `K` and `V`).
 
 A finding that points at a fault is fixed, not suppressed. No new suppression was added by #1. In main code today (`grep -rn SuppressWarnings common-*/src/main`):
 

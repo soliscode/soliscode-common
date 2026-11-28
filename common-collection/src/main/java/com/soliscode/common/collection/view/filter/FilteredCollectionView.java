@@ -18,6 +18,8 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 import com.soliscode.common.collection.array.ArrayOps;
 
 /// Returns a filtered view of the specified collection. Query operations on the returned collection "read through"
@@ -164,7 +166,9 @@ public class FilteredCollectionView<E> extends FilteredIterableView<E> implement
         final T[] result = a.length >= elements.length ? a : ArrayOps.generator(a).apply(elements.length);
         System.arraycopy(elements, 0, result, 0, elements.length);
         if (result.length > elements.length) {
-            result[elements.length] = null;
+            // Collection.toArray(T[])'s contract puts null after the last element, so this T[] holds one.
+            final @Nullable Object[] slots = result;
+            slots[elements.length] = null;
         }
         return result;
     }

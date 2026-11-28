@@ -56,7 +56,7 @@ The year is when the project began, not when the file was written, and it never 
 
 ### Suppressions
 
-- Where code does on purpose what an ErrorProne or NullAway check warns against, it gets one `@SuppressWarnings` for that one check, on the smallest declaration, with a one-line reason. A workaround that hides the finding instead is not allowed, and a suppression of a kind [java-conventions.md](../../design/reference/java-conventions.md#suppressions) does not list is the maintainer's decision.
+- Where code does on purpose what an ErrorProne or NullAway check warns against, it gets one `@SuppressWarnings` for that one check, on the smallest declaration, with a one-line reason. A workaround that hides the finding instead is not allowed, except the two that [java-conventions.md](../../design/reference/java-conventions.md#suppressions) records (#56), and a suppression of a kind [java-conventions.md](../../design/reference/java-conventions.md#suppressions) does not list is the maintainer's decision.
 
 ### Dependencies
 

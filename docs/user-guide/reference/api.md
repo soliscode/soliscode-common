@@ -4,7 +4,7 @@ The complete API reference is the Javadoc, generated from the source code. The n
 
 ### [SolisCode Common API reference](https://soliscode.gitlab.io/soliscode-common/latest/)
 
-Each release's Javadoc from 0.1.6, the first published, stays published at `https://soliscode.gitlab.io/soliscode-common/<version>/`, such as `https://soliscode.gitlab.io/soliscode-common/0.1.6/` for 0.1.6. `https://soliscode.gitlab.io/soliscode-common/` lists every version.
+The Javadoc of each of the newest three releases, from 0.1.6, the first published, is at `https://soliscode.gitlab.io/soliscode-common/<version>/`, such as `https://soliscode.gitlab.io/soliscode-common/0.1.6/` for 0.1.6. An older release leaves the site when a newer one is published, so link to `https://soliscode.gitlab.io/soliscode-common/latest/` rather than to a version. `https://soliscode.gitlab.io/soliscode-common/` lists the versions the site holds.
 
 While the project is private, only its members can read the site: GitLab sends a reader who is not signed in as a member to its sign-in page. Anyone with a clone can build the same Javadoc, as [Building the reference locally](#building-the-reference-locally) says.
 

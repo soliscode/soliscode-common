@@ -2,7 +2,7 @@
 
 This guide is for people who want to **build, change or contribute to** SolisCode Common, and for the maintainers who release it. If you only want to *use* SolisCode Common, see the [User guide](../user-guide/README.md).
 
-SolisCode Common is two libraries, `com.soliscode:common-core` and `com.soliscode:common-collection`, built together under the root POM `com.soliscode:soliscode-common`. It builds on the SolisCode parent, `com.soliscode:soliscode-parent` 0.1.17, which gives it its versions, its plugins and its gates. The [parent's user guide](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/README.md) describes them, and this guide links to it rather than repeating it. The design of the libraries is in [`docs/design/`](../design/), and this guide links there too.
+SolisCode Common is two libraries, `com.soliscode:common-core` and `com.soliscode:common-collection`, built together under the root POM `com.soliscode:soliscode-common`. It builds on the SolisCode parent, `com.soliscode:soliscode-parent` 0.1.19, which gives it its versions, its plugins and its gates. The [parent's user guide](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/README.md) describes them, and this guide links to it rather than repeating it. The design of the libraries is in [`docs/design/`](../design/), and this guide links there too.
 
 ## Path for new contributors
 

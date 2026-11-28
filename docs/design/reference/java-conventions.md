@@ -59,12 +59,12 @@ Built (#1, soliscode/soliscode-parent#2): Checkstyle reports every method annota
 ## Nullness
 
 - Built (#1; from soliscode/soliscode-quant#5): JSpecify (`org.jspecify:jspecify` 1.0.1, at compile scope in both modules, so that users' tools see the annotations). Every main package is `@NullMarked`, so everything is non-null unless it is `@Nullable` (`org.jspecify.annotations.Nullable`). There is no `@NonNull`: non-null is the default.
-- JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Map.@Nullable Entry<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode does not check `@Nullable` on a type argument.
+- JSpecify's `@Nullable` is a type annotation, so it sits next to the type it qualifies: a nested type takes it after the outer name (`Map.@Nullable Entry<K, V>`), and a nullable array is `T @Nullable []`, while `@Nullable T[]` is an array of nullable elements. On a field or method it leads the declaration's type; on a parameter it follows `final`. NullAway's standard mode, which ran until #57, did not check `@Nullable` on a type argument.
 - Built (#1): NullAway checks main sources at ERROR, with `AnnotatedPackages=com.soliscode,org.soliscode` (the parent's); test sources are not checked ([build-and-test.md](build-and-test.md), "Gates").
 - Arguments that must not be null are checked with `Objects.requireNonNull` at the start (149 calls in main code, 2026-11-13, #9). Many omit the argument's name (`Objects.requireNonNull(iterableArg)`); a new check names it, `Objects.requireNonNull(xArg, "x")`.
 - A "not found" result is `@Nullable`, as the collections' lookups are (`SortedList.lower`, `Series.valueAsOf`, `TypedMap.get`); `Optional` only as a return type, where the API around it uses one.
 - A type's type parameters stand for non-null types: no `E extends @Nullable Object` on a class or interface. A private method's type parameter may be `T extends @Nullable Object` where the result it stands for may be `null` (#56, the user's decision): `CopyOnWriteSeries.write`, which runs an operation such as `put`, whose result is a `@Nullable V`.
-- NullAway's JSpecify mode (soliscode-parent 0.1.19, `-XepOpt:NullAway:JSpecifyMode=true`) also checks `@Nullable` on type arguments and array contents; this project's main code compiles clean under it (#56), though its parent, 0.1.17, runs the standard mode.
+- NullAway's JSpecify mode (soliscode-parent 0.1.19, `-XepOpt:NullAway:JSpecifyMode=true`) also checks `@Nullable` on type arguments and array contents; the ErrorProne gate runs it since this project moved to 0.1.19 (#57), and the main code passes it (#56).
 
 ## Suppressions
 

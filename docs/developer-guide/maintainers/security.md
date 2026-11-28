@@ -27,7 +27,7 @@ flowchart LR
 4. **Release** the fix in the next release ([Release process](release-process.md)). Only the newest release gets fixes before 1.0.0.
 5. **Disclose:** once the release is out, make the issue public if the reporter agrees, and credit them if they wish.
 
-A vulnerability in a dependency is found with the parent's [dependency check](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/03-gates/dependency-check.md), which runs on request. A fix to a managed dependency's version is made in the SolisCode parent, and reaches SolisCode Common when `<parent>` moves. JSpecify is the libraries' only outside dependency ([dependency-management.md](../../design/reference/dependency-management.md#adding-a-dependency)); the dependency check has not been run here yet ([dependency-management.md](../../design/reference/dependency-management.md#security)).
+A vulnerability in a dependency is found with the parent's [dependency check](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/dependency-check.md), which runs on request. A fix to a managed dependency's version is made in the SolisCode parent, and reaches SolisCode Common when `<parent>` moves. JSpecify is the libraries' only outside dependency ([dependency-management.md](../../design/reference/dependency-management.md#adding-a-dependency)); the dependency check has not been run here yet ([dependency-management.md](../../design/reference/dependency-management.md#security)).
 
 ## Who responds
 

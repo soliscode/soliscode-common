@@ -9,7 +9,7 @@
   <parent>
     <groupId>com.soliscode</groupId>
     <artifactId>soliscode-parent</artifactId>
-    <version>0.1.17</version>
+    <version>0.1.19</version>
     <relativePath/>
   </parent>
 
@@ -96,18 +96,6 @@
                 <Automatic-Module-Name>${automatic.module.name}</Automatic-Module-Name>
               </manifestEntries>
             </archive>
-          </configuration>
-        </plugin>
-        <!-- Added in #44 (the user's decision): Javadoc on the class path. Without it, the plugin reads the jar's
-             Automatic-Module-Name, runs javadoc in module mode with common-core's jar patched into common-collection's
-             module, and an {@inheritDoc} on a method overriding one common-core declares fails the gate. Legacy mode
-             leaves module-info.java out of the gate: the task that adds one removes this (build-and-test.md, "What
-             this project adds"). -->
-        <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-javadoc-plugin</artifactId>
-          <configuration>
-            <legacyMode>true</legacyMode>
           </configuration>
         </plugin>
       </plugins>

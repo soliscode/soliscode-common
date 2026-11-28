@@ -13,7 +13,7 @@
 
 ## Local setup
 
-1. Install the SolisCode parent at 0.1.17 into your local Maven repository, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/08-maintainers.md#installing-a-release-on-another-machine). The parent's version is the `<parent>` in `pom.xml`. Its release installs the parent's other artifacts too: `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin`, each at 0.1.17.
+1. Install the SolisCode parent at 0.1.19 into your local Maven repository, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/08-maintainers.md#installing-a-release-on-another-machine). The parent's version is the `<parent>` in `pom.xml`. Its release installs the parent's other artifacts too: `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin`, each at 0.1.19.
 2. Install `com.soliscode:soliscode-test` 0.1.6, from its tag `v0.1.6` in `https://gitlab.com/soliscode/soliscode-test`, the same way the [user guide's installation page](../../user-guide/getting-started/installation.md#install) installs a release. `main` needs that version, which `soliscode-test.version` in the root `pom.xml` names; the installation page gives the versions a release needs, which may be older. The libraries use soliscode-test at test scope only, but the build runs the tests, so it must be there.
 3. Clone this repository, and install its git hooks:
 
@@ -30,8 +30,8 @@
 If you use Claude Code, the task workflow, the reviewers and the shared rules come from the `soliscode` plugin, pinned to the parent's release in `.claude/settings.json`. Install it once, from the repository's root, then restart Claude Code:
 
 ```sh
-claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#v0.1.17
-claude plugin install soliscode@soliscode-0.1.17 --scope project
+claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#v0.1.19
+claude plugin install soliscode@soliscode-0.1.19 --scope project
 ```
 
 [CLAUDE.md](../../../CLAUDE.md), "Claude Code setup", says what the plugin gives, and how the pin moves with `<parent>`.

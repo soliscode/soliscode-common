@@ -15,7 +15,7 @@ Before 1.0.0, no SolisCode release is deployed to a remote repository. You build
 
 ### 1. The SolisCode parent
 
-SolisCode Common 0.1.5 builds on the SolisCode parent 0.1.9. Install the parent at its tag `v0.1.9`, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.17/docs/guide/08-maintainers.md#installing-a-release-on-another-machine).
+SolisCode Common 0.1.5 builds on the SolisCode parent 0.1.9. Install the parent at its tag `v0.1.9`, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/08-maintainers.md#installing-a-release-on-another-machine).
 
 ### 2. The SolisCode libraries it depends on
 

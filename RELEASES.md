@@ -32,6 +32,13 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+## 0.1.7 — 2026-11-28
+
+Commit `2756bea`. Full verify: Tests run: 7168, Failures: 0, Errors: 0.
+
+Install coordinates: `com.soliscode:<module>:0.1.7`, for `common-core` and `common-collection`.
+
+### Changes
 - **A sorted list's list iterators refuse `set` and `add` (T-0055).** The user's decision. `listIterator()` refused them, but `listIterator(int)` passed them to the list's `set(int, E)` and `add(int, E)`, which move the element to keep the order, so the iterator's `next`, `previous` and indexes no longer matched the list. Now both throw `UnsupportedOperationException`, and `remove` still works. On a `SortedArrayList`, its views by index and by element at any depth, `descendingList()` and its views, `reversed()`, and any subclass of `AbstractSortedList` that does not override the iterators, they throw whatever the element, before any other check (a new iterator's `set` included, and one on a view after the list changed). Every wrapper that hands on the list's iterator refuses them too: `SortedListProxy` and `Views.synchronizedSortedList` in the same way, and `Views.filteredList`, `preventNullsList` and `reverseList` over a sorted list after their own checks (a filtered iterator's `set` with no last element still throws `IllegalStateException`, and a null-preventing one's `set(null)` `NullPointerException`). Changes a caller may have to act on (`docs/user-guide/upgrading.md`):
   - `set` and `add` through `listIterator(int)`, and through `descendingList()`'s and `reversed()`'s `listIterator()`, throw where they moved the element.
   - The JDK algorithms that set through a list iterator throw `UnsupportedOperationException`, with the list unchanged, where they used to move elements and could leave one lost and another duplicated: on `descendingList()`, and on `reversed()` or `descendingList()` of a view (none of them `RandomAccess`), `Collections.reverse`, `shuffle`, `fill` and `replaceAll(list, old, new)` above their size thresholds, and `Collections.copy` into the list above its source-size threshold. On `SortedArrayList.reversed()`, which is `RandomAccess`, only `Collections.copy` into it from a source that is not `RandomAccess` changes. On the list and its views nothing changes: where these algorithms use a list iterator (on a view above the thresholds, or `copy` into the list from a source that is not `RandomAccess`) they already threw, and otherwise they call `set(int, E)`, which moves the element, as before.

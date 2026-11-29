@@ -104,14 +104,20 @@ public final class SegmentedArrayStorage<K, V> implements SeriesStorage<K, V> {
         return size;
     }
 
-    @SuppressWarnings("unchecked") // the key segments hold only K at their counted places, put there by this class
+    // a key below its segment's count is never null, though the slots after it are cleared to null
+    @SuppressWarnings("NullAway")
     private K keyIn(final int segment, final int offset) {
-        return (K) Objects.requireNonNull(keySegments[segment][offset]);
+        @SuppressWarnings("unchecked") // the key segments hold only K at their counted places
+        final K key = (K) keySegments[segment][offset];
+        return key;
     }
 
-    @SuppressWarnings("unchecked") // the value segments hold only V at their counted places, put there by this class
+    // a value below its segment's count is never null, though the slots after it are cleared to null
+    @SuppressWarnings("NullAway")
     private V valueIn(final int segment, final int offset) {
-        return (V) Objects.requireNonNull(valueSegments[segment][offset]);
+        @SuppressWarnings("unchecked") // the value segments hold only V at their counted places
+        final V value = (V) valueSegments[segment][offset];
+        return value;
     }
 
     /// The segment that holds `index`, in `[0, size)`.

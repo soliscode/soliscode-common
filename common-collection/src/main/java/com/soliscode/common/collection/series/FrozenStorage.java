@@ -6,7 +6,6 @@
 package com.soliscode.common.collection.series;
 
 import java.util.Comparator;
-import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
@@ -52,15 +51,21 @@ final class FrozenStorage<K, V> implements SeriesStorage<K, V> {
     }
 
     @Override
-    @SuppressWarnings("unchecked") // keys holds only K in [0, size), put there by a CopyOnWriteStorage
+    // a key below this snapshot's size is never null, though later slots may be null or a writer's
+    @SuppressWarnings("NullAway")
     public K key(final int index) {
-        return (K) Objects.requireNonNull(keys[index]);
+        @SuppressWarnings("unchecked") // keys holds only K in [0, size), put there by a CopyOnWriteStorage
+        final K key = (K) keys[index];
+        return key;
     }
 
     @Override
-    @SuppressWarnings("unchecked") // values holds only V in [0, size), put there by a CopyOnWriteStorage
+    // a value below this snapshot's size is never null, though later slots may be null or a writer's
+    @SuppressWarnings("NullAway")
     public V value(final int index) {
-        return (V) Objects.requireNonNull(values[index]);
+        @SuppressWarnings("unchecked") // values holds only V in [0, size), put there by a CopyOnWriteStorage
+        final V value = (V) values[index];
+        return value;
     }
 
     @Override

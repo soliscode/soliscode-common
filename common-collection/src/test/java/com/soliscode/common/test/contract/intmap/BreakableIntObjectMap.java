@@ -66,7 +66,8 @@ public class BreakableIntObjectMap extends AbstractIntObjectMap<String> implemen
     public static final Break HASH_CODE_IGNORES_KEYS = new Break("hashCode leaves out the keys");
     /// `merge` puts the value given whether the key is present or not.
     public static final Break MERGE_IGNORES_FUNCTION = new Break("merge ignores its function");
-    /// `put(int, V)` reads, waits for another call, then puts, returning what it read.
+    /// `put(int, V)` reads, and if the key is absent, waits for another call, then puts and returns `null`; a key
+    /// another call adds in between is reported added twice.
     public static final Break PUT_NOT_ATOMIC = new Break("put reads, then puts");
     /// `remove(int, Object)` reads, compares, waits for another call, then removes by key.
     public static final Break REMOVE_IF_EQUAL_NOT_ATOMIC = new Break("remove(key, value) reads, then removes");
@@ -126,11 +127,13 @@ public class BreakableIntObjectMap extends AbstractIntObjectMap<String> implemen
     @Override
     public @Nullable String put(final int key, final String value) {
         writes.incrementAndGet();
-        if (has(PUT_NOT_ATOMIC) && value != null) {
-            final String current = delegate.get(key);
+        // Only a put that reads the key absent waits: its race can only report an addition that did not happen, so
+        // AtomicWritesContract's count of the keys added only grows past the keys held. A put that waited after
+        // reading a value could also miss a removal in between, and the two errors could cancel out (#58).
+        if (has(PUT_NOT_ATOMIC) && value != null && delegate.get(key) == null) {
             awaitAnother();
             delegate.put(key, value);
-            return current;
+            return null;
         }
         final String old = delegate.put(key, value);
         return has(PUT_RETURNS_NULL) ? null : old;

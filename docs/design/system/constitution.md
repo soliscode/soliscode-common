@@ -76,7 +76,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 - **Checkstyle**, on main and test sources, with the parent's rules from soliscode-build-tools, test-method names included (soliscode/soliscode-parent#2), and, since 0.1.9 (#34), a method's cyclomatic complexity at most 15, NPath complexity at most 500 and length at most 200 lines, and, since 0.1.13 (#46), the copyright header in every file (`CopyrightHeader`).
 - **Javadoc** with `doclint` all, failing on warnings.
 - **ErrorProne and NullAway** at ERROR, on main sources, with JSpecify nullness.
-- **JaCoCo line coverage**, one minimum per module: 0.60 for `common-core`, 0.05 for `common-collection`, soliscode-quant's figures; and, since 0.1.9 (#34), each method's missed complexity at most 3.
+- **JaCoCo line coverage**, one minimum per module: 0.70 for `common-core`, 0.80 for `common-collection`, since #58 (soliscode-quant's 0.60 and 0.05 until then); and, since 0.1.9 (#34), each method's missed complexity at most 3.
 - **Architecture** (Built, #34): soliscode-parent 0.1.9's eight ArchUnit rules on each module's main classes, no package cycles among them.
 - **Maven enforcer**.
 - **Licences**: every dependency under an OSI-approved licence, and none at `system` scope (soliscode/soliscode-parent#3).

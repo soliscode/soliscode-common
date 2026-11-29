@@ -54,7 +54,7 @@ Built (#1). The seven things the parent's "What a child adds" asks for, and what
 2. `revision` `0.1-SNAPSHOT` in the root `pom.xml`; the root's and the modules' version is `${revision}`.
 3. `.mvn/jvm.config`, exactly the parent's ten `--add-exports` and `--add-opens` lines for ErrorProne.
 4. An empty `.errorprone` file in each module: `common-core/.errorprone` and `common-collection/.errorprone`. The root has none, since it has no sources.
-5. `jacoco.minimum.coverage` in each module: 0.60 in `common-core`, 0.05 in `common-collection`.
+5. `jacoco.minimum.coverage` in each module: 0.70 in `common-core`, 0.80 in `common-collection` (since #58; soliscode-quant's 0.60 and 0.05 until then).
 6. Their dependencies, without versions; the root's `dependencyManagement` names `common-core` and soliscode-test, with `soliscode-test.version` (dependency-management.md).
 7. `.flattened-pom.xml` in `.gitignore`.
 8. The root's `<modules>`, `common-core` before `common-collection`.
@@ -77,12 +77,14 @@ The thread-safety tests are tagged (soliscode-test's `@ConcurrencyTest` carries 
 
 ## Coverage
 
-Built (#1). The parent's `coverage` profile, which a module's `src/main/java` turns on (the root has none), runs JaCoCo's `report` (`target/site/jacoco/`) and `check` at `verify`: the `LINE` covered ratio of the module as a whole must be at least its `jacoco.minimum.coverage`, and (since soliscode-parent 0.1.9, #34) no method may have more than 3 of its `COMPLEXITY` counter missed, that is, branches no test takes. The method rule fails at `verify` with `Rule violated for method <class>.<method>(<parameter types>)`; the fix is a test that takes the missed branches (the report marks them), or a smaller method. #34 found 13 such methods, all in `common-collection`, and tested them. The minimums are soliscode-quant's, kept by #1. Measured on 2026-11-08 (the `LINE` counter at the end of each module's `target/site/jacoco/jacoco.xml`):
+Built (#1). The parent's `coverage` profile, which a module's `src/main/java` turns on (the root has none), runs JaCoCo's `report` (`target/site/jacoco/`) and `check` at `verify`: the `LINE` covered ratio of the module as a whole must be at least its `jacoco.minimum.coverage`, and (since soliscode-parent 0.1.9, #34) no method may have more than 3 of its `COMPLEXITY` counter missed, that is, branches no test takes. The method rule fails at `verify` with `Rule violated for method <class>.<method>(<parameter types>)`; the fix is a test that takes the missed branches (the report marks them), or a smaller method. #34 found 13 such methods, all in `common-collection`, and tested them. #1 kept soliscode-quant's minimums, 0.60 and 0.05; #58 raised each to its module's measured coverage rounded down to the nearest 0.05. Measured on 2026-11-29 by `scripts/verify.sh` (the `LINE` counter of the module as a whole, the bundle's, which the check reads, at the end of each module's `target/site/jacoco/jacoco.xml`; the sum of `jacoco.csv`'s class rows is a little higher, since it counts twice a line two classes of one file share):
 
 | Module | Lines covered | Lines | Coverage | `jacoco.minimum.coverage` |
 |--------|---------------|-------|----------|---------------------------|
-| `common-core` | 74 | 113 | 65.5% | 0.60 |
-| `common-collection` | 326 | 2,196 | 14.8% | 0.05 |
+| `common-core` | 88 | 123 | 71.5% | 0.70 |
+| `common-collection` | 3,418 | 4,117 | 83.0% | 0.80 |
+
+`common-core`'s margin is small: losing the coverage of 2 of its lines fails the check. Its weakest packages are `proxy` (0 of 7 lines) and `mutable` (8 of 34). In `common-collection` they are `view.adapter` (16%), `view` (26%), `view.sync` (40%), `proxy` (47%), the root package (49%) and `view.unmodifiable` (62%).
 
 A task that raises a module's coverage may raise its minimum; none lowers one without the user's word. `-Djacoco.check.skip=true` skips the check alone, for a build that runs no tests (`release.sh` uses it); the full verify never passes it. Measure test time with `-Djacoco.skip=true`, since the coverage agent slows the tests; never in a full verify.
 

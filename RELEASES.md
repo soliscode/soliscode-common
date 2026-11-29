@@ -32,6 +32,7 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **The coverage minimums are raised to what the modules measure (T-0058).** The build's line-coverage check now needs 0.70 in `common-core` (was 0.60) and 0.80 in `common-collection` (was 0.05, soliscode-quant's figure), each module's measured coverage, 0.715 and 0.830, rounded down to the nearest 0.05. The libraries are unchanged, and a user of them need do nothing; a change to this project whose tests leave a module below its minimum now fails `mvn verify`.
 - **Built on `com.soliscode:soliscode-parent:0.1.19`, was 0.1.17 (T-0057).** The libraries are unchanged, and a user need do nothing. The build checks more: NullAway's JSpecify mode, whose findings were fixed in T-0056; stricter dependency rules; and a licence check of the shipped dependencies, which the libraries pass as they are (JSpecify, and `common-core` in `common-collection`, under Apache-2.0). The published Javadoc keeps the newest three versions, and `/latest/` now redirects to the newest version's pages instead of holding a copy.
 
 ## 0.1.7 — 2026-11-28

@@ -38,7 +38,7 @@ Stop at `test`. At `verify`, the coverage check would measure only the tests you
 mvn -B verify
 ```
 
-Each module's report is its own `target/site/jacoco/index.html`. The coverage gate fails the build below the module's `jacoco.minimum.coverage`, or when a method misses more than 3 of its complexity. What it expects is in [Testing standards](../contributing/testing-standards.md#coverage).
+Each module's report is its own `target/site/jacoco/index.html`. The coverage gate fails the build below the module's `jacoco.minimum.coverage` (0.70 in `common-core`, 0.80 in `common-collection`), or when a method misses more than 3 of its complexity. What it expects is in [Testing standards](../contributing/testing-standards.md#coverage).
 
 ## Benchmarks
 

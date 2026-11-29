@@ -17,7 +17,7 @@ For how to *run* the tests, see [Running tests](../getting-started/running-tests
 
 The coverage gate fails the build when a module's line coverage is below its `jacoco.minimum.coverage`, or when any method misses more than 3 of its complexity ([the parent's coverage page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/coverage.md)).
 
-SolisCode Common's minimums, each set in its module's `pom.xml`, are **0.60** in `common-core` and **0.05** in `common-collection`, the minimums the code had in soliscode-quant. [build-and-test.md](../../design/reference/build-and-test.md#coverage) gives each module's measured coverage.
+SolisCode Common's minimums, each set in its module's `pom.xml`, are **0.70** in `common-core` and **0.80** in `common-collection`, each module's measured coverage rounded down to the nearest 0.05 (#58). [build-and-test.md](../../design/reference/build-and-test.md#coverage) gives each module's measured coverage.
 
 - Don't lower the minimum to make a change pass. Changing it is the maintainer's decision. A task that raises a module's coverage may raise its minimum.
 - A new or changed class should not lower the coverage.

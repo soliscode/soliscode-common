@@ -19,7 +19,7 @@
 
   <properties>
     <!-- The line coverage this module's tests must keep (build-and-test.md, "Coverage") -->
-    <jacoco.minimum.coverage>0.05</jacoco.minimum.coverage>
+    <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
     <!-- The jar's module name, Automatic-Module-Name in its manifest (architecture.md section 1) -->
     <automatic.module.name>com.soliscode.common.collection</automatic.module.name>
   </properties>

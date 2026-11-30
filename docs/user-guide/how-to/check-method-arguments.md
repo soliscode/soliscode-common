@@ -4,11 +4,11 @@
 
 ## Before you start
 
-- SolisCode Common 0.1.1 or later, with `common-core` on the class path
+- SolisCode Common 0.1.8 or later, with `common-core` on the class path. The named forms below are new in 0.1.8; before it, `Preconditions`' messages do not name the argument.
 
 ## Steps
 
-1. At the start of the method, check each argument with the `Preconditions` method for its kind of fault.
+1. At the start of the method, check each argument with the `Preconditions` method for its kind of fault, giving its value and then its name. A check of one value returns it.
 
    ```java
    import com.soliscode.common.core.util.Preconditions;
@@ -17,36 +17,37 @@
 
    class Pricer {
        static double average(final List<Double> prices, final double weight) {
-           Preconditions.notEmpty(prices);
-           Preconditions.isValid(weight);
-           Preconditions.greaterThan(weight, 0.0);
+           Preconditions.notEmpty(prices, "prices");
+           Preconditions.isValid(weight, "weight");
+           Preconditions.greaterThan(weight, "weight", 0.0);
            return prices.stream().mapToDouble(Double::doubleValue).average().orElseThrow() * weight;
        }
 
        static long days(final LocalDate start, final LocalDate end) {
-           Preconditions.notNull(start, end);
-           Preconditions.nonEmptyDateRange(start, end);
+           Preconditions.nonEmptyDateRange(start, "start", end, "end");
            return java.time.temporal.ChronoUnit.DAYS.between(start, end);
        }
    }
    ```
 
-2. Where the message must name the argument, write the check with its own message. `Preconditions`' messages give the value, not the name.
+2. Check each argument with its own call. There is no named form that checks several at once, and `notNull(a, b)` with a `String` `b` takes `b` as `a`'s name.
 
    ```java
    class Orders {
-       static void place(final String symbol, final int quantity) {
-           java.util.Objects.requireNonNull(symbol, "symbol");
-           if (quantity <= 0) {
-               throw new IllegalArgumentException("quantity: " + quantity + " must be positive");
-           }
+       private final String symbol;
+       private final int quantity;
+
+       Orders(final String symbolArg, final int quantityArg) {
+           this.symbol = Preconditions.notNull(symbolArg, "symbol");
+           this.quantity = quantityArg;
+           Preconditions.greaterThan(quantityArg, "quantity", 0);
        }
    }
    ```
 
 ## Check that it worked
 
-A valid call returns, and an invalid one throws before the method does any work:
+A valid call returns, and an invalid one throws before the method does any work, with a message that names the argument:
 
 ```java
 System.out.println(Pricer.average(List.of(1.0, 3.0), 2.0));   // 4.0
@@ -54,7 +55,17 @@ System.out.println(Pricer.days(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 2
 try {
     Pricer.days(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 1));
 } catch (IllegalArgumentException e) {
-    System.out.println(e.getMessage());   // [2026-01-02,2026-01-01] is not a valid date range
+    System.out.println(e.getMessage());   // end (2026-01-01) must be after start (2026-01-02)
+}
+try {
+    Pricer.average(List.of(1.0), -1.0);
+} catch (IllegalArgumentException e) {
+    System.out.println(e.getMessage());   // weight must be greater than 0.0: -1.0
+}
+try {
+    new Orders("ABC", 0);
+} catch (IllegalArgumentException e) {
+    System.out.println(e.getMessage());   // quantity must be greater than 0.0: 0.0
 }
 ```
 

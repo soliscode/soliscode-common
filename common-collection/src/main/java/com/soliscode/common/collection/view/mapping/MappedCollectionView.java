@@ -59,10 +59,9 @@ public class MappedCollectionView<E, R> extends AbstractCollection<R> {
     public MappedCollectionView(final Collection<E> collectionArg,
                                 final Function<? super E, ? extends R> mapperArg,
                                 final Function<? super R, ? extends E> unmapperArg) {
-        Preconditions.notNull(collectionArg, mapperArg, unmapperArg);
-        this.collection = Objects.requireNonNull(collectionArg);
-        this.mapper = Objects.requireNonNull(mapperArg);
-        this.unmapper = unmapperArg;
+        this.collection = Preconditions.notNull(collectionArg, "collection");
+        this.mapper = Preconditions.notNull(mapperArg, "mapper");
+        this.unmapper = Preconditions.notNull(unmapperArg, "unmapper");
     }
 
     @Override

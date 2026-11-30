@@ -95,7 +95,7 @@ public final class ListOps {
     /// @throws NullPointerException if the key is null
     public static <E> int binarySearch(final List<E> list, final E key, final Comparator<? super E> c,
             final int fromIndex, final int toIndex) {
-        Preconditions.notNull(key);
+        Preconditions.notNull(key, "key");
         int low = fromIndex;
         int high = toIndex - 1;
 

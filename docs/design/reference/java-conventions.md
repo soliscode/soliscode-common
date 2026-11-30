@@ -120,6 +120,6 @@ Built (#1): Checkstyle `ImportOrder`, in the groups `java`, `javax`, `jakarta`, 
 
 ## Errors and validation
 
-- Habit: unchecked exceptions for programming errors. A refused argument throws `IllegalArgumentException` (or `NullPointerException` for a null) with a message that names the argument and the value. `Preconditions`' messages give the value but not the argument's name (`value: -1 cannot be negative`); a check that must name it uses an explicit message.
+- Habit: unchecked exceptions for programming errors. A refused argument throws `IllegalArgumentException` (or `NullPointerException` for a null) with a message that names the argument and the value. `Preconditions`' checks take the argument's name after its value and give both (`Preconditions.notNegative(n, "n")` says `n must be 0 or more: -1`; #59); its forms without a name are deprecated, and main code calls none of them. A check `Preconditions` has no method for uses an explicit message.
 - An exception caught and rethrown keeps its cause. No exception is swallowed: a `catch` that returns a result (`FilteredIterableView.applyFilter` returns `false` on a `ClassCastException`) says so in the method's comment. An empty `catch` is allowed only if its variable is named `expected`, `ignore` or `ignored` (Checkstyle, Built, #1).
 - No `System.out` or `System.err` in main or test code (Checkstyle, Built, #1).

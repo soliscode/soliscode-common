@@ -51,7 +51,7 @@ The year is when the project began, not when the file was written, and it never 
 
 ### Errors and validation
 
-- An invalid argument is refused, never answered wrongly: `IllegalArgumentException`, or `NullPointerException` for a null, with a message that names the argument. A new null check names it: `Objects.requireNonNull(xArg, "x")`. `Preconditions`' messages give the value but not the argument's name, so give such a check an explicit message ([java-conventions.md](../../design/reference/java-conventions.md#errors-and-validation)).
+- An invalid argument is refused, never answered wrongly: `IllegalArgumentException`, or `NullPointerException` for a null, with a message that names the argument. Check it with `Preconditions`' named forms, which name the argument and give the value: `Preconditions.notNull(xArg, "x")`, `Preconditions.notNegative(nArg, "n")`. Its forms without a name are deprecated; don't call them ([java-conventions.md](../../design/reference/java-conventions.md#errors-and-validation)).
 - An exception caught and rethrown keeps its cause, and none is swallowed without the method's comment saying so.
 
 ### Suppressions

@@ -86,7 +86,7 @@ public class SortedArrayList<E> extends AbstractSortedList<E> implements RandomA
     ///         is negative
     public SortedArrayList(final int initialCapacity) {
         super();
-        Preconditions.notNegative(initialCapacity);
+        Preconditions.notNegative(initialCapacity, "initialCapacity");
         this.elements = new ArrayList<>(initialCapacity);
     }
 

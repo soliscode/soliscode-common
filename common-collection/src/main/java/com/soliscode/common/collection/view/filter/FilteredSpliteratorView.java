@@ -47,9 +47,8 @@ public class FilteredSpliteratorView<E> implements Spliterator<E> {
     /// @throws NullPointerException if the specified iterator or filter is null
     public FilteredSpliteratorView(final Spliterator<E> iteratorArg,
                                    final Predicate<? super E> filterArg) {
-        Preconditions.notNull(iteratorArg, filterArg);
-        this.iterator = iteratorArg;
-        this.filter = filterArg;
+        this.iterator = Preconditions.notNull(iteratorArg, "iterator");
+        this.filter = Preconditions.notNull(filterArg, "filter");
     }
 
     /// If a remaining element that satisfies the filter exists: performs the given action on it, returning `true`; else

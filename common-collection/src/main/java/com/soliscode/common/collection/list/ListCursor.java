@@ -27,15 +27,13 @@ public class ListCursor<E extends Comparable<E>> {
     /// @param listArg The underlying list.
     public ListCursor(final List<E> listArg) {
         this(listArg, 0);
-        Preconditions.notNull(listArg);
     }
 
     /// Creates a list cursor on a list with a starting index.
     /// @param listArg       The underlying list.
     /// @param startIndex The starting index for the searches, clamped to the list (`0` to `size()`).
     public ListCursor(final List<E> listArg, final int startIndex) {
-        Preconditions.notNull(listArg);
-        this.list = listArg;
+        this.list = Preconditions.notNull(listArg, "list");
         this.fromIndex = startIndex;
         this.toIndex = startIndex;
     }

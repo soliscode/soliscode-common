@@ -23,8 +23,7 @@ public abstract class NestedBuilder<P, B extends NestedBuilder<P, B, C>, C> {
     /// @param adderArg The nested adder object used to pass built objects to the parent.
     /// @throws NullPointerException if the `adder` argument is null.
     protected NestedBuilder(final NestedAdder<P, C> adderArg) {
-        Preconditions.notNull(adderArg);
-        this.adder = adderArg;
+        this.adder = Preconditions.notNull(adderArg, "adder");
     }
 
     /// Gets the adder object.

@@ -37,7 +37,6 @@ public class MappedListCursor<E, T> {
     /// @param compareArg The comparator that defines the order of the mapped values.
     public MappedListCursor(final List<E> listArg, final Function<E, T> mapperArg, final Comparator<T> compareArg) {
         this(listArg, 0, mapperArg, compareArg);
-        Preconditions.notNull(listArg, mapperArg);
     }
 
     /// Creates a list cursor on a list with a starting index.
@@ -47,10 +46,9 @@ public class MappedListCursor<E, T> {
     /// @param compareArg The comparator that defines the order of the mapped values.
     public MappedListCursor(final List<E> listArg, final int startIndex, final Function<E, T> mapperArg,
             final Comparator<T> compareArg) {
-        Preconditions.notNull(listArg, mapperArg, compareArg);
-        this.list = listArg;
-        this.mapper = mapperArg;
-        this.compare = compareArg;
+        this.list = Preconditions.notNull(listArg, "list");
+        this.mapper = Preconditions.notNull(mapperArg, "mapper");
+        this.compare = Preconditions.notNull(compareArg, "compare");
         this.fromIndex = startIndex;
         this.toIndex = startIndex;
     }

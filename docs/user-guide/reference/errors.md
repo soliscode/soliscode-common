@@ -9,13 +9,13 @@ The libraries refuse an invalid argument with an exception, never with a wrong a
 | [`NullPointerException`](#nullpointerexception-naming-an-argument) | `key`, `value`, `element`, `c`, `from`, … |
 | [`NullPointerException`](#nullpointerexception-c-contains-a-null-element) | `c contains a null element` |
 | [`NullPointerException`](#nullpointerexception-the-supplier-returned-null) | `the supplier returned null` |
-| [`NullPointerException`](#nullpointerexception-from-preconditionsnotnull) | `[1]`, or no message |
+| [`NullPointerException`](#nullpointerexception-from-preconditionsnotnull) | `list must not be null`; from the deprecated forms `[1]`, or no message |
 | [`IllegalArgumentException`](#illegalargumentexception-element-out-of-range) | `element out of range: 30`, `key out of range` |
 | [`IllegalArgumentException`](#illegalargumentexception-from-is-greater-than-to) | `fromKey > toKey`, `from is greater than to` |
 | [`IllegalArgumentException`](#illegalargumentexception-key-is-outside-the-range) | `key: 10 is outside the range 0 to 9` |
 | [`IllegalArgumentException`](#illegalargumentexception-does-not-satisfy-the-filter) | `element -1 does not satisfy the filter` |
 | [`IllegalArgumentException`](#illegalargumentexception-from-a-constructor) | `minKey: 5 is greater than maxKey: 1`, `segmentLength: 0 must be positive` |
-| [`IllegalArgumentException`](#illegalargumentexception-from-preconditions) | `value: -1 cannot be negative`, `Collection cannot be empty`, … |
+| [`IllegalArgumentException`](#illegalargumentexception-from-preconditions) | `initialCapacity must be 0 or more: -1`, `dates must not be empty`, …; from the deprecated forms `value: -1 cannot be negative`, … |
 | [`IndexOutOfBoundsException`](#indexoutofboundsexception) | `index: 5, size: 2`, `toIndex: 5, size: 2`, … |
 | [`ConcurrentModificationException`](#concurrentmodificationexception) | no message |
 | [`IllegalStateException`](#illegalstateexception-write-from-inside-an-operation-of-this-series) | `write from inside an operation of this series` |
@@ -84,13 +84,15 @@ the supplier returned null
 **Message**
 
 ```text
-[1]
+list must not be null
 ```
 
-**Cause:** `Preconditions.notNull(a, b, c)` found a `null`. With several arguments, the message is the position of the first `null` among them, from 0. With one argument, the exception has no message.
+From the deprecated `notNull(Object...)`: `[1]`, or no message.
+
+**Cause:** an argument checked with `Preconditions.notNull(value, name)`, or with `notEmpty(collection, name)` or `nonEmptyDateRange`, was `null`; the message names it. From 0.1.8 the libraries' own constructors and methods check this way: `TypedKey`, `ListCursor`, `MappedListCursor`, `ListOps.binarySearch`, `MappedCollectionView`, `FilteredSpliteratorView`, `NestedAdder` and `NestedBuilder`. The deprecated `notNull(a, b, c)` gives the position of the first `null` among its arguments, from 0, and with one argument no message.
 
 **Fix:**
-1. Pass a value at the position the message gives. If you call `notNull` yourself and want the argument's name in the message, use `Objects.requireNonNull(arg, "name")` instead.
+1. Pass a value for the argument the message names. If your own code calls the deprecated `notNull`, call `notNull(arg, "name")` once for each argument instead.
 
 **See also:** [Preconditions](../concepts/preconditions.md)
 
@@ -193,10 +195,21 @@ Others: `segmentLength: 0 must be positive` and `length: -1 cannot be negative` 
 **Message**
 
 ```text
-value: -1 cannot be negative
+initialCapacity must be 0 or more: -1
 ```
 
 The others, one for each check:
+
+| Check | Message |
+|---|---|
+| `notNegative(int, String)`, `notNegative(double, String)` | `initialCapacity must be 0 or more: -1`, `price must be 0 or more: NaN` |
+| `isValid(double, String)` | `rate must be finite: NaN` |
+| `notEmpty(Collection, String)` | `dates must not be empty` |
+| `nonEmptyDateRange(LocalDate, String, LocalDate, String)` | `end (2026-01-01) must be after start (2026-01-02)` |
+| `lessThan`, `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual` `(double, String, double, String)` | `low (2.0) must be less than high (1.0)` |
+| The same four, `(double, String, double)` | `weight must be greater than 0.0: -1.0` |
+
+And from the deprecated forms, which do not name the argument:
 
 | Check | Message |
 |---|---|
@@ -205,12 +218,12 @@ The others, one for each check:
 | `isValid(double...)` | `Invalid parameter value: NaN` |
 | `notEmpty(Collection)` | `Collection cannot be empty` |
 | `nonEmptyDateRange(LocalDate, LocalDate)` | `[2026-01-02,2026-01-01] is not a valid date range` |
-| `lessThan`, `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual` | `the first argument [2.0] is not less than the second argument [1.0]` |
+| `lessThan`, `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual` `(double, double)` | `the first argument [2.0] is not less than the second argument [1.0]` |
 
-**Cause:** a check made with `Preconditions` failed. The messages give the value, not the name of the argument it came from.
+**Cause:** a check made with `Preconditions` failed: the message names the argument and gives the value refused. From 0.1.8, `new SortedArrayList<>(-1)` gives `initialCapacity must be 0 or more: -1`.
 
 **Fix:**
-1. In your own code, the stack trace's second line is the method whose argument failed the check.
+1. Pass a value for the argument the message names that meets the check. From a deprecated form, the stack trace's second line is the method whose argument failed the check; move that call to the named form.
 
 **See also:** [Preconditions](../concepts/preconditions.md)
 

@@ -25,9 +25,8 @@ public class NestedAdder<P, C> {
     /// @param parentArg The parent builder.
     /// @param adderArg The consumer that is passed to the nested builder.
     public NestedAdder(final P parentArg, final Consumer<C> adderArg) {
-        Preconditions.notNull(parentArg, adderArg);
-        this.parent = parentArg;
-        this.adder = adderArg;
+        this.parent = Preconditions.notNull(parentArg, "parent");
+        this.adder = Preconditions.notNull(adderArg, "adder");
     }
 
     /// Adds a new object to the parent builder via the consumer.

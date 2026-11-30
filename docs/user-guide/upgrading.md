@@ -9,6 +9,26 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 3. Read the section below for each release between yours and the new one, and make the changes it lists.
 4. Build, and fix each use of a deprecated class or member that the compiler reports.
 
+## Upgrading to 0.1.8 from 0.1.7
+
+**Summary:** `Preconditions` has a form of each check that takes the argument's name, and the forms without one are deprecated (#59). Every call compiles and works as before, but for one case: a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal (below).
+
+### What you do
+
+Nothing is required: the deprecated forms work as before. To move a call to the named form, which the compiler's deprecation notes point to:
+- Give the value and then its name: `Preconditions.notNegative(n)` becomes `Preconditions.notNegative(n, "n")`.
+- Check each argument with its own call. `notNull(a, b, c)` and `isValid(x, y)` become one call for each argument.
+- The named `notNegative(double, String)` and the named comparisons refuse NaN, which the deprecated forms let pass. Check that no caller relies on a NaN passing.
+- A two-argument `notNull(a, b)` whose `b` is a `String`, or the `null` literal, now compiles to the named form: it checks `a` and no longer checks `b`, so `notNull(a, null)`, which threw, now returns. No deprecation note points to it, as it no longer calls a deprecated method. Make it two calls, `notNull(a, "a")` and `notNull(b, "b")`.
+
+```diff
+- Preconditions.notNull(marketArg, calendarArg);
+- Preconditions.lessThanOrEqual(partial, remaining);
++ this.market = Preconditions.notNull(marketArg, "market");
++ this.calendar = Preconditions.notNull(calendarArg, "calendar");
++ Preconditions.lessThanOrEqual(partial, "partial", remaining, "remaining");
+```
+
 ## Upgrading to 0.1.7 from 0.1.6
 
 **Summary:** a `SortedArrayList`'s iterators and views by index are fail-fast, its views by value follow the list, and `set` through a view refuses an element outside it (#53). A sorted list's list iterators refuse `set` and `add` (#55).
@@ -321,7 +341,9 @@ On the class path there is nothing to do.
 
 ## Deprecations
 
-None, in any release so far.
+| Deprecated in | What | Use instead |
+|---|---|---|
+| 0.1.8 | `Preconditions.notNull(Object...)`, `notNegative(int)`, `notNegative(double)`, `isValid(double...)`, `notEmpty(Collection)`, `nonEmptyDateRange(LocalDate, LocalDate)`, and `lessThan`, `lessThanOrEqual`, `greaterThan` and `greaterThanOrEqual` of two `double`s: their messages do not name the argument (#59) | The forms that take the argument's name after its value, such as `notNull(value, "name")`; [above](#upgrading-to-018-from-017) |
 
 ## Version support
 

@@ -15,7 +15,7 @@ While the project is private, only its members can read the site: GitLab sends a
 | Package | Purpose |
 |---|---|
 | `com.soliscode.common.core` | The root package. It holds no classes |
-| [`com.soliscode.common.core.util`](https://soliscode.gitlab.io/soliscode-common/latest/com/soliscode/common/core/util/package-summary.html) | `Preconditions` (argument checks), `Predicates` (stock predicates) and `Initializer` (a value computed once, on first use, safe to share between threads) |
+| [`com.soliscode.common.core.util`](https://soliscode.gitlab.io/soliscode-common/latest/com/soliscode/common/core/util/package-summary.html) | `Preconditions` (argument checks, whose messages name the argument), `Predicates` (stock predicates) and `Initializer` (a value computed once, on first use, safe to share between threads) |
 | [`com.soliscode.common.core.builder`](https://soliscode.gitlab.io/soliscode-common/latest/com/soliscode/common/core/builder/package-summary.html) | `Builder` and `Buildable`, the interfaces of the builder pattern; `NestedBuilder` and `NestedAdder`, for a builder inside a builder; `IncompleteBuilderException` and `InvalidBuilderException` |
 | [`com.soliscode.common.core.mutable`](https://soliscode.gitlab.io/soliscode-common/latest/com/soliscode/common/core/mutable/package-summary.html) | `MutableBoolean` and `MutableInteger`, holders whose value can be changed, and their interface `Mutable` |
 | [`com.soliscode.common.core.proxy`](https://soliscode.gitlab.io/soliscode-common/latest/com/soliscode/common/core/proxy/package-summary.html) | `ObjectProxy`, a base class for a proxy that passes `equals`, `hashCode` and `toString` to the object it stands for |

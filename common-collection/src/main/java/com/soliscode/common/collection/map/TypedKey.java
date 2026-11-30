@@ -25,11 +25,11 @@ public class TypedKey<K, V> {
     ///
     /// @param keyArg         The name of the key.
     /// @param valueClassArg  The class of the value returned by the key.
-    /// @throws NullPointerException if either the `name` or `valueClass` argument is null.
+    /// @throws NullPointerException if `keyArg` or `valueClassArg` is `null`, with the message `key must not be null`
+    ///     or `valueClass must not be null`
     public TypedKey(final K keyArg, final Class<V> valueClassArg) {
-        Preconditions.notNull(keyArg, valueClassArg);
-        this.key = keyArg;
-        this.valueClass = valueClassArg;
+        this.key = Preconditions.notNull(keyArg, "key");
+        this.valueClass = Preconditions.notNull(valueClassArg, "valueClass");
     }
 
     /// Utility function for creating instances of `TypedKey`.
@@ -39,7 +39,7 @@ public class TypedKey<K, V> {
     /// @param key the key.
     /// @param valueClass The class object for the value class.
     /// @return A new instance of `TypedKey`
-    /// @throws NullPointerException if either the `name` or `valueClass` argument is null.
+    /// @throws NullPointerException if `key` or `valueClass` is `null`
     public static <K, V> TypedKey<K, V> of(final K key, final Class<V> valueClass) {
         return new TypedKey<>(key, valueClass);
     }

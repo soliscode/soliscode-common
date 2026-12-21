@@ -34,8 +34,8 @@ soliscode-common/
 
 | If you add… | Put it in | Notes |
 |---|---|---|
-| A public class | `<module>/src/main/java/com/soliscode/common/core/…` or `…/common/collection/…`, in the package [architecture.md](../../design/system/architecture.md#3-packages) gives that kind of class | Needs Javadoc; see [Documentation standards](../contributing/documentation.md). Every public type is public API |
-| A new package | the same, with a `package-info.java` that says what it holds and is `@NullMarked` | The package graph must stay free of cycles ([architecture.md](../../design/system/architecture.md#31-what-depends-on-what)) |
+| A public class | `<module>/src/main/java/com/soliscode/common/core/…` or `…/common/collection/…`, in the package [architecture.md](../../design/system/architecture.md#3-packages) gives that kind of class | Needs Javadoc; see [Documentation standards](../contributing/documentation.md). A public type is public API if its package is exported (`module-info.java`) |
+| A new package | the same, with a `package-info.java` that says what it holds and is `@NullMarked` | The package graph must stay free of cycles ([architecture.md](../../design/system/architecture.md#31-what-depends-on-what)). Export it in the module's `module-info.java` if it is API, or say in its `package-info.java` that it is not, and add it to the root POM's `soliscode.javadoc.site.excludePackageNames` |
 | A helper | package-private, in the package that uses it | No package here is named `internal` yet. In a SolisCode library such a package is not public API, and only its own package tree may use it |
 | A test | `src/test/java`, in the same package as the class it tests | Named `*Test` |
 | A contract for an interface of this project's own | a test package of its own, such as `com.soliscode.common.test.contract.series` | Uses only the JDK, JUnit, AssertJ, JSpecify, soliscode-test and the library's public main types ([Testing standards](../contributing/testing-standards.md#contracts)) |

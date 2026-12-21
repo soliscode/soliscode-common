@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.SequencedCollection;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.Spliterator;
 import java.util.concurrent.locks.ReadWriteLock;
@@ -21,14 +22,16 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import com.soliscode.common.collection.list.ReverseSortedListView;
+import com.soliscode.common.collection.list.ListOps;
 import com.soliscode.common.collection.list.SortedList;
+import com.soliscode.common.collection.view.adapter.IterableAsCollection;
 import com.soliscode.common.collection.view.filter.FilteredCollectionView;
 import com.soliscode.common.collection.view.filter.FilteredIterableView;
 import com.soliscode.common.collection.view.filter.FilteredIteratorView;
 import com.soliscode.common.collection.view.filter.FilteredListView;
 import com.soliscode.common.collection.view.filter.FilteredMapView;
 import com.soliscode.common.collection.view.filter.FilteredSequencedCollectionView;
+import com.soliscode.common.collection.view.filter.FilteredSequencedMapView;
 import com.soliscode.common.collection.view.filter.FilteredSetView;
 import com.soliscode.common.collection.view.filter.FilteredSpliteratorView;
 import com.soliscode.common.collection.view.locked.LockedIterableView;
@@ -40,10 +43,12 @@ import com.soliscode.common.collection.view.mapping.MappedSortedListView;
 import com.soliscode.common.collection.view.nulls.PreventNullsCollection;
 import com.soliscode.common.collection.view.nulls.PreventNullsList;
 import com.soliscode.common.collection.view.reversed.ReverseListView;
+import com.soliscode.common.collection.view.sync.SynchronizedIterableView;
 import com.soliscode.common.collection.view.sync.SynchronizedSortedListView;
 import com.soliscode.common.collection.view.unmodifiable.UnmodifiableIterableView;
 import com.soliscode.common.collection.view.unmodifiable.UnmodifiableSortedListView;
 import com.soliscode.common.core.builder.Builder;
+import com.soliscode.common.core.util.Preconditions;
 import com.soliscode.common.core.util.Predicates;
 
 /// Utility class to create views on collections.
@@ -62,7 +67,6 @@ public final class Views {
     /// @param filter the filter that the elements must satisfy.
     /// @return a filtered view of the iterator.
     /// @throws NullPointerException if the specified iterator or filter is null
-    /// @see FilteredIteratorView
     public static <E> Iterator<E> filteredIterator(final Iterator<E> iterator,
                                                             final Predicate<? super E> filter) {
         return new FilteredIteratorView<>(iterator,filter);
@@ -87,7 +91,6 @@ public final class Views {
     /// @param filter the filter that the elements must satisfy.
     /// @return a filtered view of the spliterator.
     /// @throws NullPointerException if the specified spliterator or filter is null
-    /// @see FilteredSpliteratorView
     public static <E> Spliterator<E> filteredSpliterator(final Spliterator<E> iterator,
                                                                   final Predicate<? super E> filter) {
         return new FilteredSpliteratorView<>(iterator,filter);
@@ -125,7 +128,6 @@ public final class Views {
         /// Create a filter view on the iterable.
         /// @param filter the condition (predicate) to use for the filter.
         /// @return the builder.
-        /// @see FilteredIterableView
         public IterableViewBuilder<E> filter(final Predicate<? super E> filter) {
             iterable = filteredIterable(iterable, filter);
             return this;
@@ -135,7 +137,6 @@ public final class Views {
         /// @param <R> the type that is being mapped to.
         /// @param mapper the method to use for the mapping.
         /// @return the builder.
-        /// @see MappedIterableView
         public <R> IterableViewBuilder<R> map(final Function<? super E, R> mapper) {
             Iterable<R> mapped = new MappedIterableView<>(iterable, mapper);
             return new IterableViewBuilder<>(mapped);
@@ -164,7 +165,6 @@ public final class Views {
     /// @param filter the filter that the collection elements must satisfy.
     /// @return a filtered view of the iterable.
     /// @throws NullPointerException if the specified collection or filter is `null`
-    /// @see FilteredIterableView
     public static <E> Iterable<E> filteredIterable(final Iterable<E> iterable,
                                                             final Predicate<? super E> filter) {
         return new FilteredIterableView<>(iterable, filter);
@@ -189,6 +189,33 @@ public final class Views {
         return new UnmodifiableIterableView<>(i);
     }
 
+    /// Constructs a synchronized view of the specified iterable, locked on itself: its `forEach` holds the lock.
+    /// Its `iterator()` and `spliterator()` do not, so, as with [java.util.Collections#synchronizedCollection], a
+    /// caller that iterates or streams it holds the lock itself, on the view, for the whole iteration.
+    ///
+    /// @param <E> the element type contained in the iterable.
+    /// @param iterable the iterable to view.
+    /// @return a synchronized view of the iterable, locked on itself.
+    /// @throws NullPointerException if `iterable` is `null`, with the message `iterable must not be null`
+    /// @since 1.0.0
+    public static <E> Iterable<E> synchronizedIterable(final Iterable<E> iterable) {
+        return new SynchronizedIterableView<>(Preconditions.notNull(iterable, "iterable"));
+    }
+
+    /// Constructs a synchronized view of the specified iterable, locked on the specified mutex: its `forEach` holds
+    /// it, and a caller that iterates or streams the view holds it for the whole iteration.
+    ///
+    /// @param <E> the element type contained in the iterable.
+    /// @param iterable the iterable to view.
+    /// @param mutex the object the view's methods synchronize on.
+    /// @return a synchronized view of the iterable, locked on `mutex`.
+    /// @throws NullPointerException if `iterable` or `mutex` is `null`, with the message `<name> must not be null`
+    /// @since 1.0.0
+    public static <E> Iterable<E> synchronizedIterable(final Iterable<E> iterable, final Object mutex) {
+        return new SynchronizedIterableView<>(Preconditions.notNull(iterable, "iterable"),
+                Preconditions.notNull(mutex, "mutex"));
+    }
+
     /// Returns a view of the specified iterable whose iterator, spliterator and `forEach` take the read lock of a
     /// new [java.util.concurrent.locks.ReentrantReadWriteLock] while they read the iterable, and whose iterator's
     /// `remove` takes its write lock. The lock is the view's own, so it excludes only the view's own `remove`; a
@@ -199,7 +226,6 @@ public final class Views {
     /// @param iterable the iterable to lock.
     /// @return a locked view of the iterable.
     /// @throws NullPointerException if the iterable is `null`.
-    /// @see LockedIterableView
     /// @since 0.1.2
     public static <E> Iterable<E> lockedIterable(final Iterable<E> iterable) {
         return new LockedIterableView<>(iterable);
@@ -213,7 +239,6 @@ public final class Views {
     /// @param lock the lock that controls access to the iterable.
     /// @return a locked view of the iterable.
     /// @throws NullPointerException if the iterable or the lock is `null`.
-    /// @see LockedIterableView
     /// @since 0.1.2
     public static <E> Iterable<E> lockedIterable(final Iterable<E> iterable, final ReadWriteLock lock) {
         return new LockedIterableView<>(iterable, lock);
@@ -256,7 +281,6 @@ public final class Views {
         /// @param filter the filter that the collection elements must satisfy.
         /// @return the builder
         /// @throws NullPointerException if the filter is null.
-        /// @see FilteredCollectionView
         public CollectionViewBuilder<E> filter(final Predicate<? super E> filter) {
             collection = new FilteredCollectionView<>(collection, filter);
             return self();
@@ -266,7 +290,6 @@ public final class Views {
         /// @param <R> the type that is being mapped to.
         /// @param mapper the method to use for the mapping.
         /// @return the builder.
-        /// @see MappedCollectionView
         public <R> CollectionViewBuilder<R> map(final Function<? super E, R> mapper) {
             Collection<R> mapped = mappedCollection(collection, mapper);
             return new CollectionViewBuilder<>(mapped);
@@ -313,7 +336,6 @@ public final class Views {
     /// @param filter the filter that the collection elements must satisfy.
     /// @throws NullPointerException if the specified collection or filter is `null`
     /// @return a filtered view of the collection.
-    /// @see FilteredCollectionView
     public static <E> Collection<E> filteredCollection(final Collection<E> collection,
                                                                 final Predicate<? super E> filter) {
         // Prevent this method from applying the same filter multiple times.
@@ -375,7 +397,6 @@ public final class Views {
     /// @param <E> The element type of the collection
     /// @param c The collection.
     /// @return A collection that does not accept null values.
-    /// @see PreventNullsCollection
     public static <E> Collection<E> preventNullsCollection(final Collection<E> c) {
         return new PreventNullsCollection<>(c);
     }
@@ -485,6 +506,20 @@ public final class Views {
         };
     }
 
+    /// Returns a view of the iterable as a [Collection], backed by it: the collection's size, contents and
+    /// iteration are the iterable's at each call, and its iterator's `remove` removes from the iterable where the
+    /// iterable's iterator supports it. Unlike [com.soliscode.common.collection.IterableOps#asCollection(Iterable)],
+    /// it copies nothing.
+    ///
+    /// @param <E> the element type
+    /// @param iterable the iterable to view.
+    /// @return a collection view of the iterable.
+    /// @throws NullPointerException if `iterable` is `null`, with the message `iterable must not be null`
+    /// @since 1.0.0
+    public static <E> Collection<E> asCollection(final Iterable<E> iterable) {
+        return new IterableAsCollection<>(Preconditions.notNull(iterable, "iterable"));
+    }
+
     // Views on SequencedCollections
 
     /// Constructs a filtered view of the specified sequenced collection using the provided predicate.
@@ -492,7 +527,7 @@ public final class Views {
     /// @param <E> the element type contained in the collection.
     /// @param sequenced the sequenced collection that will be filtered
     /// @param filter the filter that the collection's elements must satisfy.
-    /// @return a filtered view of the collection, a [FilteredSequencedCollectionView].
+    /// @return a filtered view of the collection, itself a `SequencedCollection`.
     /// @throws NullPointerException if the specified collection or filter is null
     public static <E> SequencedCollection<E> filteredSequencedCollection(
             final SequencedCollection<E> sequenced, final Predicate<? super E> filter) {
@@ -541,7 +576,6 @@ public final class Views {
         /// @param filter the filter that the list elements must satisfy.
         /// @return the builder
         /// @throws NullPointerException if the filter is null.
-        /// @see FilteredListView
         public ListViewBuilder<E> filter(final Predicate<? super E> filter) {
             list = new FilteredListView<>(list, filter);
             return self();
@@ -551,7 +585,6 @@ public final class Views {
         /// @param <R> the type that is being mapped to.
         /// @param mapper the method to use for the mapping.
         /// @return the builder.
-        /// @see MappedListView
         public <R> ListViewBuilder<R> map(final Function<? super E, R> mapper) {
             List<R> mapped = new MappedListView<>(list, mapper);
             return new ListViewBuilder<>(mapped);
@@ -597,7 +630,7 @@ public final class Views {
     /// @param <E> the element type contained in the list.
     /// @param list the list that will be filtered
     /// @param filter the filter that the list elements must satisfy.
-    /// @return a filtered view of the list, a [FilteredListView].
+    /// @return a filtered view of the list.
     /// @throws NullPointerException if the specified list or filter is null
     public static <E> List<E> filteredList(final List<E> list, final Predicate<? super E> filter) {
         if (list instanceof FilteredListView<E> filtered && filtered.getFilter().equals(filter)) {
@@ -626,7 +659,6 @@ public final class Views {
     /// @param <E> the element type of the list.
     /// @param l the list to view.
     /// @return a view of the list that does not permit `null` elements.
-    /// @see PreventNullsList
     public static <E> List<E> preventNullsList(final List<E> l) {
         return new PreventNullsList<>(l);
     }
@@ -675,7 +707,6 @@ public final class Views {
         /// @param <R> the type that is being mapped to.
         /// @param mapper the method to use for the mapping.
         /// @return the builder.
-        /// @see MappedSortedListView
         public <R> SortedListViewBuilder<R> map(final Function<? super E, R> mapper) {
             SortedList<R> mapped = new MappedSortedListView<>(sorted, mapper);
             return new SortedListViewBuilder<>(mapped);
@@ -724,9 +755,10 @@ public final class Views {
     ///
     /// @param <E> the element type of the sorted list.
     /// @param list the sorted list to view.
-    /// @return a reverse-ordered view of the sorted list.
+    /// @return a reverse-ordered view of the sorted list, as [ListOps#reverseSortedList(SortedList)] gives.
+    /// @throws NullPointerException if `list` is `null`, with the message `list must not be null`
     public static <E> SortedList<E> reverseSortedList(final SortedList<E> list) {
-        return new ReverseSortedListView<>(list);
+        return ListOps.reverseSortedList(list);
     }
 
     /// Returns a synchronized (thread-safe) sorted list backed by the specified sorted list.
@@ -782,7 +814,7 @@ public final class Views {
     /// @param <E> the element type of the sorted list.
     /// @param sorted the sorted list to view.
     /// @return an unmodifiable view of the sorted list.
-    public static <E> UnmodifiableSortedListView<E> unmodifiableSortedList(
+    public static <E> SortedList<E> unmodifiableSortedList(
             final SortedList<E> sorted) {
         return new UnmodifiableSortedListView<>(sorted);
     }
@@ -794,7 +826,7 @@ public final class Views {
     /// @param <E> the element type contained in the set.
     /// @param set the set that will be filtered
     /// @param filter the filter that the set elements must satisfy.
-    /// @return a filtered view of the set, a [FilteredSetView].
+    /// @return a filtered view of the set.
     /// @throws NullPointerException if the specified set or filter is null
     public static <E> Set<E> filteredSet(final Set<E> set, final Predicate<? super E> filter) {
         // Prevent this method from applying the same filter multiple times.
@@ -849,6 +881,29 @@ public final class Views {
     /// @return a filtered view of the map.
     public static <K,V> Map<K,V> valueFilteredMap(final Map<K,V> map, final Predicate<? super V> valueFilter) {
         return new FilteredMapView<>(map, Predicates.alwaysTrue(), valueFilter);
+    }
+
+    /// Constructs a filtered view of the specified sequenced map that contains only the entries whose key satisfies
+    /// the key filter and whose value satisfies the value filter, in the map's order; its `reversed()` is the
+    /// filtered view of the map's.
+    ///
+    /// Two limits, to be removed by #65: its `firstEntry()` and `lastEntry()` return the map's own entries, not
+    /// snapshots, so their `setValue` writes to the map without the value filter; and `putLast` is not supported.
+    /// Its `keySet()` applies the key filter alone, as [#filteredMap(Map, Predicate, Predicate)]'s does.
+    ///
+    /// @param <K> the key type of the map.
+    /// @param <V> the value type of the map.
+    /// @param map the sequenced map that will be filtered.
+    /// @param keyFilter the filter that the keys must satisfy.
+    /// @param valueFilter the filter that the values must satisfy.
+    /// @return a filtered view of the sequenced map.
+    /// @throws NullPointerException if the map or either filter is `null`, with the message `<name> must not be null`
+    /// @since 1.0.0
+    public static <K,V> SequencedMap<K,V> filteredSequencedMap(final SequencedMap<K,V> map,
+                                                              final Predicate<? super K> keyFilter,
+                                                              final Predicate<? super V> valueFilter) {
+        return new FilteredSequencedMapView<>(Preconditions.notNull(map, "map"),
+                Preconditions.notNull(keyFilter, "keyFilter"), Preconditions.notNull(valueFilter, "valueFilter"));
     }
 
 }

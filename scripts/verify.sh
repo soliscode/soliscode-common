@@ -75,17 +75,19 @@ dups=$(for jar in common-*/target/common-*.jar; do unzip -Z1 "$jar" | grep '\.cl
     | sort | uniq -d)
 [[ -z "$dups" ]] || die "classes in more than one module: $dups; nothing recorded"
 
-# Each module's jar has its stable module name, Automatic-Module-Name in its manifest (#44): common-core's is
-# com.soliscode.common.core. jar --describe-module exits 0 on a missing or invalid name, so its line
-# '<name>[@<version>] automatic' is read instead.
+# Each module's jar is an explicit module with its stable module name (#44, #62): common-core's is
+# com.soliscode.common.core, from its module-info.class. jar --describe-module exits 0 on a missing or invalid
+# name, so its first line, '<name>[@<version>] jar:file:<jar>!/module-info.class', is read instead; an automatic
+# module's ('<name> automatic'), a jar built without its module-info.class, is refused.
 for main in common-*/src/main/java; do
     module=${main%%/*}
     expected="com.soliscode.${module//-/.}"
     jars=("$module"/target/"$module"-*.jar)
     [[ ${#jars[@]} -eq 1 && -f "${jars[0]}" ]] || die "$module has no jar, or more than one, in $module/target; nothing recorded"
-    name=$(jar --describe-module --file "${jars[0]}" | sed -n 's/^\([^@ ]*\)\(@[^ ]*\)\{0,1\} automatic$/\1/p')
+    name=$(jar --describe-module --file "${jars[0]}" | head -1 \
+        | sed -n 's/^\([^@ ]*\)\(@[^ ]*\)\{0,1\} jar:file:.*!\/module-info\.class$/\1/p')
     [[ "$name" == "$expected" ]] \
-        || die "${jars[0]} has module name '${name}', not $expected (Automatic-Module-Name in its manifest); nothing recorded"
+        || die "${jars[0]} is not the explicit module $expected (module-info.class), but '${name:-an automatic or unnamed module}'; nothing recorded"
     echo "verify.sh: ${jars[0]} is module $name"
 done
 

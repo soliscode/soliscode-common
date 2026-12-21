@@ -20,8 +20,6 @@
   <properties>
     <!-- The line coverage this module's tests must keep (build-and-test.md, "Coverage") -->
     <jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
-    <!-- The jar's module name, Automatic-Module-Name in its manifest (architecture.md section 1) -->
-    <automatic.module.name>com.soliscode.common.collection</automatic.module.name>
   </properties>
 
   <dependencies>
@@ -78,6 +76,17 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <executions>
           <execution>
+            <id>default-compile</id>
+            <configuration>
+              <!-- Added in #62: a type of an unexported package, or of a module not read transitively, named by an
+                   exported signature fails the compile, through the parent's failOnWarning (architecture.md
+                   section 2.1) -->
+              <compilerArgs combine.children="append">
+                <arg>-Xlint:exports</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+          <execution>
             <id>default-testCompile</id>
             <configuration>
               <annotationProcessorPaths>
@@ -86,6 +95,28 @@
                   <artifactId>jmh-generator-annprocess</artifactId>
                 </path>
               </annotationProcessorPaths>
+              <!-- Added in #62: the tests are patched into the module, which reads neither java.management nor
+                   jdk.management; ConcurrentIntObjectArrayMapTest and SynchronizedSortedListViewTest use them -->
+              <compilerArgs combine.children="append">
+                <arg>--add-modules</arg>
+                <arg>jdk.management</arg>
+                <arg>--add-reads</arg>
+                <arg>com.soliscode.common.collection=java.management,jdk.management</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Added in #62: the same read when the tests run, in the module; @{argLine} first keeps JaCoCo's agent. Not
+           the architecture gate's execution, which runs on the class path and reads the main classes as files -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-test</id>
+            <configuration>
+              <argLine>@{argLine} --add-modules jdk.management --add-reads com.soliscode.common.collection=java.management,jdk.management</argLine>
             </configuration>
           </execution>
         </executions>

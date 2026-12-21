@@ -11,13 +11,23 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 
 ## Upgrading to 1.0.0 from 0.1.7
 
-**Summary:** 1.0.0 is the first release on Maven Central. The coordinates are unchanged, `com.soliscode:common-core` and `com.soliscode:common-collection`. `Preconditions` has a form of each check that takes the argument's name, and the forms without one are deprecated (#59). Every call compiles and works as before, but for one case: a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal (below).
+**Summary:** 1.0.0 is the first release on Maven Central. The coordinates are unchanged, `com.soliscode:common-core` and `com.soliscode:common-collection`. Each jar is an explicit module that exports only its public API, so code that names a view's class, or reflects on one, changes ([below](#only-the-exported-packages-are-api)). `Preconditions` has a form of each check that takes the argument's name, and the forms without one are deprecated (#59). Every call compiles and works as before, but for one case: a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal (below).
 
 ### Where the libraries come from
 
 - **From Maven Central.** Set the `<version>` to `1.0.0`. Drop whatever installed 0.1.7 into your local Maven repository, such as a build from its tag: Maven downloads 1.0.0. Releases 0.1.1 to 0.1.7 were never deployed, so a 0.1.N version still resolves only where you installed it.
 - **The SolisCode parent.** 1.0.0 is built on `com.soliscode:soliscode-parent` 1.1.0, which Maven also downloads from Central. Your project need do nothing about it, whatever parent it builds on: the libraries bring only JSpecify 1.0.1, which the parent manages at that version in each of its releases from 0.1.2 to 1.1.0 ([Installation](getting-started/installation.md#if-your-project-builds-on-the-soliscode-parent)).
 - **Versioning.** From 1.0.0, versions follow semantic versioning ([Version support](#version-support)).
+
+### Only the exported packages are API
+
+Each jar is now an explicit module, under the name it had (`com.soliscode.common.core`, `com.soliscode.common.collection`), exporting only its public API.
+- **If your code names a view's class**, such as `FilteredListView`, `PreventNullsList` or `UnmodifiableSortedListView`, from the packages under `com.soliscode.common.collection.view`: hold the view by its interface (`List`, `Set`, `SortedList`), and make it with `Views`. Three views that had no factory have one: `new IterableAsCollection<>(it)` becomes `Views.asCollection(it)`, `new FilteredSequencedMapView<>(map, k, v)` becomes `Views.filteredSequencedMap(map, k, v)`, and `new SynchronizedIterableView<>(it[, mutex])` becomes `Views.synchronizedIterable(it[, mutex])`. On the module path those packages no longer compile; on the class path they still do, but are no longer API.
+- **`Views.unmodifiableSortedList` returns `SortedList`**: assign its result to a `SortedList`, and recompile, since the method's signature changed.
+- **`ReverseSortedListView` is no longer public**: replace `new ReverseSortedListView<>(list)` with `Views.reverseSortedList(list)` or `ListOps.reverseSortedList(list)`, which build the same view, and refuse a `null` list by name.
+- **If you reflect on a view's class** (`view.getClass().getMethod(...)`, as some expression languages and serializers do), look the method up through the interface instead (`SortedList.class.getMethod(...)`). On the module path, and for the reverse view of a sorted list on the class path too, a method found through the view's class cannot be invoked.
+- **On the module path**, `requires com.soliscode.common.collection;` works as before, and reads `common-core` and, where it is resolved, JSpecify.
+- **Javadoc links:** the site documents the two modules, so a page's address has the module's name after the version (`latest/com.soliscode.common.collection/com/soliscode/...`).
 
 ### `Preconditions` names the argument
 

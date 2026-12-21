@@ -20,8 +20,6 @@
   <properties>
     <!-- The line coverage this module's tests must keep (build-and-test.md, "Coverage") -->
     <jacoco.minimum.coverage>0.70</jacoco.minimum.coverage>
-    <!-- The jar's module name, Automatic-Module-Name in its manifest (architecture.md section 1) -->
-    <automatic.module.name>com.soliscode.common.core</automatic.module.name>
   </properties>
 
   <dependencies>
@@ -52,4 +50,26 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-compile</id>
+            <configuration>
+              <!-- Added in #62: a type of an unexported package, or of a module not read transitively, named by an
+                   exported signature fails the compile, through the parent's failOnWarning (architecture.md
+                   section 2.1) -->
+              <compilerArgs combine.children="append">
+                <arg>-Xlint:exports</arg>
+              </compilerArgs>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

@@ -4,6 +4,9 @@
  */
 
 /// Views for collections that are not modifiable.
+///
+/// Not exported by the module `com.soliscode.common.collection`, and not public API: a minor or patch release may
+/// change or remove its classes. Get these views through [com.soliscode.common.collection.view.Views].
 @NullMarked
 package com.soliscode.common.collection.view.unmodifiable;
 

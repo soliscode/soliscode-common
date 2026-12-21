@@ -76,7 +76,7 @@ Next: work through the [First steps tutorial](docs/user-guide/getting-started/fi
 | Guide | For |
 |---|---|
 | [User guide](docs/user-guide/README.md) | Installing and using SolisCode Common |
-| [API reference](https://soliscode.github.io/soliscode-common/latest/) | The Javadoc of every public class and method, for the newest release |
+| [API reference](https://soliscode.github.io/soliscode-common/latest/) | The Javadoc of the public API, every class and method of the exported packages, for the newest release |
 | [Developer guide](docs/developer-guide/README.md) | Building from source, how the code is laid out, contributing |
 | [Releases](RELEASES.md) | What changed in each release |
 

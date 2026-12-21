@@ -31,7 +31,7 @@ There are two modules. Add the one you need:
 
 The only outside dependency is [JSpecify](https://jspecify.dev/) 1.0.1, its nullness annotations, at compile scope.
 
-On the module path, the jars are the automatic modules `com.soliscode.common.core` and `com.soliscode.common.collection`: write `requires com.soliscode.common.collection;` in your `module-info.java`. On the class path there is nothing to do.
+On the module path, the jars are the modules `com.soliscode.common.core` and `com.soliscode.common.collection`: write `requires com.soliscode.common.collection;` in your `module-info.java`, which reads `common-core` too. Each exports only its public API: the packages of the views' implementations, under `com.soliscode.common.collection.view`, are not exported ([API reference](../reference/api.md#stability-and-versioning)). Both read JSpecify transitively, where it is resolved: to use its annotations, add `requires static org.jspecify;` or put JSpecify on the module path. On the class path there is nothing to do.
 
 ### If your project builds on the SolisCode parent
 

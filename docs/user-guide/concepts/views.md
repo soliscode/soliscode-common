@@ -4,18 +4,18 @@
 
 ## What it is
 
-`com.soliscode.common.collection.view.Views` has a static factory for each view, and the view classes are in the packages under it:
+`com.soliscode.common.collection.view.Views` has a static factory for each view. The view classes are in the packages under it, which the module does not export and which are not public API: hold a view by its interface (`List`, `Set`, `SortedList`, `Map`), never by its class.
 
 | View | Factory | What it shows | What you can change through it |
 |---|---|---|---|
-| Filtered | `filteredIterable`, `filteredCollection`, `filteredList`, `filteredSet`, `filteredSequencedCollection`, `filteredMap`, `keyFilteredMap`, `valueFilteredMap`, `filteredIterator`, `filteredSpliterator` | The elements a predicate accepts. A list's indexes count those elements only | Everything, but an element the filter refuses, which throws `IllegalArgumentException` |
+| Filtered | `filteredIterable`, `filteredCollection`, `filteredList`, `filteredSet`, `filteredSequencedCollection`, `filteredMap`, `keyFilteredMap`, `valueFilteredMap`, `filteredSequencedMap` (since 1.0.0), `filteredIterator`, `filteredSpliterator` | The elements a predicate accepts. A list's indexes count those elements only | Everything, but an element the filter refuses, which throws `IllegalArgumentException` |
 | Mapped | `mappedCollection`, `mappedList`, `mappedSortedList`, `mappedIterator` | Each element through a function | `mappedCollection` and `mappedIterator`: removal, and `mappedCollection` with an inverse function also adds. `mappedList` and `mappedSortedList`: nothing |
 | Reversed | `reverseList`, `reverseSortedList` | The list in reverse order | Everything the list supports |
 | Without nulls | `preventNullsCollection`, `preventNullsList` | The elements but the nulls | Everything, but a `null`, which throws `NullPointerException` |
 | Unmodifiable | `unmodifiableIterable`, `unmodifiableSortedList` | Every element | Nothing: each change throws `UnsupportedOperationException` |
-| Synchronized | `synchronizedSortedList` | Every element; each call holds a lock | Everything, under the lock |
+| Synchronized | `synchronizedSortedList`, `synchronizedIterable` (since 1.0.0) | Every element; each call of the sorted list's holds a lock, and of the iterable's, `forEach` (iterate or stream either while holding the lock yourself) | Everything, under the lock |
 | Locked | `lockedIterable` | Every element; each read holds a read lock, the iterator's `remove` the write lock | The iterator's `remove` |
-| Adapted | `asSet`, and the classes `CollectonAsSet` and `IterableAsCollection` | A collection as a `Set`, an iterable as a `Collection` | What the underlying collection supports |
+| Adapted | `asSet`, `asCollection` (since 1.0.0) | A collection as a `Set`, an iterable as a `Collection` | What the underlying collection supports |
 
 `Views.builder(...)` chains them, for an `Iterable`, a `Collection`, a `List` or a `SortedList`: `Views.builder(trades).filter(Trade::isOpen).map(Trade::id).unmodifiable().build()`. Each step wraps the view of the step before.
 

@@ -12,17 +12,18 @@ import org.jspecify.annotations.Nullable;
 
 import com.soliscode.common.collection.view.reversed.ReverseListView;
 
-/// A view of an underlying sorted list in reverse order.
+/// A view of an underlying sorted list in reverse order. Package-private since #62:
+/// [ListOps#reverseSortedList(SortedList)] and [AbstractSortedList#descendingList()] build it.
 ///
 /// @param <E> the class of the elements in the list.
-public class ReverseSortedListView<E> extends ReverseListView<E> implements SortedList<E> {
+class ReverseSortedListView<E> extends ReverseListView<E> implements SortedList<E> {
 
     final SortedList<E> sorted;
 
     /// Constructs a reverse-ordered view of the specified sorted list.
     ///
     /// @param sortedArg the sorted list to view in reverse.
-    public ReverseSortedListView(final SortedList<E> sortedArg) {
+    ReverseSortedListView(final SortedList<E> sortedArg) {
         super(sortedArg);
         this.sorted = sortedArg;
     }

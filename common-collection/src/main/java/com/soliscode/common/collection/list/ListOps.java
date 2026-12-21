@@ -22,6 +22,20 @@ public final class ListOps {
     private ListOps() {
     }
 
+    /// Returns a view of a sorted list in reverse order: the same elements, last first, ordered by the reverse of
+    /// the list's comparator. The view is backed by the list, so a change to either shows in the other, and it
+    /// passes each call to `list`'s own methods. Unlike `list.descendingList()`, it does not call that method, so a
+    /// `SortedList` may implement `descendingList()` with it.
+    ///
+    /// @param <E> the element type of the sorted list
+    /// @param list the sorted list to view
+    /// @return a reverse-ordered view of the sorted list
+    /// @throws NullPointerException if `list` is `null`, with the message `list must not be null`
+    /// @since 1.0.0
+    public static <E> SortedList<E> reverseSortedList(final SortedList<E> list) {
+        return new ReverseSortedListView<>(Preconditions.notNull(list, "list"));
+    }
+
     /// Generates a list containing a specified number of objects created using the provided supplier.
     ///
     /// @param <E> the type of element for the list.

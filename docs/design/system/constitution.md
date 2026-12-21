@@ -46,9 +46,10 @@ Built by #13: the `common-core` part of soliscode/soliscode-quant#30, Commons La
 
 Built by #44: each jar's stable module name, `com.soliscode.common.core` and `com.soliscode.common.collection` (architecture.md section 1), checked by `scripts/verify.sh`.
 
+Built by #62: a `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), keeping #44's module names, before 1.0.0 (the user's decision, 2026-12-20), since after 1.0.0 it would be a break: every package is exported but the 8 view implementation packages under `collection.view` and `common-core`'s root package, which held no type (the user's decision on #62, 2026-12-21); public API is what the exported packages hold (java-conventions.md, "Public API"; architecture.md section 2.1).
+
 ### 4.2 Designed
 - The faults and unfinished parts soliscode-quant filed against `quant-collection` and `quant-core`: they move here, as tasks of this project, in soliscode/soliscode-quant#40. They are, in soliscode/soliscode-quant: #10 (8 methods of `SeriesTest` lack `@Test`, so they do not run), #12 (`ListOps` and `AbstractSortedList` binary searches), #13 (`IteratorOps`), #14 (`CollectionOps`), #15 (the filtered and null-refusing views, `Views`' return types), #16 (`DateSeries.subSeries`, `SegmentedArray`, `ArrayOps.fill`), #17 (the maps), #22 (`ArraySeries.get`), and the collection part of #25. Its #7 (`SegmentedList`) moves too, though the class was removed before the import (RELEASES.md).
-- A `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), keeping #44's module names: #62 builds it before 1.0.0 (the user's decision, 2026-12-20), since after 1.0.0 it would be a break.
 
 ### 4.3 Not goals
 - A test library: that is soliscode-test. This project's tests use it; its main code never does.
@@ -99,6 +100,6 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 | Every test passes, as many as in soliscode-quant | Yes: 6986 on 2026-11-25 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
 | Goal 1: a release on Maven Central | Not yet: `scripts/release/deploy.sh` is built (#61), and 1.0.0 is not released; 0.1.1 to 0.1.7 were installed into `~/.m2`, with `v0.1.2` to `v0.1.7` tagged (RELEASES.md) |
-| Goal 1: each jar has a stable module name | Yes (#44): `scripts/verify.sh` refuses to record a build whose jars lack `com.soliscode.common.core` and `com.soliscode.common.collection` |
+| Goal 1: each jar has a stable module name | Yes (#44): `scripts/verify.sh` refuses to record a build whose jars lack `com.soliscode.common.core` and `com.soliscode.common.collection`; built (#62), as explicit modules |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |
 | Section 6: every collection shown to keep its contract by soliscode-test's contract tests | Partly: the series are (#19), against `SeriesContract` (#21), and the concurrent series against `ConcurrentSeriesContract` (#20); the filtered list and set views and the null-preventing collection and list against soliscode-test's contracts (#8); `ConcurrentIntObjectArrayMap` against `ConcurrentIntObjectMapContract`, this project's contract for `IntObjectMap` and `ConcurrentIntObjectMap`, and soliscode-test's `ThreadSafeConcurrentMapContract` (#37); the other collections are not run against a contract |

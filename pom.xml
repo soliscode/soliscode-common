@@ -70,6 +70,10 @@
     <revision>1.0-SNAPSHOT</revision>
     <!-- The released soliscode-test the tests use (dependency-management.md) -->
     <soliscode-test.version>1.0.0</soliscode-test.version>
+    <!-- Added in #62: the Javadoc site on GitHub Pages leaves out the packages the module does not export, which are
+         not API; only the site's reports read it, so the Javadoc gate and the Javadoc jar keep them (architecture.md
+         section 2.1) -->
+    <soliscode.javadoc.site.excludePackageNames>com.soliscode.common.collection.view.adapter:com.soliscode.common.collection.view.filter:com.soliscode.common.collection.view.locked:com.soliscode.common.collection.view.mapping:com.soliscode.common.collection.view.nulls:com.soliscode.common.collection.view.reversed:com.soliscode.common.collection.view.sync:com.soliscode.common.collection.view.unmodifiable</soliscode.javadoc.site.excludePackageNames>
   </properties>
 
   <!-- This project's own modules, and the SolisCode libraries it uses; the parent manages third-party versions only -->
@@ -88,23 +92,19 @@
     </dependencies>
   </dependencyManagement>
 
-  <build>
-    <pluginManagement>
-      <plugins>
-        <!-- Added in #44: each jar's stable module name, from the module's automatic.module.name; checked by
-             scripts/verify.sh (architecture.md section 1) -->
-        <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-jar-plugin</artifactId>
-          <configuration>
-            <archive>
-              <manifestEntries>
-                <Automatic-Module-Name>${automatic.module.name}</Automatic-Module-Name>
-              </manifestEntries>
-            </archive>
-          </configuration>
-        </plugin>
-      </plugins>
-    </pluginManagement>
-  </build>
+  <!-- Added in #62: the site's Javadoc reports in module mode. The parent's javadoc-classpath profile, active in the
+       root, which has no module-info.java, sets them in legacyMode, but javadoc still finds each module's
+       module-info.java on the source path and fails ("module not found: org.jspecify"). The gate's execution is
+       unchanged (architecture.md section 2.1) -->
+  <reporting>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <configuration>
+          <legacyMode>false</legacyMode>
+        </configuration>
+      </plugin>
+    </plugins>
+  </reporting>
 </project>

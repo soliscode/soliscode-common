@@ -24,9 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /// Checks that the contract package uses only what it may, so that it can move unchanged into a library of its own
 /// (int-object-map.md section 5): the JDK, JUnit, AssertJ, JSpecify, soliscode-test, its own classes, and the public
-/// types of `common-collection`'s main code. Each import (a static import cut to its class) and each qualified name in
-/// the code, comments and literals stripped, must be one of those. The check is `SeriesContractDependencyTest`'s, for
-/// this package.
+/// types of `common-collection`'s main code in its exported packages. Each import (a static import cut to its class)
+/// and each qualified name in the code, comments and literals stripped, must be one of those. The check is
+/// `SeriesContractDependencyTest`'s, for this package.
 @DisplayName("The IntObjectMap contracts depend only on what they may")
 public class IntObjectMapContractDependencyTest {
 
@@ -143,8 +143,19 @@ public class IntObjectMapContractDependencyTest {
         if (type == null) {
             return "names no class";
         }
+        return whyUnreachable(type);
+    }
+
+    /// Why a class of `common-collection` may not be used, or `null` if it may: it must be public, in an exported
+    /// package, and in the main code.
+    private static String whyUnreachable(final Class<?> type) {
         if (!Modifier.isPublic(type.getModifiers())) {
             return "not public";
+        }
+        // Since #62: a public class of a package the module does not export is not reachable from the test library
+        // the contracts are written to move to. The tests run in the module, so its exports are read here.
+        if (!type.getModule().isExported(type.getPackageName())) {
+            return "not in an exported package";
         }
         final var source = type.getProtectionDomain().getCodeSource();
         if (source == null || source.getLocation()
@@ -199,7 +210,8 @@ public class IntObjectMapContractDependencyTest {
     }
 
     /// Tests that the check refuses what it should: a test class of this module, by import, static import or a
-    /// qualified name in code; `common-core`; and a package outside the allowed ones.
+    /// qualified name in code; `common-core`; a package outside the allowed ones; and a public main class of a package
+    /// the module does not export (#62).
     @Test
     @DisplayName("The check refuses test classes, common-core and other packages")
     void checkRefusesForbiddenNames() {
@@ -214,6 +226,9 @@ public class IntObjectMapContractDependencyTest {
         assertThat(refused("import com.soliscode.common.collection.map.*;")).hasSize(1);
         assertThat(refused("import static " + testClass + ".*;")).hasSize(1);
         assertThat(refused("class A { Object o = com.acme.myPkg.Foo.BAR; }")).hasSize(1);
+        final String hidden = "com.soliscode.common.collection.view.unmodifiable.UnmodifiableSortedListView";
+        assertThat(refused("import " + hidden + ";")).as("a public main class of an unexported package (#62)")
+                .containsExactly(hidden + ": not in an exported package");
     }
 
     /// Tests that the check accepts what it should: the allowed packages, the library's public main classes, nested

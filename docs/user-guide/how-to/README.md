@@ -32,7 +32,7 @@ These guides assume you have finished [First steps](../getting-started/first-ste
 
 ## Can't find your task?
 
-Check [Troubleshooting and FAQ](../troubleshooting.md), or ask in an [issue](https://gitlab.com/soliscode/soliscode-common/-/issues).
+Check [Troubleshooting and FAQ](../troubleshooting.md), or ask in an [issue](https://github.com/soliscode/soliscode-common/issues).
 
 ## See also
 

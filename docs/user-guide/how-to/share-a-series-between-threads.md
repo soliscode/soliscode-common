@@ -4,7 +4,7 @@
 
 ## Before you start
 
-- SolisCode Common 0.1.3 or later, with `common-collection` on the class path
+- SolisCode Common 1.0.0 or later, from Maven Central (the feature came in 0.1.3, before the library was on Central), with `common-collection` on the class path
 - An idea of how the series is written: mostly appended at the end, or changed anywhere
 
 ## Steps

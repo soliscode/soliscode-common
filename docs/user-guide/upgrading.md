@@ -4,16 +4,22 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 
 ## Moving to a new release
 
-1. Install the new release, and the SolisCode parent it builds on, as [Installation](getting-started/installation.md) says.
-2. Change the `<version>` of `com.soliscode:common-collection` (or `common-core`) in your POM.
+1. Change the `<version>` of `com.soliscode:common-collection` (or `common-core`) in your POM. Maven downloads the new release from Maven Central ([Installation](getting-started/installation.md)).
+2. If the section below for a release names a version of the SolisCode parent that it needs, and your project builds on the parent, move yours to it.
 3. Read the section below for each release between yours and the new one, and make the changes it lists.
 4. Build, and fix each use of a deprecated class or member that the compiler reports.
 
-## Upgrading to 0.1.8 from 0.1.7
+## Upgrading to 1.0.0 from 0.1.7
 
-**Summary:** `Preconditions` has a form of each check that takes the argument's name, and the forms without one are deprecated (#59). Every call compiles and works as before, but for one case: a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal (below).
+**Summary:** 1.0.0 is the first release on Maven Central. The coordinates are unchanged, `com.soliscode:common-core` and `com.soliscode:common-collection`. `Preconditions` has a form of each check that takes the argument's name, and the forms without one are deprecated (#59). Every call compiles and works as before, but for one case: a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal (below).
 
-### What you do
+### Where the libraries come from
+
+- **From Maven Central.** Set the `<version>` to `1.0.0`. Drop whatever installed 0.1.7 into your local Maven repository, such as a build from its tag: Maven downloads 1.0.0. Releases 0.1.1 to 0.1.7 were never deployed, so a 0.1.N version still resolves only where you installed it.
+- **The SolisCode parent.** 1.0.0 is built on `com.soliscode:soliscode-parent` 1.1.0, which Maven also downloads from Central. Your project need do nothing about it, whatever parent it builds on: the libraries bring only JSpecify 1.0.1, which the parent manages at that version in each of its releases from 0.1.2 to 1.1.0 ([Installation](getting-started/installation.md#if-your-project-builds-on-the-soliscode-parent)).
+- **Versioning.** From 1.0.0, versions follow semantic versioning ([Version support](#version-support)).
+
+### `Preconditions` names the argument
 
 Nothing is required: the deprecated forms work as before. To move a call to the named form, which the compiler's deprecation notes point to:
 - Give the value and then its name: `Preconditions.notNegative(n)` becomes `Preconditions.notNegative(n, "n")`.
@@ -343,11 +349,11 @@ On the class path there is nothing to do.
 
 | Deprecated in | What | Use instead |
 |---|---|---|
-| 0.1.8 | `Preconditions.notNull(Object...)`, `notNegative(int)`, `notNegative(double)`, `isValid(double...)`, `notEmpty(Collection)`, `nonEmptyDateRange(LocalDate, LocalDate)`, and `lessThan`, `lessThanOrEqual`, `greaterThan` and `greaterThanOrEqual` of two `double`s: their messages do not name the argument (#59) | The forms that take the argument's name after its value, such as `notNull(value, "name")`; [above](#upgrading-to-018-from-017) |
+| 1.0.0 | `Preconditions.notNull(Object...)`, `notNegative(int)`, `notNegative(double)`, `isValid(double...)`, `notEmpty(Collection)`, `nonEmptyDateRange(LocalDate, LocalDate)`, and `lessThan`, `lessThanOrEqual`, `greaterThan` and `greaterThanOrEqual` of two `double`s: their messages do not name the argument (#59) | The forms that take the argument's name after its value, such as `notNull(value, "name")`; [above](#preconditions-names-the-argument) |
 
 ## Version support
 
-Before 1.0.0, versions are `0.1.N`, and any release may change the public API. Only the newest release gets fixes: a fault is fixed in the next release, not in an older one.
+From 1.0.0, versions follow [semantic versioning](https://semver.org/), `MAJOR.MINOR.PATCH`: a release that breaks the public API moves to the next major version (2.0.0), one that adds to it without breaking it to the next minor version (1.1.0), and one with fixes alone to the next patch (1.0.1). Before 1.0.0, versions were `0.1.N`, and any release could change the public API. Only the newest release gets fixes: a fault is fixed in the next release, not in an older one.
 
 ## See also
 

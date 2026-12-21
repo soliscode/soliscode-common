@@ -6,16 +6,16 @@ Every build runs the SolisCode parent's gates. A gate fails the build like a com
 
 | Gate | What it checks | When |
 |---|---|---|
-| [Checkstyle](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/checkstyle.md) | Layout, naming, the copyright header, method complexity and length, in main and test code | `validate` |
-| [The enforcer](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/enforcer.md) | Java 25, Maven 3.9, dependency convergence, no dependency older than one asks for, no version range, no banned artifact (such as JUnit 4 or `commons-logging`), no duplicate classes, no `system` scope, the coverage minimum set | `validate` |
-| [Licences](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/licences.md) | Every dependency under an OSI-approved licence, and no strong copyleft in what the jars ship | `validate` |
-| [ErrorProne and NullAway](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/errorprone-nullaway.md) | Common bugs, and null safety, type arguments and array contents included, in main code | `compile` |
-| [Architecture](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/architecture.md) | Package cycles, `internal` packages, standard streams, logging and the other rules, in main code | `prepare-package` |
-| [Javadoc](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/javadoc.md) | A well-formed comment on every public and protected member | `verify` |
-| [Coverage](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/coverage.md) | Line coverage, and each method's missed complexity | `verify` |
-| [Performance](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/performance.md) | `common-collection`'s benchmarks against their limits and baseline | on its own command, before a release |
+| [Checkstyle](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/checkstyle.md) | Layout, naming, the copyright header, method complexity and length, in main and test code | `validate` |
+| [The enforcer](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/enforcer.md) | Java 25, Maven 3.9, dependency convergence, no dependency older than one asks for, no version range, no banned artifact (such as JUnit 4 or `commons-logging`), no duplicate classes, no `system` scope, the coverage minimum set | `validate` |
+| [Licences](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/licences.md) | Every dependency under an OSI-approved licence, and no strong copyleft in what the jars ship | `validate` |
+| [ErrorProne and NullAway](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/errorprone-nullaway.md) | Common bugs, and null safety, type arguments and array contents included, in main code | `compile` |
+| [Architecture](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/architecture.md) | Package cycles, `internal` packages, standard streams, logging and the other rules, in main code | `prepare-package` |
+| [Javadoc](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/javadoc.md) | A well-formed comment on every public and protected member | `verify` |
+| [Coverage](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/coverage.md) | Line coverage, and each method's missed complexity | `verify` |
+| [Performance](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/performance.md) | `common-collection`'s benchmarks against their limits and baseline | on its own command, before a release |
 
-[The gates](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/03-gates/README.md) says when each runs. [Ground rules](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/07-ground-rules.md) says what you must not do to a gate (skip it, narrow it, configure its plugin), and how to ask for a change to one. A failed build is explained in the parent's [Troubleshooting](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/06-troubleshooting.md). How each gate stands in this project is in [build-and-test.md](../../design/reference/build-and-test.md#gates), and the switches that need the maintainer's approval are listed in [CLAUDE.md](../../../CLAUDE.md), "Static-analysis gates".
+[The gates](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/README.md) says when each runs. [Ground rules](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/07-ground-rules.md) says what you must not do to a gate (skip it, narrow it, configure its plugin), and how to ask for a change to one. A failed build is explained in the parent's [Troubleshooting](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/06-troubleshooting.md). How each gate stands in this project is in [build-and-test.md](../../design/reference/build-and-test.md#gates), and the switches that need the maintainer's approval are listed in [CLAUDE.md](../../../CLAUDE.md), "Static-analysis gates".
 
 A gate that fires on code your change did not touch is not yours to silence: say so on the issue, with the gate, the file and the count, and the maintainer decides whether it is fixed in your task or in a task of its own.
 
@@ -60,13 +60,13 @@ The year is when the project began, not when the file was written, and it never 
 
 ### Dependencies
 
-- A new third-party library is named without a version, and only once the parent manages it. Ask for one in an [issue of the parent](https://gitlab.com/soliscode/soliscode-parent/-/issues), as [Ground rules](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/07-ground-rules.md#a-new-managed-library-or-a-new-version) says.
+- A new third-party library is named without a version, and only once the parent manages it. Ask for one in an [issue of the parent](https://github.com/soliscode/soliscode-parent/issues), as [Ground rules](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/07-ground-rules.md#a-new-managed-library-or-a-new-version) says.
 - A new compile-scope dependency is the maintainer's decision, since everyone who uses the libraries gets it. `common-core` depends on no other module, and no main code depends on soliscode-test ([dependency-management.md](../../design/reference/dependency-management.md#adding-a-dependency)).
 
 ## Public API design
 
 - There is no `module-info.java`, so every public class and member in `com.soliscode.common.*` is public API, and so are the jars' module names, `com.soliscode.common.core` and `com.soliscode.common.collection`.
-- Before 1.0.0 a release may change the public API. Since 0.1.1, a change that breaks callers is the maintainer's decision. Record each change a user sees under `## Unreleased` in [RELEASES.md](../../../RELEASES.md), in the task that makes it, and say what a user must do in [Upgrading](../../user-guide/upgrading.md).
+- From 1.0.0, versions follow semantic versioning: a change that breaks callers is the maintainer's decision, and moves the next release to a new major version; new public API moves it to a new minor version ([Release process](../maintainers/release-process.md#versioning)). Before 1.0.0, any release could change the public API. Record each change a user sees under `## Unreleased` in [RELEASES.md](../../../RELEASES.md), in the task that makes it, and say what a user must do in [Upgrading](../../user-guide/upgrading.md).
 - Deprecate before removing where you can: `@Deprecated(since = "<version>", forRemoval = <true or false>)`, with the Javadoc's `@deprecated` naming what to use instead.
 - A collection, map or view keeps the `java.util` contract of the interface it implements, as the JDK's documentation of it says. Where it is stricter or looser, its Javadoc says so, and its tests run soliscode-test's contract for that interface ([Testing standards](testing-standards.md#contracts)).
 - A type that is mutable says so in its Javadoc, and so does a type that is safe to share between threads, with what it locks.

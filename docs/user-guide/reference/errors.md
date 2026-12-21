@@ -89,7 +89,7 @@ list must not be null
 
 From the deprecated `notNull(Object...)`: `[1]`, or no message.
 
-**Cause:** an argument checked with `Preconditions.notNull(value, name)`, or with `notEmpty(collection, name)` or `nonEmptyDateRange`, was `null`; the message names it. From 0.1.8 the libraries' own constructors and methods check this way: `TypedKey`, `ListCursor`, `MappedListCursor`, `ListOps.binarySearch`, `MappedCollectionView`, `FilteredSpliteratorView`, `NestedAdder` and `NestedBuilder`. The deprecated `notNull(a, b, c)` gives the position of the first `null` among its arguments, from 0, and with one argument no message.
+**Cause:** an argument checked with `Preconditions.notNull(value, name)`, or with `notEmpty(collection, name)` or `nonEmptyDateRange`, was `null`; the message names it. From 1.0.0 the libraries' own constructors and methods check this way: `TypedKey`, `ListCursor`, `MappedListCursor`, `ListOps.binarySearch`, `MappedCollectionView`, `FilteredSpliteratorView`, `NestedAdder` and `NestedBuilder`. The deprecated `notNull(a, b, c)` gives the position of the first `null` among its arguments, from 0, and with one argument no message.
 
 **Fix:**
 1. Pass a value for the argument the message names. If your own code calls the deprecated `notNull`, call `notNull(arg, "name")` once for each argument instead.
@@ -220,7 +220,7 @@ And from the deprecated forms, which do not name the argument:
 | `nonEmptyDateRange(LocalDate, LocalDate)` | `[2026-01-02,2026-01-01] is not a valid date range` |
 | `lessThan`, `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual` `(double, double)` | `the first argument [2.0] is not less than the second argument [1.0]` |
 
-**Cause:** a check made with `Preconditions` failed: the message names the argument and gives the value refused. From 0.1.8, `new SortedArrayList<>(-1)` gives `initialCapacity must be 0 or more: -1`.
+**Cause:** a check made with `Preconditions` failed: the message names the argument and gives the value refused. From 1.0.0, `new SortedArrayList<>(-1)` gives `initialCapacity must be 0 or more: -1`.
 
 **Fix:**
 1. Pass a value for the argument the message names that meets the check. From a deprecated form, the stack trace's second line is the method whose argument failed the check; move that call to the named form.

@@ -7,46 +7,18 @@
 | Java | 25 | A JDK on the `PATH` |
 | Maven | 3.9 or later | |
 | Operating system | macOS or Linux | |
-| Git | any recent version | To check out the release you install |
 
 ## Install
 
-Before 1.0.0, no SolisCode release is deployed to a remote repository. You build each one from its tag and install it into your local Maven repository, `~/.m2/repository`. Do it in this order, since each build needs the ones before it.
+SolisCode Common is on Maven Central from 1.0.0 on. 1.0.0 is coming and not yet published: until it is, the newest release is 0.1.7, which is not on Central, so build it locally: install `com.soliscode:soliscode-parent` 0.1.17 and `com.soliscode:soliscode-test` 0.1.6 from their tags (`v0.1.17` of soliscode-parent, `v0.1.6` of soliscode-test, each with `mvn -B -Drevision=<version> install`), then `git checkout v0.1.7` here and `mvn -B -Drevision=0.1.7 install` ([the tag's installation page](https://github.com/soliscode/soliscode-common/blob/v0.1.7/docs/user-guide/getting-started/installation.md) shows how, for 0.1.5's versions; clone from GitHub where it names GitLab). From 1.0.0 there is nothing to build or install yourself: add the dependency, and Maven downloads it, with what it needs, the first time a build uses it.
 
-### 1. The SolisCode parent
-
-SolisCode Common 0.1.5 builds on the SolisCode parent 0.1.9. Install the parent at its tag `v0.1.9`, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/08-maintainers.md#installing-a-release-on-another-machine).
-
-### 2. The SolisCode libraries it depends on
-
-SolisCode Common 0.1.5 uses these SolisCode libraries, its tests' included: the install runs the tests, so a library they use, such as soliscode-test, must be installed too. Install each one the same way as step 3, from its own repository, at the version shown:
-
-| Library | Version | Repository |
-|---|---|---|
-| `com.soliscode:soliscode-test` | 0.1.5 | `https://gitlab.com/soliscode/soliscode-test` |
-
-Your own code never depends on soliscode-test: the libraries use it at test scope only.
-
-### 3. SolisCode Common
-
-```sh
-git clone https://gitlab.com/soliscode/soliscode-common.git soliscode-common
-cd soliscode-common
-git checkout v0.1.5
-mvn -B -Drevision=0.1.5 install
-```
-
-The POM at a tag says `0.1-SNAPSHOT`. `-Drevision=0.1.5` gives the build the release's own version, so that it installs `0.1.5`. The build runs every test and gate first, and takes a few minutes. It installs both modules, `common-core` and `common-collection`, and the root POM `com.soliscode:soliscode-common` they inherit from.
-
-If the project is private, you need to be a member of it. Clone it over SSH instead, with your GitLab key: `git clone git@gitlab.com:soliscode/soliscode-common.git soliscode-common`.
-
-### 4. Add it to your POM
+### Add it to your POM
 
 ```xml
 <dependency>
   <groupId>com.soliscode</groupId>
   <artifactId>common-collection</artifactId>
-  <version>0.1.5</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 
@@ -61,33 +33,30 @@ The only outside dependency is [JSpecify](https://jspecify.dev/) 1.0.1, its null
 
 On the module path, the jars are the automatic modules `com.soliscode.common.core` and `com.soliscode.common.collection`: write `requires com.soliscode.common.collection;` in your `module-info.java`. On the class path there is nothing to do.
 
+### If your project builds on the SolisCode parent
+
+SolisCode Common 1.0.0 is built on the SolisCode parent, `com.soliscode:soliscode-parent`, 1.1.0, which Maven downloads from Maven Central with it: the root POM `com.soliscode:soliscode-common`, which the modules inherit from, names it. Your project need not use the parent, and if it does, any release of it will do: the libraries bring only JSpecify, at the version the parent manages in each of its releases from 0.1.2 to 1.1.0 (1.0.1), so the parent's enforcer, which refuses a dependency managed to a version older than another one asks for ([the parent's enforcer page](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/enforcer.md#a-dependency-older-than-another-one-needs)), has nothing to refuse. A parent before 1.1.0 is not on Maven Central, so it resolves only where it was installed.
+
 ### From source
 
-To build `main` rather than a release, see [Building](../../developer-guide/getting-started/building.md) in the developer guide.
+To build `main` rather than a release, see [Building](../../developer-guide/getting-started/building.md) in the developer guide. `main` installs into your local Maven repository as `1.0-SNAPSHOT`.
 
 ## Verify the installation
 
 ```sh
-ls ~/.m2/repository/com/soliscode/common-collection/0.1.5/
+mvn -B dependency:tree -Dincludes=com.soliscode
 ```
 
-It lists the installed jar and POM, beside Maven's own bookkeeping file:
+It lists `common-collection`, at the version in your POM, and `common-core` under it:
 
 ```text
-_remote.repositories
-common-collection-0.1.5.jar
-common-collection-0.1.5.pom
+[INFO] \- com.soliscode:common-collection:jar:1.0.0:compile
+[INFO]    \- com.soliscode:common-core:jar:1.0.0:compile
 ```
-
-`~/.m2/repository/com/soliscode/common-core/0.1.5/` holds `common-core`'s, in the same way.
 
 ## Uninstall
 
-```sh
-rm -rf ~/.m2/repository/com/soliscode/common-core/ ~/.m2/repository/com/soliscode/common-collection/ ~/.m2/repository/com/soliscode/soliscode-common/
-```
-
-That removes every version you installed. The clone you built it from stays where you made it; delete it too if you no longer need it.
+Remove the dependency from your POM. Maven keeps the jars it downloaded in your local Maven repository, where they do no harm.
 
 ## See also
 

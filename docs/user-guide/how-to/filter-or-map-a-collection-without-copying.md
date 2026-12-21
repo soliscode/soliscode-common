@@ -4,7 +4,7 @@
 
 ## Before you start
 
-- SolisCode Common 0.1.4 or later, with `common-collection` on the class path
+- SolisCode Common 1.0.0 or later, from Maven Central (the feature came in 0.1.4, before the library was on Central), with `common-collection` on the class path
 - The collection to view: a `List`, a `Set`, a `Collection`, a `Map` or an `Iterable`
 
 ## Steps

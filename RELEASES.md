@@ -2,25 +2,26 @@
 
 ## The version scheme
 
-- `main` is `0.1-SNAPSHOT`.
-- A release is `0.1.N`: one past the highest `v0.1.*` tag, starting at `0.1.1`. It is tagged `v0.1.N`.
-- A release is installed into the local Maven repository (`~/.m2`) as `com.soliscode:<module>:0.1.N`, with the modules `common-core` and `common-collection`, and the root POM `com.soliscode:soliscode-common:0.1.N` they inherit from.
-- A release's artifacts are installed locally only: nothing is deployed to a remote Maven repository. The release pushes `main` and its tag, and from 0.1.6 publishes its Javadoc to GitLab Pages (#51).
+- **Semantic versioning from 1.0.0** (#61). A version is `MAJOR.MINOR.PATCH`: a breaking change to public API (the user's decision) moves the series to the next major, new public API to the next minor, and fixes alone stay in the series. The task that makes such a change moves the POM's `revision` (`1.1-SNAPSHOT`, `2.0-SNAPSHOT`) where the series in `revision` already has a release tag, or the change needs a larger move than `revision` has, and says so under `## Unreleased`.
+- `main` is `MAJOR.MINOR-SNAPSHOT`, the series the next release is in: `1.0-SNAPSHOT` from #61.
+- A release is `MAJOR.MINOR.N`: one past the series' highest `vMAJOR.MINOR.<digits>` tag, from `MAJOR.MINOR.0`. It is tagged `vMAJOR.MINOR.N`, and the tag is pushed to GitHub with `main`.
+- **Each release is deployed to Maven Central by hand**, as `com.soliscode:common-core:<version>` and `com.soliscode:common-collection:<version>`, with the root POM `com.soliscode:soliscode-common:<version>` they inherit from: `scripts/release/deploy.sh` uploads them and stops at the Central Portal's validation, and the maintainer checks them there and clicks Publish, or Drop. A published release can never be changed or deleted. Its Javadoc is published to GitHub Pages, at `https://soliscode.github.io/soliscode-common/<version>/` (#51, #61).
 - A release is made only when the user runs `/release`, or a task's acceptance list asks for one, never on a merge (the `release` skill).
-- Until 0.1.1, public API may be broken where a task calls for it, and each break is recorded under `## Unreleased`.
 
-Built (#1): the POM's version is `${revision}`, `0.1-SNAPSHOT` unless a release sets it, and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases").
+The releases `0.1.1` to `0.1.7` (tags `v0.1.2` to `v0.1.7`) were installed into the local Maven repository only, never deployed; their entries are below, and their tags are on GitHub. Until 1.0.0, public API could break in any release, each break recorded under `## Unreleased`.
+
+Built (#1, #61): the POM's version is `${revision}`, `1.0-SNAPSHOT` unless a release sets it, and the flatten plugin installs each POM with the version resolved. `scripts/release/release.sh` makes and records a release; it needs a green full verify recorded by `scripts/verify.sh` for the tree it releases, and agreement with `origin`'s tags ([build-and-test.md](docs/design/reference/build-and-test.md), "Releases"; [maven-central.md](docs/design/reference/maven-central.md)).
 
 ## Entry format
 
 Each release gets an entry, newest first, written by `release.sh`:
 
 ```markdown
-## 0.1.N — YYYY-MM-DD
+## <version> — YYYY-MM-DD
 
 Commit `<hash>`. Full verify: Tests run: <n>, Failures: 0, Errors: 0.
 
-Install coordinates: `com.soliscode:<module>:0.1.N`, for `common-core` and `common-collection`.
+Maven Central coordinates: `com.soliscode:<module>:<version>`, for `common-core` and `common-collection`.
 
 ### Changes
 - **<What a user of the libraries sees, in one sentence> (T-####).** <Detail: the types and methods, the old and new behaviour.>
@@ -32,6 +33,11 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **On Maven Central, from 1.0.0 (T-0061).** `com.soliscode:common-core` and `com.soliscode:common-collection` are deployed to Maven Central, with their root POM `com.soliscode:soliscode-common`: add them as dependencies, with no local install. The coordinates are unchanged. The root POM's parent is `com.soliscode:soliscode-parent:1.1.0`, also on Central; the libraries' only other compile dependency is JSpecify. [Upgrading](docs/user-guide/upgrading.md) says what to change.
+- **Semantic versioning from 1.0.0 (T-0061).** A breaking change to public API moves the major version, new public API the minor, and fixes the patch. The 0.1.N releases could break public API in any release.
+- **Built on `com.soliscode:soliscode-parent:1.1.0`, was 0.1.19, and tested with `com.soliscode:soliscode-test:1.0.0`, was 0.1.6 (T-0061).** Both from Maven Central. The gates are unchanged; the libraries are unchanged.
+- **The Javadoc moves to GitHub Pages (T-0061)**, at `https://soliscode.github.io/soliscode-common/`, from 1.0.0. The GitLab Pages site, with 0.1.6 and 0.1.7, is no longer published.
+- **The project moves to GitHub (T-0061)**, at `https://github.com/soliscode/soliscode-common`, where its issues keep their GitLab numbers. The POMs' `<url>` and `<scm>` name it.
 - **`Preconditions` names the argument it refuses (T-0059).** Each check has a new form that takes the argument's name after its value, and gives both in its message: `notNull(T, String)` (`list must not be null`), `notNegative(int, String)` and `notNegative(double, String)` (`initialCapacity must be 0 or more: -1`), `isValid(double, String)` (`rate must be finite: NaN`), `notEmpty(C, String)` (`dates must not be null`, `dates must not be empty`), `nonEmptyDateRange(LocalDate, String, LocalDate, String)` (`end (2026-01-01) must be after start (2026-01-02)`), and `lessThan`, `lessThanOrEqual`, `greaterThan` and `greaterThanOrEqual` of two named values, `(double, String, double, String)` (`low (2.0) must be less than high (1.0)`), and of a named value and a constant bound, `(double, String, double)` (`weight must be greater than 0.0: -1.0`). The single-value checks return the value. The forms without a name are deprecated, `@Deprecated(since = "0.1.8")`, not for removal (the user's decision), and work as before. Changes a caller may have to act on (`docs/user-guide/upgrading.md`):
   - The named `notNegative(double, String)` and the named comparisons refuse NaN, which the deprecated forms let pass.
   - A two-argument `notNull(a, b)` whose second argument's type is `String`, or which is the `null` literal, now compiles to the named form, which checks only `a` and takes `b` as its name, with no deprecation note: `notNull(a, null)`, which threw `NullPointerException`, now returns (the user's decision to keep the name `notNull`; no call in the SolisCode projects does this). Check each argument with its own call.

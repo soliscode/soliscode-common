@@ -1,6 +1,5 @@
 ---
-gitlab-project: soliscode/soliscode-common
-gitlab-project-id: 88563715
+github-repo: soliscode/soliscode-common
 ---
 # soliscode-common: the project file for the soliscode plugin
 
@@ -13,17 +12,17 @@ SolisCode Common, Java libraries of common idioms (`common-core`) and collection
 ## Labels
 
 - `module::common-core`, `module::common-collection`: the modules a task touches. `area::build` for the build and its gates, `area::ai-dev` for the agent instructions, skills and reviewers. These are the project's own.
-- `fix` (a bug) and `quality` are group labels this project may use.
+- `fix` (a bug), `quality`, `design`, `performance` and `documentation` may be used too, and the status labels `workflow::planned` and `workflow::blocked`. `workflow::in-progress` is not created yet (#61): it is the user's to create, and until then a task in progress keeps `workflow::planned`.
 - This project has no features of its own, so no feature labels; the group's `feature::F-###` labels belong to other projects.
-- The label picker shows every group label. Never put one on an issue here unless it is listed above, and never delete or rename a group label: that changes it for every project in the group.
+- GitHub has no group labels: each label is this repository's own (#61). Never put one on an issue here unless it is listed above, and don't create, rename or delete one without the user's ask.
 
 ## Other projects
 
-soliscode-parent is `soliscode/soliscode-parent` (`72688995`), soliscode-test `soliscode/soliscode-test` (`72689075`), soliscode-quant `soliscode/soliscode-quant` (`88456548`). A blocker there is written fully qualified (`**Blocked by:** soliscode/soliscode-parent#M`) and linked with that project's ID as `target_project_id`.
+soliscode-parent is the GitHub repository `soliscode/soliscode-parent`, soliscode-test `soliscode/soliscode-test`, soliscode-quant `soliscode/soliscode-quant`. A blocker there is written fully qualified (`**Blocked by:** soliscode/soliscode-parent#M`) and linked as a *blocked by* dependency on that issue (`soliscode:github-task`). Each repository's issues kept their GitLab numbers when they moved (#61), so a reference to an issue there means the same issue it did.
 
 ## Decisions that are the user's
 
-A new compile-scope dependency; a change to public API that breaks callers once 0.1.1 is released (before 0.1.1, public API may break where the task calls for it, each break recorded in `RELEASES.md`); a suppression of a kind `java-conventions.md` does not list; a gate rule that doesn't fit the code; a performance baseline recorded, updated, accepted or removed; and a benchmark's `@Tolerance` above the gate's default, per case, with its numbers (#45).
+A new compile-scope dependency; a change to public API that breaks callers, which from 1.0.0 also moves the version to the next major (semantic versioning, #61; `docs/design/reference/maven-central.md`), each break recorded in `RELEASES.md`; a deploy to Maven Central (`scripts/release/deploy.sh`, a dry run too) and the Publish in the Portal; a suppression of a kind `java-conventions.md` does not list; a gate rule that doesn't fit the code; a performance baseline recorded, updated, accepted or removed; and a benchmark's `@Tolerance` above the gate's default, per case, with its numbers (#45).
 
 ## Design
 
@@ -54,4 +53,4 @@ Read `docs/design/system/constitution.md` and `architecture.md` before writing c
 
 **Finding uses:** every use of a symbol is found with a text search across `common-*/src`, main and test (`grep -rn '<Name>' common-*/src`); the Java language server's answers are a lower bound.
 
-**Commands a reviewer may run** (read-only): `git diff`, `git log`, `grep`, `glab issue view`, and a single targeted Maven test (`mvn -B -pl <module> -Dtest=Class test`) to confirm a finding, only if no other build is running (`pgrep -f maven` shows none). No Maven build in a design review, and never `mvn install`.
+**Commands a reviewer may run** (read-only): `git diff`, `git log`, `grep`, `gh issue view`, and a single targeted Maven test (`mvn -B -pl <module> -Dtest=Class test`) to confirm a finding, only if no other build is running (`pgrep -f maven` shows none). No Maven build in a design review, and never `mvn install`.

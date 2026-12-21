@@ -20,8 +20,8 @@ soliscode-common/
 │   ├── user-guide/                 # For people who use the libraries
 │   ├── developer-guide/            # For people who change them
 │   └── design/                     # The design, and the decisions in it
-├── scripts/                        # verify.sh, release/release.sh, publish-javadoc.sh, pages-site.sh (the Pages job's), the git hooks and their installer, lib/
-├── .gitlab-ci.yml                  # The one pipeline: it puts the stored Javadoc into the Pages site
+├── scripts/                        # verify.sh, release/release.sh and release/deploy.sh, publish-javadoc.sh, pages-site.sh (the Pages job's), the git hooks and their installer, lib/ and tests/ (the release scripts' tests)
+├── .github/                        # pull_request_template.md, and workflows/pages.yml, the one workflow: it puts the stored Javadoc into the Pages site
 ├── .mvn/jvm.config                 # The JVM options ErrorProne needs
 ├── .claude/                        # Claude Code: the plugin's pin, the gates and release skills, the project file
 ├── CLAUDE.md, AGENTS.md            # The instructions for Claude Code, and the pointer for Codex

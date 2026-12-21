@@ -3,25 +3,25 @@
 ## Before you start
 
 1. Check which version you use: the `<version>` of `com.soliscode:common-collection` (or `common-core`) in your POM, or `mvn -B dependency:tree -Dincludes=com.soliscode`.
-2. Check that the version is installed: `ls ~/.m2/repository/com/soliscode/common-collection/`.
-3. Search the [existing issues](https://gitlab.com/soliscode/soliscode-common/-/issues?state=all).
+2. Check that Maven resolves it: the same `dependency:tree` lists `common-collection` and `common-core`.
+3. Search the [existing issues](https://github.com/soliscode/soliscode-common/issues?q=is%3Aissue).
 
 ## Installation
 
-### Maven cannot find `com.soliscode:common-collection:0.1.5`
+### Maven cannot find `com.soliscode:common-collection:1.0.0`
 
-**Cause:** before 1.0.0, no SolisCode release is in a remote repository, so Maven finds it only in your local repository, where you install it yourself.
-**Fix:** install it as [Installation](getting-started/installation.md) says, and use the version you installed.
+**Cause:** Maven downloads SolisCode Common from Maven Central, and could not: the build ran offline (`-o`), your Maven settings send every download to a mirror that does not have Central's artifacts, or the version is before 1.0.0. Releases 0.1.1 to 0.1.7 were never deployed.
+**Fix:** build once with the network, through a mirror that has Central, and use 1.0.0 or later, as [Installation](getting-started/installation.md) says.
 
 ### Maven cannot find `com.soliscode:soliscode-parent` or `com.soliscode:soliscode-common`
 
-**Cause:** the build of SolisCode Common needs the SolisCode parent it names, installed first. Your own build needs the root POM, `com.soliscode:soliscode-common`, which the modules inherit from: the install of SolisCode Common puts it there with the modules.
-**Fix:** install the parent at 0.1.9 as step 1 of [Installation](getting-started/installation.md#1-the-soliscode-parent) says, then build SolisCode Common again, from its root.
+**Cause:** each module's POM names the root POM, `com.soliscode:soliscode-common`, which names the SolisCode parent, `com.soliscode:soliscode-parent` 1.1.0. Maven downloads both from Maven Central with the modules, and cannot when the build runs offline (`-o`), or when your Maven settings send every download to a mirror that does not have Central's artifacts.
+**Fix:** build once with the network, through a mirror that has Central.
 
-### The build fails while you install it
+### Your build on the SolisCode parent fails the enforcer's upper-bound rule on `org.jspecify:jspecify`
 
-**Cause:** the install runs every test and gate. On a JDK older than 25, or Maven older than 3.9, the build stops at once.
-**Fix:** check `java -version` and `mvn -version`. For any other failure, the [parent's troubleshooting page](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/06-troubleshooting.md) explains each gate's message.
+**Cause:** your project manages JSpecify at a version older than 1.0.1, the one SolisCode Common asks for. The parent's enforcer (Rule 5) refuses a dependency managed below what another one asks for.
+**Fix:** remove your own `<dependencyManagement>` entry for JSpecify, or raise it to 1.0.1 or later. The [parent's enforcer page](https://github.com/soliscode/soliscode-parent/blob/v1.1.0/docs/guide/03-gates/enforcer.md#a-dependency-older-than-another-one-needs) explains its message.
 
 ## Runtime
 
@@ -92,7 +92,7 @@ Not in these libraries: they are interfaces, for you to implement or for other S
 
 ## Still stuck?
 
-[Open an issue](https://gitlab.com/soliscode/soliscode-common/-/issues/new). Include the version you use, your Java version and operating system, the code that fails, and the whole error output. For a security problem, make the issue confidential ([Security response](../developer-guide/maintainers/security.md)).
+[Open an issue](https://github.com/soliscode/soliscode-common/issues/new). Include the version you use, your Java version and operating system, the code that fails, and the whole error output. For a security problem, don't open an issue: report it privately ([Security response](../developer-guide/maintainers/security.md)).
 
 ## See also
 

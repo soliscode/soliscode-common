@@ -9,29 +9,30 @@
 | Maven | 3.9 or later | The build. The build refuses an older one |
 | macOS or Linux | | The scripts are Bash |
 | [Claude Code](https://claude.com/claude-code) | | Optional. The task workflow and the reviews use it, with the SolisCode plugin (below) |
-| [`glab`](https://gitlab.com/gitlab-org/cli) | any recent version | Optional. The task workflow reaches GitLab's issues with it, logged in to `gitlab.com` |
+| [`gh`](https://cli.github.com/), the GitHub command line | any recent version | Optional. The task workflow reads and updates the issues with it, and `scripts/publish-javadoc.sh` needs it, logged in |
+| GnuPG (`gpg`) | any recent version | Only for a maintainer who deploys a release to Maven Central: it signs the artifacts ([Release process](../maintainers/release-process.md#set-up-once)) |
 
 ## Local setup
 
-1. Install the SolisCode parent at 0.1.19 into your local Maven repository, as its guide says in [Installing a release on another machine](https://gitlab.com/soliscode/soliscode-parent/-/blob/v0.1.19/docs/guide/08-maintainers.md#installing-a-release-on-another-machine). The parent's version is the `<parent>` in `pom.xml`. Its release installs the parent's other artifacts too: `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin`, each at 0.1.19.
-2. Install `com.soliscode:soliscode-test` 0.1.6, from its tag `v0.1.6` in `https://gitlab.com/soliscode/soliscode-test`, the same way the [user guide's installation page](../../user-guide/getting-started/installation.md#install) installs a release. `main` needs that version, which `soliscode-test.version` in the root `pom.xml` names; the installation page gives the versions a release needs, which may be older. The libraries use soliscode-test at test scope only, but the build runs the tests, so it must be there.
+1. Nothing to do for the SolisCode parent: since 1.1.0 it is on Maven Central, and the first build downloads the version `pom.xml`'s `<parent>` names, 1.1.0, into your local Maven repository, with the parent's other artifacts the build uses: `soliscode-build-tools`, `soliscode-architecture`, `soliscode-performance-api` and `soliscode-performance-maven-plugin`, each at 1.1.0.
+2. Nothing to do for `com.soliscode:soliscode-test` either: the tests use 1.0.0, which `soliscode-test.version` in the root `pom.xml` names, and Maven downloads it from Maven Central. The libraries use it at test scope only, but the build runs the tests, so it needs it. Every other dependency comes from Maven Central too ([dependency-management.md](../../design/reference/dependency-management.md)).
 3. Clone this repository, and install its git hooks:
 
    ```sh
-   git clone git@gitlab.com:soliscode/soliscode-common.git
+   git clone git@github.com:soliscode/soliscode-common.git
    cd soliscode-common
    scripts/install-git-hooks.sh
    ```
 
-   The hooks run when you commit and push. The pre-commit hook compiles the modules a commit changes, with the modules they need and those that need them (all of them for a change to the root `pom.xml` or `.mvn/`), which runs the gates that come before the tests. The pre-push hook refuses a push to `main` of a commit that skipped it. [build-and-test.md](../../design/reference/build-and-test.md#git-hooks) has the detail.
+   The project is public: anyone can clone it, over HTTPS (`https://github.com/soliscode/soliscode-common.git`) or, with a GitHub key, over SSH as above. The hooks run when you commit and push. The pre-commit hook compiles the modules a commit changes, with the modules they need and those that need them (all of them for a change to the root `pom.xml` or `.mvn/`), which runs the gates that come before the tests. The pre-push hook refuses a push to `main` of a commit that skipped it. [build-and-test.md](../../design/reference/build-and-test.md#git-hooks) has the detail.
 
 ## The SolisCode plugin for Claude Code
 
 If you use Claude Code, the task workflow, the reviewers and the shared rules come from the `soliscode` plugin, pinned to the parent's release in `.claude/settings.json`. Install it once, from the repository's root, then restart Claude Code:
 
 ```sh
-claude plugin marketplace add https://gitlab.com/soliscode/soliscode-parent.git#v0.1.19
-claude plugin install soliscode@soliscode-0.1.19 --scope project
+claude plugin marketplace add https://github.com/soliscode/soliscode-parent.git#v1.1.0
+claude plugin install soliscode@soliscode-1.1.0 --scope project
 ```
 
 [CLAUDE.md](../../../CLAUDE.md), "Claude Code setup", says what the plugin gives, and how the pin moves with `<parent>`.
@@ -52,9 +53,9 @@ It runs the full build from clean, with every gate. It should end with a line th
 
 ## Environment variables
 
-Don't set a `-D` in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS`, and leave `MAVEN_ARGS` unset. They would change the build without showing it, and `scripts/verify.sh` and `scripts/release/release.sh` refuse to run with them set.
+Don't set a `-D` in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS`, and leave `MAVEN_ARGS` unset. They would change the build without showing it, and `scripts/verify.sh`, `scripts/release/release.sh` and `scripts/release/deploy.sh` refuse to run with them set.
 
-**Never commit a secret**, and never print or change `~/.m2/settings.xml`, which may hold credentials.
+**Never commit a secret**, and never print or change your Maven settings file, which may hold credentials, such as a maintainer's Central Portal token.
 
 ## See also
 

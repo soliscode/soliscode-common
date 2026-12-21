@@ -4,7 +4,7 @@
 
 ## Before you start
 
-- SolisCode Common 0.1.5 or later, with `common-collection` on the class path: in earlier releases the views' `descendingList()` escaped them
+- SolisCode Common 1.0.0 or later, from Maven Central (the feature came in 0.1.5, before the library was on Central), with `common-collection` on the class path: in earlier releases the views' `descendingList()` escaped them
 - A `SortedList`, such as a `SortedArrayList`
 
 ## Steps

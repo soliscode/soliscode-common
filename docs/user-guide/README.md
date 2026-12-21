@@ -2,7 +2,7 @@
 
 This guide is for **Java developers** who want to use SolisCode Common's two libraries in their own code: `common-core`, small building blocks (argument checks, lazy initialisation, builders, mutable holders), and `common-collection`, collections the JDK does not have (sorted lists, series, maps keyed by `int`, typed maps, identity sets, and views that filter, map, reverse or lock a collection without copying it). It assumes you know Java and Maven, and the `java.util` collection interfaces (`List`, `NavigableMap`, `ConcurrentMap`) the libraries implement.
 
-> It describes `main`. The newest release is 0.1.5; [Upgrading](upgrading.md) says what changed.
+> It describes `main`, which becomes 1.0.0, the first release on Maven Central (coming, not yet published; the newest release until then is 0.1.7); [Upgrading](upgrading.md) says what changed.
 
 ## How this guide is organised
 

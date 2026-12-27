@@ -2,7 +2,7 @@
 
 soliscode-common: two Java libraries used by the other SolisCode libraries, `com.soliscode:common-core` (preconditions, predicates, lazy initialisation, builders, mutable holders, proxies) and `com.soliscode:common-collection` (sorted array lists, series, identity sets, typed and bidirectional maps, multimaps, views), under the root `com.soliscode:soliscode-common`. They came from soliscode-quant's `quant-core` and `quant-collection` at its commit `4b76c3a`, in the split of the quant libraries (soliscode/soliscode-quant#6), so that soliscode-quant and other projects can use them; their history stays in soliscode-quant. The tests use `com.soliscode:soliscode-test`. The build is on the shared parent `com.soliscode:soliscode-parent`, and the project is developed with Claude Code, with Codex reviewing; [`AGENTS.md`](AGENTS.md) points Codex at this file.
 
-Built (#1): the two modules and their packages, the parent and its gates (at 1.1.0, from Maven Central, #61), this file's structure, the scripts and git hooks, and the design docs; the move to GitHub and the manual deploy to Maven Central (#61); since #45 the skills, reviewers and hooks are the soliscode plugin's. **Don't describe a gate or anything else as existing without checking the code**: each document marks its parts Built, Partly built or Designed, and this file does the same.
+Built (#1): the two modules and their packages, the parent and its gates (at 1.1.0, from Maven Central, #61), this file's structure, the scripts and git hooks, and the design docs; the move to GitHub and the manual deploy to Maven Central (#61); the website, `site/` (#64); since #45 the skills, reviewers and hooks are the soliscode plugin's. **Don't describe a gate or anything else as existing without checking the code**: each document marks its parts Built, Partly built or Designed, and this file does the same.
 
 ## Where things are
 
@@ -17,6 +17,7 @@ Built (#1): the two modules and their packages, the parent and its gates (at 1.1
 | [`docs/developer-guide/`](docs/developer-guide/README.md) | The developer guide (#49), from the same templates: setting up, building and running the tests, the architecture map and code layout, the contribution workflow, the coding, commit, testing and documentation standards, the release process, triage and security. It links into `docs/design/`, this file and the parent's guide at its tag rather than repeating them; a change to how the libraries are built, tested or released updates its page |
 | [`RELEASES.md`](RELEASES.md) | The version scheme, and each release's entry; `## Unreleased` collects what tasks change for users |
 | [`scripts/release/`](scripts/release/), [`scripts/tests/`](scripts/tests/) | `release.sh` (a release, `MAJOR.MINOR.N` from the POM's `revision`), `deploy.sh` (its manual deploy to Maven Central, stopping at the Portal's validation), and their tests, `test-release.sh` and `test-deploy.sh` (#61, `maven-central.md`) |
+| [`site/`](site/README.md) | The website (#64), <https://soliscode.com/soliscode-common>: a standalone Astro project, soliscode-test's copied, that renders a landing page from `README.md` and `RELEASES.md` and the user guide from `docs/user-guide/` in place, at build time, deployed by hand, on the user's word, to the Cloudflare Worker `soliscode-common-site` (route `soliscode.com/soliscode-common*`, which also matches `/soliscode-common` with a query string), after a release once Central has it and the README's version has moved. Outside the Maven build: no gate reads it, and its `node_modules`, `dist`, `.astro` and `.wrangler` are ignored (`build-and-test.md`, "The website") |
 | [`scripts/publish-javadoc.sh`](scripts/publish-javadoc.sh), [`.github/workflows/pages.yml`](.github/workflows/pages.yml), [`scripts/pages-site.sh`](scripts/pages-site.sh) | The Javadoc on GitHub Pages (#51, #61; "Build and test" below) |
 | `common-core/`, `common-collection/` | The two modules; their code is under `src/main/java/com/soliscode/common/core/` and `.../common/collection/`, their tests under `src/test/java/` |
 
@@ -34,7 +35,7 @@ Built (#45; it had its own copies of the skills, reviewers and hooks until then)
 
 ## Build and test
 
-All commands run from the repository root. Detail and pitfalls are in [`build-and-test.md`](docs/design/reference/build-and-test.md); the `gates` skill says which to run. **Never run two Maven builds at once**: they share `target/` and the local Maven repository.
+All commands run from the repository root, but the website's, which run in `site/` (`site/README.md`; Node 22.23.4 or later, for the website only). Detail and pitfalls are in [`build-and-test.md`](docs/design/reference/build-and-test.md); the `gates` skill says which to run. **Never run two Maven builds at once**: they share `target/` and the local Maven repository.
 
 Built (#1): Java 25, from the JDK on the `PATH`; Maven 3.9 or later. The enforcer refuses anything older. The parent, `com.soliscode:soliscode-parent:1.1.0` (0.1.19 until #61, 0.1.17 until #57, 0.1.14 until #54, 0.1.13 until #47, 0.1.12 until #46, 0.1.10 until #45, 0.1.9 until #42, 0.1.8 until #34, 0.1.3 until #32), and `com.soliscode:soliscode-test:1.0.0` (0.1.6 until #61, 0.1.5 until #45, 0.1.4 until #34, 0.1.2 until #32, 0.1.3 until #29) come from Maven Central (from `~/.m2` until #61).
 
@@ -84,6 +85,7 @@ Never use the following without the user's approval in the current session (appr
 - `-DskipITs` or `-P '!soliscode-integration-test'` in a merge's or a release's verify (since parent 0.1.19, #57; they skip Failsafe's `*IT` classes, of which this project has none)
 - `-Djacoco.haltOnFailure=false`, Surefire's `-DforkCount=0`, a command-line `-DargLine`, the enforcer's `-Denforcer.rules`
 - a `-D` in `MAVEN_OPTS`, `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS` or `JDK_JAVA_OPTIONS` (verify.sh, release.sh and deploy.sh refuse one)
+- `npm run deploy` in `site/`, and `wrangler deploy` without `--dry-run` (#64): a deploy of the website to soliscode.com
 - `scripts/release/deploy.sh` (a dry run too), and `mvn` with `-P soliscode-publish` and the `deploy` goal, or the `central-publishing:publish` goal (since parent 1.1.0, #61): a deploy to Maven Central, which can never be changed once published
 - a property, `-D` or plugin configuration that narrows a gate (Checkstyle's `includes`, `excludes`, `suppressionsLocation`, `violationIgnore`; the enforcer's `rulesToSkip`; Javadoc's `excludePackageNames` (the plugin's; the parent's `soliscode.javadoc.site.excludePackageNames` and `soliscode.javadoc.site.skippedModules`, which only the site's reports read, are this project's to set, since parent 0.1.17, #54); the licence plugin's `includedTypes`, `missingLicensesFileArtifact`, or a licence list or exception of this project's own), a plugin of this project's own that writes under `target/license/`, a module's `.errorprone` removed, and a `system`-scope dependency
 - changing a performance baseline under `src/performance/baselines/` by any means: the `baseline` goal (`record`, `update`, `accept`, `remove`), an edit, `git rm`, `git checkout`; and `-P '!performance'`
@@ -115,7 +117,7 @@ Both test with `com.soliscode:soliscode-test:1.0.0` (0.1.6 until #61, 0.1.1 unti
 ## Design constraints
 
 - **A module depends only on what `architecture.md` allows.** `common-core` depends on no other module. No main source set depends on `soliscode-test`.
-- **Nothing depends on a path or project outside this repository**: dependencies come from Maven Central, the parent and soliscode-test among them since #61 (from `~/.m2` until then).
+- **Nothing depends on a path or project outside this repository**: the libraries' dependencies come from Maven Central, the parent and soliscode-test among them since #61 (from `~/.m2` until then).
 - **Collections keep the `java.util` contract** they implement, shown by soliscode-test's contracts where a test runs one.
 - **Invalid arguments are refused** with an exception naming the argument, never answered wrongly. `Preconditions`' named forms (`notNull(xArg, "x")`, #59) name it; its forms without a name are removed (#63).
 - **Only the exported packages are API** (Built, #62; architecture.md section 2.1): a public class in one of the 8 unexported `collection.view` packages is not. No exported signature names one (`-Xlint:exports` fails the compile), nor does an exported type's Javadoc link to one.

@@ -1,0 +1,152 @@
+---
+// Copyright 2025 Evan Bergstrom
+// SPDX-License-Identifier: Apache-2.0
+//
+// The landing page. Its text is read from README.md and RELEASES.md at build time (src/lib/readme.ts); only the
+// headings, the hero's title and the links' labels are written here.
+import BaseLayout from '@soliscode/webkit/layouts/BaseLayout.astro';
+import Hero from '@soliscode/webkit/components/Hero.astro';
+import Section from '@soliscode/webkit/components/Section.astro';
+import FeatureCard from '@soliscode/webkit/components/FeatureCard.astro';
+import Button from '@soliscode/webkit/components/Button.astro';
+import Icon from '@soliscode/webkit/components/Icon.astro';
+import Tag from '@soliscode/webkit/components/Tag.astro';
+import Callout from '@soliscode/webkit/components/Callout.astro';
+import CodeBlock from '@soliscode/webkit/components/CodeBlock.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { GITHUB, JAVADOC, url } from '../data/links';
+import { guideUrl } from '../lib/guide-paths.mjs';
+import {
+  dependency,
+  features,
+  inline,
+  notAGoodFit,
+  openingExample,
+  paragraph,
+  pitch,
+  plain,
+  quickStart,
+  release,
+  requirements,
+  sectionLines,
+} from '../lib/readme';
+
+const featureIcons = ['arrow', 'code', 'check'] as const;
+const description = `SolisCode Common ${plain(pitch)}`;
+const bullets = (title: string) => sectionLines(title).filter((line) => line.startsWith('- ')).map((l) => l.slice(2));
+const prose = (title: string) => sectionLines(title).filter((line) => !line.startsWith('- '));
+---
+<BaseLayout title="SolisCode Common" description={description}>
+  <SiteHeader current="overview" />
+
+  <main id="main">
+    <Hero
+      eyebrow="SolisCode Common · Java libraries"
+      title="The collections the JDK does not have."
+      lead={description}
+    >
+      <Fragment slot="actions">
+        <Button size="lg" arrow href={guideUrl('getting-started/installation')}>Get started</Button>
+        <Button size="lg" variant="secondary" href={GITHUB}>GitHub</Button>
+        <Button size="lg" variant="ghost" href={JAVADOC}>API reference (Javadoc)</Button>
+      </Fragment>
+      <div slot="aside" class="hero-example">
+        <CodeBlock code={openingExample} language="java" />
+      </div>
+    </Hero>
+
+    <Section id="why" tone="surface" eyebrow="Why SolisCode Common?" title="What you get" columns={3}>
+      {
+        features.map((feature, i) => (
+          <FeatureCard title={plain(feature.title)}>
+            <Icon slot="icon" name={featureIcons[i % featureIcons.length]} />
+            <Fragment set:html={inline(feature.text)} />
+          </FeatureCard>
+        ))
+      }
+    </Section>
+
+    <Section id="install" eyebrow="Installation" title="Add it to your POM">
+      <div class="text stack">
+        <p class="release">
+          <Tag tone="brand">Release {release.version}</Tag>
+          <span>{release.date}, on Maven Central</span>
+        </p>
+        <p set:html={inline(paragraph('SolisCode Common is on Maven Central'))} />
+        <CodeBlock code={dependency} language="xml" filename="pom.xml" />
+        <p set:html={inline(paragraph('`common-collection` brings `common-core` with it.'))} />
+        <h3 class="subhead">Requirements</h3>
+        <ul class="list">
+          <li set:html={inline(requirements)} />
+        </ul>
+        <Callout tone="warning" title="Not a good fit if">
+          <Fragment set:html={inline(notAGoodFit)} />
+        </Callout>
+      </div>
+    </Section>
+
+    <Section id="quick-start" tone="surface" eyebrow="Quick start" title="A series, read as of a date">
+      <div class="text stack">
+        <CodeBlock code={quickStart.code} language="java" filename={`${quickStart.className}.java`} />
+        <p>It prints:</p>
+        <CodeBlock code={quickStart.output} language="text" />
+        <p set:html={inline(paragraph('Next: work through'))} />
+      </div>
+    </Section>
+
+    <Section id="project" eyebrow="The project" title="Licence, contributing and help" columns={3}>
+      <FeatureCard title="Licence">
+        {prose('Licence').map((line) => <p class="card-text" set:html={inline(line)} />)}
+      </FeatureCard>
+      <FeatureCard title="Contributing">
+        {prose('Contributing').map((line) => <p class="card-text" set:html={inline(line)} />)}
+      </FeatureCard>
+      <FeatureCard title="Getting help">
+        {bullets('Getting help').map((line) => <p class="card-text" set:html={inline(line)} />)}
+      </FeatureCard>
+    </Section>
+
+    <Section id="next" align="center" title="Start using the libraries">
+      <div class="next-actions">
+        <Button size="lg" arrow href={guideUrl('getting-started/installation')}>Get started</Button>
+        <Button size="lg" variant="secondary" href={url('guide/')}>Read the user guide</Button>
+      </div>
+    </Section>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>
+
+<style>
+  .hero-example { display: grid; gap: var(--space-3); min-width: 0; }
+  .text { max-width: var(--container-prose); }
+  .text p,
+  .list li { font-size: 17px; line-height: 28px; color: var(--color-text-primary); }
+  .text p { margin: 0 0 var(--space-4); }
+  .stack > :global(.sc-code) { margin: 0 0 var(--space-6); }
+  .list { margin: 0 0 var(--space-6); padding-left: var(--space-6); }
+  .list li + li { margin-top: var(--space-2); }
+  .subhead {
+    margin: var(--space-8) 0 var(--space-3);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 28px;
+    color: var(--color-heading-strong);
+  }
+  .release { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .release span { color: var(--color-text-secondary); }
+  .card-text { margin: 0 0 var(--space-3); }
+  .card-text:last-child { margin-bottom: 0; }
+  .next-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); }
+  :is(.text, .hero-example, .card-text, .list) :global(:not(pre) > code) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--color-highlight);
+    overflow-wrap: anywhere;
+  }
+  :is(.text, .hero-example, .card-text, .list) :global(a) { color: var(--color-link); text-underline-offset: 3px; }
+</style>

@@ -33,6 +33,8 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+- **A website, https://soliscode.com/soliscode-common (T-0064).** A landing page, from the README, and the user guide, at https://soliscode.com/soliscode-common/guide/, rendered from `docs/user-guide/`. The API reference stays the Javadoc at https://soliscode.github.io/soliscode-common/latest/. The website is deployed by hand, after each release once it is on Maven Central and the README names it. The libraries are unchanged.
+
 ## 1.0.0 — 2026-12-27
 
 Commit `9136e96`. Full verify: Tests run: 7256, Failures: 0, Errors: 0.

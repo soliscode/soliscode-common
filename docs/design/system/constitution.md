@@ -26,6 +26,8 @@ It is a library: there is no application, server or command line. Its users are 
 
 The version is `${revision}`, `1.0-SNAPSHOT` on `main` (`0.1-SNAPSHOT` until #61); from 1.0.0, releases follow semantic versioning and are deployed to Maven Central by hand ([maven-central.md](../reference/maven-central.md)). Releases 0.1.1 to 0.1.7, installed into `~/.m2` only and never deployed, were made before, with `v0.1.2` to `v0.1.7` tagged. [RELEASES.md](../../../RELEASES.md) has the version scheme and each release.
 
+Beside the two libraries, outside the Maven build, is their website, `site/` (#64, section 4.1).
+
 ## 3. Goals
 
 Each goal has a "strong means" criterion: a test or a measurement that shows it met. Section 9 gives each criterion's state.
@@ -48,18 +50,20 @@ Built by #44: each jar's stable module name, `com.soliscode.common.core` and `co
 
 Built by #62: a `module-info.java` in each module, exporting only its API (the user's decision, soliscode/soliscode-quant#23), keeping #44's module names, before 1.0.0 (the user's decision, 2026-12-20), since after 1.0.0 it would be a break: every package is exported but the 8 view implementation packages under `collection.view` and `common-core`'s root package, which held no type (the user's decision on #62, 2026-12-21); public API is what the exported packages hold (java-conventions.md, "Public API"; architecture.md section 2.1).
 
+Built by #64: the website, <https://soliscode.com/soliscode-common>, in `site/`: a landing page read from `README.md` and `RELEASES.md`, and the user guide read in place from `docs/user-guide/`, at build time; an Astro project of its own, soliscode-test's copied, outside the Maven build and its gates, deployed by hand to a Cloudflare Worker (build-and-test.md, "The website"). The API reference stays the Javadoc on GitHub Pages.
+
 ### 4.2 Designed
 - The faults and unfinished parts soliscode-quant filed against `quant-collection` and `quant-core`: they move here, as tasks of this project, in soliscode/soliscode-quant#40. They are, in soliscode/soliscode-quant: #10 (8 methods of `SeriesTest` lack `@Test`, so they do not run), #12 (`ListOps` and `AbstractSortedList` binary searches), #13 (`IteratorOps`), #14 (`CollectionOps`), #15 (the filtered and null-refusing views, `Views`' return types), #16 (`DateSeries.subSeries`, `SegmentedArray`, `ArrayOps.fill`), #17 (the maps), #22 (`ArraySeries.get`), and the collection part of #25. Its #7 (`SegmentedList`) moves too, though the class was removed before the import (RELEASES.md).
 
 ### 4.3 Not goals
 - A test library: that is soliscode-test. This project's tests use it; its main code never does.
 - Financial or other domain logic. These libraries hold general-purpose utilities and collections only.
-- A CI pipeline that builds or runs a gate: the gates run on the developer's machine (the user's decision, soliscode/soliscode-quant#6). A deploy to a remote repository was a non-goal before 1.0.0 too; from 1.0.0 every release is deployed to Maven Central, by hand, from the maintainer's Mac (#61, [maven-central.md](../reference/maven-central.md)). The published Javadoc (#51, #61) is no pipeline that builds: `scripts/publish-javadoc.sh` builds it locally and stores it as a zip on the release's GitHub release, and the Pages workflow only unpacks the stored versions into GitHub Pages (build-and-test.md, "Publishing the Javadoc"). The release pushes `main` and its tag.
+- A CI pipeline that builds or runs a gate: the gates run on the developer's machine (the user's decision, soliscode/soliscode-quant#6). A deploy to a remote repository was a non-goal before 1.0.0 too; from 1.0.0 every release is deployed to Maven Central, by hand, from the maintainer's Mac (#61, [maven-central.md](../reference/maven-central.md)). The published Javadoc (#51, #61) is no pipeline that builds: `scripts/publish-javadoc.sh` builds it locally and stores it as a zip on the release's GitHub release, and the Pages workflow only unpacks the stored versions into GitHub Pages (build-and-test.md, "Publishing the Javadoc"). The release pushes `main` and its tag. The website (#64) is deployed by hand too, from the maintainer's machine.
 
 ## 5. Constraints
 
 - Java 25 and Maven 3.9 or later (Built, #1; the parent's enforcer refuses older).
-- Dependencies come from Maven Central, the SolisCode artifacts too since #61 (until then, from `~/.m2`): the parent (`com.soliscode:soliscode-parent`, with `soliscode-build-tools`, and since #45 `soliscode-performance-api` and the performance gate's plugin) and `com.soliscode:soliscode-test`, each at a released version. Nothing depends on a path outside this repository or on another project's working copy.
+- Dependencies come from Maven Central, the SolisCode artifacts too since #61 (until then, from `~/.m2`): the parent (`com.soliscode:soliscode-parent`, with `soliscode-build-tools`, and since #45 `soliscode-performance-api` and the performance gate's plugin) and `com.soliscode:soliscode-test`, each at a released version. Nothing depends on a path outside this repository or on another project's working copy. The website's npm dependencies (#64), in `site/package.json`, are not the libraries': none ships with them, and dependency-management.md lists them.
 - `common-core` depends on no other module; `common-collection` depends on `common-core` ([architecture.md](architecture.md) section 2).
 
 ## 6. Rules every change keeps
@@ -99,7 +103,7 @@ Gates fail the build like a compile error; "the tests pass" is no substitute. Th
 |-----------|-------|
 | Every test passes, as many as in soliscode-quant | Yes: 6986 on 2026-11-25 (build-and-test.md, "Tests"), the 87 soliscode-quant ran among them but those of the series #19 replaced, `InitializerTest`'s 2 replaced by 8; `CLAUDE.md`, "Build and test", says what each task added or removed |
 | Goal 1: only JSpecify and `common-core` at compile scope; no main source depends on soliscode-test | Yes (#1, #13) |
-| Goal 1: a release on Maven Central | Not yet: `scripts/release/deploy.sh` is built (#61), and 1.0.0 is not released; 0.1.1 to 0.1.7 were installed into `~/.m2`, with `v0.1.2` to `v0.1.7` tagged (RELEASES.md) |
+| Goal 1: a release on Maven Central | Yes: 1.0.0, 2026-12-27, deployed by `scripts/release/deploy.sh` (#61); 0.1.1 to 0.1.7 were only installed into `~/.m2`, with `v0.1.2` to `v0.1.7` tagged (RELEASES.md) |
 | Goal 1: each jar has a stable module name | Yes (#44): `scripts/verify.sh` refuses to record a build whose jars lack `com.soliscode.common.core` and `com.soliscode.common.collection`; built (#62), as explicit modules |
 | Goal 2: every gate in section 7 passes in both modules | Yes (#1) |
 | Section 6: every collection shown to keep its contract by soliscode-test's contract tests | Partly: the series are (#19), against `SeriesContract` (#21), and the concurrent series against `ConcurrentSeriesContract` (#20); the filtered list and set views and the null-preventing collection and list against soliscode-test's contracts (#8); `ConcurrentIntObjectArrayMap` against `ConcurrentIntObjectMapContract`, this project's contract for `IntObjectMap` and `ConcurrentIntObjectMap`, and soliscode-test's `ThreadSafeConcurrentMapContract` (#37); the other collections are not run against a contract |

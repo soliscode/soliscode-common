@@ -10,6 +10,7 @@
 | macOS or Linux | | The scripts are Bash |
 | [Claude Code](https://claude.com/claude-code) | | Optional. The task workflow and the reviews use it, with the SolisCode plugin (below) |
 | [`gh`](https://cli.github.com/), the GitHub command line | any recent version | Optional. The task workflow reads and updates the issues with it, and `scripts/publish-javadoc.sh` needs it, logged in |
+| Node, with `npm` | 22.23.4 or later | Only for the website, `site/` (#64): to build it, and for a maintainer to deploy it ([`site/README.md`](../../../site/README.md)). The libraries' build needs Java and Maven alone |
 | GnuPG (`gpg`) | any recent version | Only for a maintainer who deploys a release to Maven Central: it signs the artifacts ([Release process](../maintainers/release-process.md#set-up-once)) |
 
 ## Local setup

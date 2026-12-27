@@ -20,6 +20,7 @@ soliscode-common/
 │   ├── user-guide/                 # For people who use the libraries
 │   ├── developer-guide/            # For people who change them
 │   └── design/                     # The design, and the decisions in it
+├── site/                           # The website, soliscode.com/soliscode-common: an Astro project outside the Maven build (site/README.md)
 ├── scripts/                        # verify.sh, release/release.sh and release/deploy.sh, publish-javadoc.sh, pages-site.sh (the Pages job's), the git hooks and their installer, lib/ and tests/ (the release scripts' tests)
 ├── .github/                        # pull_request_template.md, and workflows/pages.yml, the one workflow: it puts the stored Javadoc into the Pages site
 ├── .mvn/jvm.config                 # The JVM options ErrorProne needs

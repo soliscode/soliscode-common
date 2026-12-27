@@ -4,6 +4,7 @@
 
 | Goal | Go to |
 |---|---|
+| Read these pages on the web | The website, [https://soliscode.com/soliscode-common](https://soliscode.com/soliscode-common), with the [user guide](https://soliscode.com/soliscode-common/guide/) |
 | Try SolisCode Common for the first time | [Getting started](user-guide/getting-started/installation.md) |
 | Do a specific task | [How-to guides](user-guide/how-to/README.md) |
 | Look up an error | [Reference](user-guide/reference/errors.md) |

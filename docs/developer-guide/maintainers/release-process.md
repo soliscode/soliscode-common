@@ -96,7 +96,8 @@ A failed publish does not undo the release: the tag and the deployed artifacts s
 - [ ] Check that `## Unreleased` in `RELEASES.md` is empty again, and the new entry is right.
 - [ ] Check that `https://repo1.maven.org/maven2/com/soliscode/common-collection/1.0.N/` and `.../common-core/1.0.N/` list the release, once Central has it.
 - [ ] Tell the libraries that depend on SolisCode Common, [soliscode-quant](https://github.com/soliscode/soliscode-quant) among them, that the release is out.
-- [ ] The user guide's [Installation](../../user-guide/getting-started/installation.md) page names the newest release, and the parent version it is built on: update it, the [README](../../../README.md)'s dependency and `common-core` coordinates, the user guide's `README.md`, `upgrading.md`, and the other pages that name the newest release, for the new one.
+- [ ] The user guide's [Installation](../../user-guide/getting-started/installation.md) page names the newest release, and the parent version it is built on: update it, the [README](../../../README.md)'s dependency and `common-core` coordinates, the user guide's `README.md`, `upgrading.md`, and the other pages that name the newest release, for the new one. This is the first task after the release: the release's commit may change only `RELEASES.md`.
+- [ ] Once that task is on `main`, and with the user's word, deploy the website, whose landing page names the newest release in `RELEASES.md`: in `site/`, `npm ci && npm run deploy`, then open <https://soliscode.com/soliscode-common/> and check the version it shows, a guide page and a missing page. Not before Central has the release and the version has moved: until then the website's build fails on the version, as it should. [`site/README.md`](../../../site/README.md), "When to deploy", has the detail.
 
 ## No release branches, and no rollback
 

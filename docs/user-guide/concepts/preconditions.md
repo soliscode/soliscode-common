@@ -16,7 +16,7 @@
 | `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual` `(x, xName, y, yName)` | `IllegalArgumentException` | The comparison does not hold, or either value is NaN | `low (2.0) must be less than high (1.0)` |
 | The same four, `(x, xName, bound)`, for a constant bound | `IllegalArgumentException` | The comparison does not hold, or `x` is NaN | `weight must be greater than 0.0: -1.0` |
 
-The forms without a name, from before 1.0.0 (`notNull(Object...)`, `notNegative(int)`, `isValid(double...)`, `notEmpty(Collection)`, `nonEmptyDateRange(LocalDate, LocalDate)` and the comparisons of two `double`s), are deprecated. They still work as they did: their messages give the value but not the name (`value: -1 cannot be negative`), and their `notNegative(double)` and comparisons let NaN pass. The [error reference](../reference/errors.md#illegalargumentexception-from-preconditions) lists the messages.
+The forms without a name that 0.1.7 and earlier had (`notNull(Object...)`, `notNegative(int)`, `notNegative(double)`, `isValid(double...)`, `notEmpty(Collection)`, `nonEmptyDateRange(LocalDate, LocalDate)` and the comparisons of two `double`s) are removed in 1.0.0: their messages did not name the argument, and their `notNegative(double)` and comparisons let NaN pass. [Upgrading](../upgrading.md#preconditions-names-the-argument) gives each one's replacement.
 
 `com.soliscode.common.core.util.Predicates` has `alwaysTrue()` and `alwaysFalse()`, for a default filter, and `even()` and `odd()`, which test an `Integer`'s parity. They are right from 0.1.7; in 0.1.6 and earlier they test `i / 2`, not the remainder, and give wrong answers ([troubleshooting](../troubleshooting.md#predicateseven-and-odd-give-the-wrong-answers-in-016-and-earlier)).
 
@@ -42,8 +42,7 @@ The SolisCode libraries refuse an invalid argument with an exception that names 
 
 ## Common misconceptions
 
-- **"The deprecated `notNull(x)` says which argument was `null`."** With one argument, its exception has no message, and with several only the position, such as `[1]`. Use `notNull(x, "x")`, once for each argument.
-- **"`notNull(a, b)` checks both."** If `b`'s type is `String`, or `b` is the `null` literal, it calls the named form from 1.0.0: it checks `a` and takes `b` as its name. Check each argument with its own call.
+- **"`notNull(a, b)` checks both."** It is the named form: it checks `a` and takes `b`, a `String`, as its name; with any other type of `b` it does not compile. Check each argument with its own call.
 
 ## See also
 

@@ -30,7 +30,7 @@ System.out.println(prices.tailList(101));   // [101, 105, 110]
 
 **You need:** Java 25 and Maven 3.9 or later, on macOS or Linux.
 
-SolisCode Common is on Maven Central from 1.0.0, its first release there, which is coming and not yet published. Until then the newest release is 0.1.7, which is not on Central: build it locally: install `com.soliscode:soliscode-parent` 0.1.17 and `com.soliscode:soliscode-test` 0.1.6 from their tags (`v0.1.17` of soliscode-parent, `v0.1.6` of soliscode-test, each with `mvn -B -Drevision=<version> install`), then `git checkout v0.1.7` here and `mvn -B -Drevision=0.1.7 install` ([the tag's installation page](https://github.com/soliscode/soliscode-common/blob/v0.1.7/docs/user-guide/getting-started/installation.md) shows how, for 0.1.5's versions). Once 1.0.0 is out, add it to your POM:
+SolisCode Common is on Maven Central from 1.0.0, its first release there. Add it to your POM, and Maven downloads it:
 
 ```xml
 <dependency>

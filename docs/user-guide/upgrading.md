@@ -11,7 +11,7 @@ For the full list of changes in each release, see [RELEASES.md](../../RELEASES.m
 
 ## Upgrading to 1.0.0 from 0.1.7
 
-**Summary:** 1.0.0 is the first release on Maven Central. The coordinates are unchanged, `com.soliscode:common-core` and `com.soliscode:common-collection`. Each jar is an explicit module that exports only its public API, so code that names a view's class, or reflects on one, changes ([below](#only-the-exported-packages-are-api)). `Preconditions` has a form of each check that takes the argument's name, and the forms without one are deprecated (#59). Every call compiles and works as before, but for one case: a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal (below).
+**Summary:** 1.0.0 is the first release on Maven Central. The coordinates are unchanged, `com.soliscode:common-core` and `com.soliscode:common-collection`. Each jar is an explicit module that exports only its public API, so code that names a view's class, or reflects on one, changes ([below](#only-the-exported-packages-are-api)). `Preconditions` has a form of each check that takes the argument's name (#59), and the forms without one are removed (#63), so a call to one no longer compiles, but for a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal, which compiles and checks only `a` ([below](#preconditions-names-the-argument)).
 
 ### Where the libraries come from
 
@@ -31,11 +31,22 @@ Each jar is now an explicit module, under the name it had (`com.soliscode.common
 
 ### `Preconditions` names the argument
 
-Nothing is required: the deprecated forms work as before. To move a call to the named form, which the compiler's deprecation notes point to:
-- Give the value and then its name: `Preconditions.notNegative(n)` becomes `Preconditions.notNegative(n, "n")`.
+The forms without a name are removed, so a call to one no longer compiles. Replace each with the named form, which takes the argument's value and then its name:
+
+| Removed | Use instead |
+|---|---|
+| `notNull(Object...)` | `notNull(value, name)`, once for each argument |
+| `notNegative(int)`, `notNegative(double)` | `notNegative(value, name)` |
+| `isValid(double...)` | `isValid(value, name)`, once for each argument |
+| `notEmpty(Collection)` | `notEmpty(collection, name)` |
+| `nonEmptyDateRange(LocalDate, LocalDate)` | `nonEmptyDateRange(start, startName, end, endName)` |
+| `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual` `(double, double)` | The same method, `(x, xName, y, yName)`, or `(x, xName, bound)` for a constant bound |
+
 - Check each argument with its own call. `notNull(a, b, c)` and `isValid(x, y)` become one call for each argument.
-- The named `notNegative(double, String)` and the named comparisons refuse NaN, which the deprecated forms let pass. Check that no caller relies on a NaN passing.
-- A two-argument `notNull(a, b)` whose `b` is a `String`, or the `null` literal, now compiles to the named form: it checks `a` and no longer checks `b`, so `notNull(a, null)`, which threw, now returns. No deprecation note points to it, as it no longer calls a deprecated method. Make it two calls, `notNull(a, "a")` and `notNull(b, "b")`.
+- If you passed an array to `notNull(Object...)` or `isValid(double...)`, they checked each element, and a call to them with one array no longer compiles. `notNull(values, "values")` checks only the array, not its elements, so check the elements with a loop: `for (int i = 0; i < values.length; i++) { Preconditions.notNull(values[i], "values[" + i + "]"); }`, and the same with `isValid` for a `double[]`.
+- The named `notNegative(double, String)` and the named comparisons refuse NaN, which the removed forms let pass. Check that no caller relies on a NaN passing.
+- A two-argument `notNull(a, b)` whose `b` is a `String`, or the `null` literal, still compiles, as the named form: it checks `a` and no longer checks `b`, so `notNull(a, null)`, which threw, now returns. Make it two calls, `notNull(a, "a")` and `notNull(b, "b")`. Search for `notNull(` to find these, as the compiler does not.
+- The messages change: they name the argument and give the value (`n must be 0 or more: -1`, was `value: -1 cannot be negative`). Code that matched a message needs the new one ([error reference](reference/errors.md#illegalargumentexception-from-preconditions)).
 
 ```diff
 - Preconditions.notNull(marketArg, calendarArg);
@@ -357,9 +368,7 @@ On the class path there is nothing to do.
 
 ## Deprecations
 
-| Deprecated in | What | Use instead |
-|---|---|---|
-| 1.0.0 | `Preconditions.notNull(Object...)`, `notNegative(int)`, `notNegative(double)`, `isValid(double...)`, `notEmpty(Collection)`, `nonEmptyDateRange(LocalDate, LocalDate)`, and `lessThan`, `lessThanOrEqual`, `greaterThan` and `greaterThanOrEqual` of two `double`s: their messages do not name the argument (#59) | The forms that take the argument's name after its value, such as `notNull(value, "name")`; [above](#preconditions-names-the-argument) |
+Nothing is deprecated in 1.0.0. The forms of `Preconditions`' checks without a name, deprecated on the way to 1.0.0 (#59) but never in a release, are removed in it ([above](#preconditions-names-the-argument)).
 
 ## Version support
 

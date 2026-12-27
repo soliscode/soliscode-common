@@ -4,7 +4,7 @@
 
 ## Before you start
 
-- SolisCode Common 1.0.0 or later, from Maven Central, with `common-core` on the class path. The named forms below are new in 1.0.0; before it, `Preconditions`' messages do not name the argument.
+- SolisCode Common 1.0.0 or later, from Maven Central, with `common-core` on the class path. The named forms below are new in 1.0.0, which removes the forms without a name; before it, `Preconditions`' messages do not name the argument.
 
 ## Steps
 

@@ -10,7 +10,7 @@
 
 ## Install
 
-SolisCode Common is on Maven Central from 1.0.0 on. 1.0.0 is coming and not yet published: until it is, the newest release is 0.1.7, which is not on Central, so build it locally: install `com.soliscode:soliscode-parent` 0.1.17 and `com.soliscode:soliscode-test` 0.1.6 from their tags (`v0.1.17` of soliscode-parent, `v0.1.6` of soliscode-test, each with `mvn -B -Drevision=<version> install`), then `git checkout v0.1.7` here and `mvn -B -Drevision=0.1.7 install` ([the tag's installation page](https://github.com/soliscode/soliscode-common/blob/v0.1.7/docs/user-guide/getting-started/installation.md) shows how, for 0.1.5's versions; clone from GitHub where it names GitLab). From 1.0.0 there is nothing to build or install yourself: add the dependency, and Maven downloads it, with what it needs, the first time a build uses it.
+SolisCode Common is on Maven Central from 1.0.0 on; 0.1.7 and earlier are not. From 1.0.0 there is nothing to build or install yourself: add the dependency, and Maven downloads it, with what it needs, the first time a build uses it.
 
 ### Add it to your POM
 

@@ -33,6 +33,13 @@ The entries below that name a soliscode-quant task (`soliscode-quant T-0002`) co
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-27
+
+Commit `9136e96`. Full verify: Tests run: 7256, Failures: 0, Errors: 0.
+
+Maven Central coordinates: `com.soliscode:<module>:1.0.0`, for `common-core` and `common-collection`.
+
+### Changes
 - **`Preconditions`' forms without a name are removed (T-0063). Breaks.** T-0059 deprecated them on the way to 1.0.0, in no release, and 1.0.0 starts without them: a call to one no longer compiles, but for a two-argument `notNull(a, b)` whose `b` is a `String` or the `null` literal, which compiles to the named form and checks only `a` (T-0059, below). Each one's replacement, which names the argument in its message (`docs/user-guide/upgrading.md`):
   - `notNull(Object...)`: `notNull(T, String)`, once for each argument. Where an array was passed, each of its elements was checked: check them in a loop, as `notNull(array, "name")` checks only the array.
   - `notNegative(int)` and `notNegative(double)`: `notNegative(int, String)` and `notNegative(double, String)`, which refuses NaN.

@@ -842,6 +842,16 @@ public final class Views {
     /// Constructs a filtered view of the specified map that contains only the entries whose key satisfies the key
     /// filter and whose value satisfies the value filter.
     ///
+    /// Its key set, values and entry set hold the visible entries only. `put` refuses a mapping the filters refuse
+    /// with an [IllegalArgumentException], and so does an entry's `setValue` a value the value filter refuses; a
+    /// `put` over a mapping the view hides replaces it and returns `null`.
+    ///
+    /// To test whether it holds a key (`containsKey`, `remove`, and its key set's `contains` and `remove`) the view
+    /// reads the key's value with the map's `get`, as its `get` does. In an access-ordered `LinkedHashMap` each is an
+    /// access, which moves the entry, so such a key-set query made while a view of the same map is being iterated can
+    /// throw `ConcurrentModificationException`: `keySet().containsAll(keySet())`, for one. For no value filter, use
+    /// [#keyFilteredMap(Map, Predicate)], whose key queries read no value.
+    ///
     /// @param <K> the key type of the map.
     /// @param <V> the value type of the map.
     /// @param map the map that will be filtered.
@@ -861,7 +871,8 @@ public final class Views {
         return new FilteredMapView<>(map, keyFilter, valueFilter);
     }
 
-    /// Constructs a view of the specified map that contains only the entries whose key satisfies the filter.
+    /// Constructs a view of the specified map that contains only the entries whose key satisfies the filter. Its key
+    /// queries (`containsKey`, and its key set's `contains` and `remove`) read the map's `containsKey`, not its `get`.
     ///
     /// @param <K> the key type of the map.
     /// @param <V> the value type of the map.
@@ -869,7 +880,7 @@ public final class Views {
     /// @param keyFilter the filter that the keys must satisfy.
     /// @return a filtered view of the map.
     public static <K,V> Map<K,V> keyFilteredMap(final Map<K,V> map, final Predicate<? super K> keyFilter) {
-        return new FilteredMapView<>(map, keyFilter, Predicates.alwaysTrue());
+        return new FilteredMapView<>(map, keyFilter, FilteredMapView.ANY_VALUE);
     }
 
     /// Constructs a view of the specified map that contains only the entries whose value satisfies the filter.
@@ -885,11 +896,9 @@ public final class Views {
 
     /// Constructs a filtered view of the specified sequenced map that contains only the entries whose key satisfies
     /// the key filter and whose value satisfies the value filter, in the map's order; its `reversed()` is the
-    /// filtered view of the map's.
-    ///
-    /// Two limits, to be removed by #65: its `firstEntry()` and `lastEntry()` return the map's own entries, not
-    /// snapshots, so their `setValue` writes to the map without the value filter; and `putLast` is not supported.
-    /// Its `keySet()` applies the key filter alone, as [#filteredMap(Map, Predicate, Predicate)]'s does.
+    /// filtered view of the map's. It is otherwise as [#filteredMap(Map, Predicate, Predicate)]'s view is: its
+    /// `firstEntry()`, `lastEntry()`, `pollFirstEntry()` and `pollLastEntry()` skip the hidden entries and return
+    /// snapshots, and `putFirst` and `putLast` refuse a mapping the filters refuse, as `put` does.
     ///
     /// @param <K> the key type of the map.
     /// @param <V> the value type of the map.

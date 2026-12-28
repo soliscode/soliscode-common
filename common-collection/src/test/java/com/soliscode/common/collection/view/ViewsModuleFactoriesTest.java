@@ -52,9 +52,8 @@ public class ViewsModuleFactoriesTest {
         final SequencedMap<String, Integer> view =
                 Views.filteredSequencedMap(map, (final String k) -> !k.equals("skip"), (final Integer v) -> v > 0);
 
-        // entrySet, not keySet: FilteredMapView's keySet applies the key filter alone (a fault of filteredMap's
-        // too, outside #62).
         assertThat(view.entrySet()).containsExactly(Map.entry("c", 3), Map.entry("b", 2));
+        assertThat(view.keySet()).containsExactly("c", "b");
         assertThat(view.firstEntry()).isEqualTo(Map.entry("c", 3));
         assertThat(view.reversed().entrySet()).containsExactly(Map.entry("b", 2), Map.entry("c", 3));
         map.put("d", 5);

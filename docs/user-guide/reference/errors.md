@@ -162,10 +162,10 @@ key: 10 is outside the range 0 to 9
 element -1 does not satisfy the filter
 ```
 
-**Cause:** an element was added or set through a filtered view (`Views.filteredList`, `filteredSet`, `filteredCollection` and the others) that its filter refuses. A view would hide such an element at once, so it refuses it. `addAll` refuses the whole call, adding nothing, if any element fails.
+**Cause:** an element was added or set through a filtered view (`Views.filteredList`, `filteredSet`, `filteredCollection` and the others) that its filter refuses. A view would hide such an element at once, so it refuses it. `addAll` refuses the whole call, adding nothing, if any element fails. A filtered map (`Views.filteredMap`, `keyFilteredMap`, `valueFilteredMap`, `filteredSequencedMap`) refuses a `put`, `putFirst` or `putLast`, or an entry's `setValue`, the same way: `key skip does not satisfy the key filter`, `value -1 does not satisfy the value filter`.
 
 **Fix:**
-1. Add the element to the underlying collection, if you mean to store it hidden, or only add what the filter accepts.
+1. Add the element, or put the mapping, in the underlying collection or map, if you mean to store it hidden, or only add what the filter accepts.
 
 **See also:** [Views](../concepts/views.md)
 
